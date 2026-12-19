@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to install Pier on iPhone, Mac, Apple TV, Google TV, Windows and Linux</title>
+<meta name="description" content="Step by step: install Pier on your phone, TV, Mac or home server, set it up, and fix the usual problems.">
+<link rel="canonical" href="https://dynnx.github.io/pier/guides.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pier">
+<meta property="og:title" content="How to install Pier on iPhone, Mac, Apple TV, Google TV, Windows and Linux">
+<meta property="og:description" content="Step by step: install Pier on your phone, TV, Mac or home server, set it up, and fix the usual problems.">
+<meta property="og:url" content="https://dynnx.github.io/pier/guides.html">
+<meta property="og:image" content="https://dynnx.github.io/pier/assets/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pier: everything you watch and read, in one place.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1f3f4d">
+<link rel="icon" href="assets/favicon.ico" sizes="48x48">
+<link rel="icon" href="assets/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="links.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body class="sea">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="wrap bar">
+  <a class="home" href="index.html" aria-label="Pier home"><img src="assets/icon.svg" alt="" width="52" height="52"></a>
+  <nav aria-label="Main"><a href="download.html">Download <span aria-hidden="true">&nbsp;&rarr;</span></a></nav>
+</header>
+<main id="main" class="wrap">
+  <div class="page-head">
+    <h1>Install guides</h1>
+    <p>Find your device and follow the steps from top to bottom.</p>
+  </div>
+  <div class="guide">
+    <nav class="toc" aria-label="Guides"><ul>
+      <li><a href="#ios">iPhone and iPad</a></li>
+      <li><a href="#mac">Mac</a></li>
+      <li><a href="#tv">Apple TV</a></li>
+      <li><a href="#googletv">Google TV</a></li>
+      <li><a href="#server">Windows, Linux, browser</a></li>
+      <li class=gap><a href="#start">First five minutes</a></li>
+      <li><a href="#remote">iPhone as the remote</a></li>
+      <li><a href="#help">If something goes wrong</a></li>
+    </ul></nav>
+    <div class="prose">
+      <section id="ios">
+        <h2>iPhone and iPad</h2>
+        <p>You need iOS or iPadOS 26 or newer. Pier isn't in the App Store. There are three ways to install it, and a free Apple account is enough for all of them.</p>
+        <p>With a free Apple account, Apple makes the app stop opening after 7 days. AltStore can renew it for you. With the other two, you install it again. Your data stays either way.</p>
+        <h3>With AltStore</h3>
+        <p>Best if you want updates on the phone. You need a Mac or PC once.</p>
+        <ol class="steps">
+          <li>Set up <a href="https://faq.altstore.io">AltStore Classic</a> on your iPhone.</li>
+          <li>On the iPhone, open <a data-href="ios.altstore" href="https://altstore.io/source/raw.githubusercontent.com/dynnx/pier-ios/main/altstore.json">Add Pier to AltStore</a>.</li>
+          <li>Tap <b>Free</b> next to Pier.</li>
+        </ol>
+        <p>Using SideStore? Add this source by hand:</p>
+        <div class="cmd"><pre tabindex="0" aria-label="Source address for SideStore"><code data-text="ios.source">https://raw.githubusercontent.com/dynnx/pier-ios/main/altstore.json</code></pre></div>
+        <h3>With Sideloadly</h3>
+        <p>Best if you want it quick. You need a Mac or PC and a cable.</p>
+        <ol class="steps">
+          <li>Download the <a data-href="ios.file" href="https://github.com/dynnx/pier-ios/releases/latest/download/Pier-iOS.ipa">IPA file</a>.</li>
+          <li>Install <a href="https://sideloadly.io">Sideloadly</a> on the computer and connect the iPhone with a cable.</li>
+          <li>Drag the file into Sideloadly, enter your Apple account and press <b>Start</b>.</li>
+          <li>On the iPhone, open <b>Settings &gt; General &gt; VPN &amp; Device Management</b> and trust yourself.</li>
+          <li>Turn on <b>Settings &gt; Privacy &amp; Security &gt; Developer Mode</b>.</li>
+        </ol>
+        <h3>With one command on a Mac</h3>
+        <p>You need a Mac with Xcode 27. Sign in once under <b>Xcode &gt; Settings &gt; Accounts</b>, connect the iPhone, then paste this in Terminal:</p>
+        <div class="cmd"><pre tabindex="0" aria-label="Install command for iPhone"><code data-text="ios.command">git clone https://github.com/dynnx/pier-ios.git &amp;&amp; cd pier-ios &amp;&amp; ./install.sh</code></pre></div>
+        <p>It finds your iPhone, signs Pier with your account, installs it and opens it. To update, run this in the same folder:</p>
+        <div class="cmd"><pre tabindex="0" aria-label="Update command"><code>git pull &amp;&amp; ./install.sh</code></pre></div>
+      </section>
+      <section id="mac">
+        <h2>Mac</h2>
+        <p>You need Apple silicon (M1 or newer) and macOS 15 or newer.</p>
+        <h3>With one command</h3>
+        <p>Paste this in Terminal. It downloads Pier, checks the download, puts it in Applications and opens it.</p>
+        <div class="cmd"><pre tabindex="0" aria-label="Install command for Mac"><code data-text="mac.command">curl -fsSL https://github.com/dynnx/pier-mac/releases/latest/download/install.sh | bash</code></pre></div>
+        <h3>With the DMG</h3>
+        <ol class="steps">
+          <li>Download the <a data-href="mac.file" href="https://github.com/dynnx/pier-mac/releases/latest/download/Pier.dmg">DMG</a> and open it.</li>
+          <li>Drag Pier onto Applications.</li>
+          <li>Open Pier. macOS stops it the first time, because the app isn't registered with Apple.</li>
+          <li>Open <b>System Settings &gt; Privacy &amp; Security</b>, scroll down and press <b>Open Anyway</b>. You only do this once.</li>
+        </ol>
+        <p>Pier updates itself from then on. You can choose <b>Public</b> or <b>Beta</b> versions in Settings.</p>
+      </section>
+      <section id="tv">
+        <h2>Apple TV</h2>
+        <p>You need tvOS 18 or newer. Pier isn't in the App Store. A free Apple account is enough.</p>
+        <p>With a free Apple account, Apple makes the app stop opening after 7 days. atvloadly can renew it for you. With the other two, you install it again. Your data stays either way.</p>
+        <h3>With atvloadly</h3>
+        <p>It runs on a Mac, a Windows PC or a Linux computer with Docker.</p>
+        <ol class="steps">
+          <li>Download the <a data-href="tv.file" href="https://github.com/dynnx/pier-apple-tv/releases/latest/download/Pier-AppleTV.ipa">IPA file</a>.</li>
+          <li>Set up <a href="https://github.com/bitxeno/atvloadly">atvloadly</a> on a computer on the same network.</li>
+          <li>On the Apple TV, open <b>Settings &gt; Remotes and Devices &gt; Remote App and Devices</b>.</li>
+          <li>In atvloadly, pick the Apple TV and type the code it shows. Choose the file and press <b>Install</b>.</li>
+        </ol>
+        <h3>With one command on a Mac</h3>
+        <p>You need a Mac with Xcode 27. Do this once:</p>
+        <ol class="steps">
+          <li>Sign in under <b>Xcode &gt; Settings &gt; Accounts</b>.</li>
+          <li>On the Apple TV, open <b>Settings &gt; Remotes and Devices &gt; Remote App and Devices</b> and leave it there.</li>
+          <li>On the Mac, open <b>Xcode &gt; Window &gt; Devices and Simulators</b>, pick the Apple TV, press <b>Pair</b> and type the code.</li>
+        </ol>
+        <p>Then paste this in Terminal:</p>
+        <div class="cmd"><pre tabindex="0" aria-label="Install command for Apple TV"><code data-text="tv.command">git clone https://github.com/dynnx/pier-apple-tv.git &amp;&amp; cd pier-apple-tv &amp;&amp; ./install.sh</code></pre></div>
+        <h3>With Sideloadly</h3>
+        <ol class="steps">
+          <li>Download the <a data-href="tv.file" href="https://github.com/dynnx/pier-apple-tv/releases/latest/download/Pier-AppleTV.ipa">IPA file</a>.</li>
+          <li>On the Apple TV, open <b>Settings &gt; Remotes and Devices &gt; Remote App and Devices</b> and leave it there.</li>
+          <li>Open <a href="https://sideloadly.io">Sideloadly</a> on a Mac on the same network, choose the Apple TV, drag the file in, enter your Apple account and press <b>Start</b>.</li>
+        </ol>
+        <p>Sideloadly reaches an Apple TV without a USB port only from a Mac, not from Windows.</p>
+      </section>
+      <section id="googletv">
+        <h2>Google TV and Android TV</h2>
+        <p>You need a TV, stick or box with Google TV or Android TV, and about 500 MB free. Pier isn't on Google Play. It needs no account and doesn't expire.</p>
+        <h3>On the TV, with Downloader</h3>
+        <ol class="steps">
+          <li>Install <a href="https://play.google.com/store/apps/details?id=com.esaba.downloader">Downloader by AFTVnews</a> from Google Play.</li>
+          <li>Open <b>Settings &gt; Apps &gt; Security &amp; restrictions &gt; Unknown sources</b> and turn on Downloader. On some TVs this is under <b>Settings &gt; Privacy &gt; Security &amp; restrictions</b>.</li>
+          <li>Open Downloader, type this address and press <b>Go</b>:<div class="cmd"><pre tabindex="0" aria-label="Address to type in Downloader"><code data-text="googletv.typed">github.com/dynnx/pier-google-tv/releases/latest/download/Pier-GoogleTV.apk</code></pre></div></li>
+          <li>Choose <b>Install</b>, then <b>Open</b>. Downloader then offers to delete the file. Say yes, Pier doesn't need it.</li>
+        </ol>
+        <p>If the TV says the app isn't compatible, it only runs 64-bit apps. End the address with <code data-text="googletv.name64">Pier-GoogleTV-64bit.apk</code> instead.</p>
+        <p>Pier finds new versions itself under <b>Settings &gt; Interface &gt; Updates</b>.</p>
+        <h3>From a Mac or Linux computer</h3>
+        <p>Do this once on the TV:</p>
+        <ol class="steps">
+          <li>Open <b>Settings &gt; System &gt; About</b> and press OK on <b>Android TV OS build</b> seven times.</li>
+          <li>Open <b>Settings &gt; System &gt; Developer options</b> and turn on <b>Wireless debugging</b>.</li>
+        </ol>
+        <p>Then, with the computer on the same Wi-Fi, paste this in Terminal:</p>
+        <div class="cmd"><pre tabindex="0" aria-label="Install command for Google TV"><code data-text="googletv.command">bash -c "$(curl -fsSL https://raw.githubusercontent.com/dynnx/pier-google-tv/google-tv/install.sh)"</code></pre></div>
+        <p>The first time it asks for the pairing code the TV shows. Run the same line again to update. You can turn Wireless debugging off when you're done.</p>
+      </section>
+      <section id="server">
+        <h2>Pier Server, for Windows, Linux and any browser</h2>
+        <p>Set it up once on a computer that stays on. Laptops, tablets and TVs at home then open Pier in their browser.</p>
+        <h3>With Docker</h3>
+        <p>This works the same on Windows, Mac and Linux.</p>
+        <ol class="steps">
+          <li>Install <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop</a> and start it.</li>
+          <li>Download the <a data-href="server.file" href="https://github.com/dynnx/pier-server/archive/refs/heads/main.zip">ZIP file</a> and unpack it.</li>
+          <li>Open a terminal in that folder and run:<div class="cmd"><pre tabindex="0" aria-label="Commands to start Pier Server"><code data-text="server.docker">docker compose up -d
+docker compose logs harbor</code></pre></div></li>
+          <li>The second line shows a setup code. Open <code>http://localhost:8787</code>, type the code and choose a password.</li>
+        </ol>
+        <h3>On Windows, without Docker</h3>
+        <ol class="steps">
+          <li>Open a terminal and run:<div class="cmd"><pre tabindex="0" aria-label="Commands to install Node.js and ffmpeg"><code>winget install OpenJS.NodeJS.LTS
+winget install Gyan.FFmpeg</code></pre></div></li>
+          <li>Download the <a data-href="server.file" href="https://github.com/dynnx/pier-server/archive/refs/heads/main.zip">ZIP file</a> and unpack it.</li>
+          <li>Open <code>start.cmd</code> in the folder. If Windows asks about the network, allow <b>private networks</b>.</li>
+          <li>The window shows a setup code. Open <code>http://localhost:8787</code>, type the code and choose a password.</li>
+        </ol>
+        <p>Pier runs while that window is open. To start it with Windows, press <kbd>Win</kbd> <kbd>R</kbd>, type <code>shell:startup</code> and put a shortcut to <code>start.cmd</code> in the folder that opens.</p>
+        <h3>On Mac and Linux, without Docker</h3>
+        <p>Install <a href="https://nodejs.org">Node.js</a> 24 and ffmpeg, then run:</p>
+        <div class="cmd"><pre tabindex="0" aria-label="Commands to start Pier Server on Mac or Linux"><code data-text="server.unix">git clone https://github.com/dynnx/pier-server
+cd pier-server
+./start.sh</code></pre></div>
+        <h3>Open it on your other devices</h3>
+        <p>Use the server's address instead of <code>localhost</code>, for example <code>http://192.168.1.20:8787</code>. Without Docker, the window shows it. With Docker, run <code>ipconfig</code> on Windows or <code>hostname -I</code> on Linux.</p>
+        <p><b>Don't open this port to the internet.</b> Your password would travel unprotected. For use away from home, install <a href="https://tailscale.com">Tailscale</a> on the server and on your devices.</p>
+        <h3>What a browser can't do</h3>
+        <p>Torrents without a debrid service, saving videos for offline use, music and games, casting, the phone remote, and some picture effects and themes.</p>
+        <p>Updating, backups and all settings are in the <a data-href="server.guide" href="https://github.com/dynnx/pier-server#readme">server's own guide</a>.</p>
+      </section>
+      <section id="start">
+        <h2>The first five minutes</h2>
+        <p>Pier starts empty. Every step here is optional.</p>
+        <ol class="steps">
+          <li><b>Add your add-ons.</b> Sign in to Stremio to bring your add-ons and library, or add them by link.</li>
+          <li><b>Add a free <a href="https://www.themoviedb.org/settings/api">TMDB key</a></b> in Settings for more rows and better artwork.</li>
+          <li><b>Link a debrid service</b> if your add-ons return torrents: Real-Debrid, AllDebrid, Premiumize, Debrid-Link or TorBox. The iPhone and Apple TV apps and the server can't play torrents without one.</li>
+        </ol>
+        <p>On Google TV, Pier can download a torrent on the TV itself. That is slower, and other people in the torrent can see your internet address.</p>
+      </section>
+      <section id="remote">
+        <h2>Use your iPhone as the remote</h2>
+        <p>This works with Pier on Apple TV, Google TV and Mac. Both devices need the same Wi-Fi, and Pier has to be open on the big screen.</p>
+        <ol class="steps">
+          <li>On a Mac, first open <b>Settings &gt; Remotes</b> and turn on <b>Let iPhones find this computer</b>. TVs don't need this.</li>
+          <li>On the iPhone, open <b>Settings &gt; TV remote</b> in Pier and choose your TV or Mac.</li>
+          <li>Type the code the screen shows. You only do this once.</li>
+        </ol>
+        <p>The remote controls Pier only, not other apps on the TV.</p>
+      </section>
+      <section id="help">
+        <h2>If something goes wrong</h2>
+        <table class="fix"><tbody><tr><th scope="row">A title has no streams</th><td>Add an add-on that has it. Pier comes without any sources.</td></tr><tr><th scope="row">It won't open after a week (iPhone, Apple TV)</th><td>The free signature ran out. Renew it in AltStore or atvloadly, or install it again.</td></tr><tr><th scope="row">"Untrusted Developer" (iPhone)</th><td>Open <b>Settings &gt; General &gt; VPN &amp; Device Management</b>, tap your account and choose <b>Trust</b>.</td></tr><tr><th scope="row">"Developer Mode required" (iPhone)</th><td>Turn it on under <b>Settings &gt; Privacy &amp; Security &gt; Developer Mode</b>.</td></tr><tr><th scope="row">"Not Opened" (Mac)</th><td>Open <b>System Settings &gt; Privacy &amp; Security</b> and press <b>Open Anyway</b>.</td></tr><tr><th scope="row">"App not installed" (Google TV)</th><td>Free up space. If you have the app from somewhere else, uninstall that one first.</td></tr><tr><th scope="row">Play Protect warns you (Google TV)</th><td>Pier isn't on Google Play, so Google doesn't know it. You decide. <b>Install anyway</b> continues.</td></tr><tr><th scope="row">No sound (Google TV)</th><td>The video only has DTS or TrueHD sound, which many TVs can't play. Pick another version.</td></tr><tr><th scope="row">Forgot the server password</th><td>Nothing is lost. The <a data-href="server.guide" href="https://github.com/dynnx/pier-server#readme">server's guide</a> shows how to set a new one.</td></tr></tbody></table>
+        <p>Still stuck? Ask in <a data-href="discord" href="https://discord.gg/XyCFpTjRcE">PIER Community on Discord</a>, or open an issue for the app you use: <a data-href="ios.issues" href="https://github.com/dynnx/pier-ios/issues">iPhone and iPad</a>, <a data-href="mac.issues" href="https://github.com/dynnx/pier-mac/issues">Mac</a>, <a data-href="tv.issues" href="https://github.com/dynnx/pier-apple-tv/issues">Apple TV</a>, <a data-href="googletv.issues" href="https://github.com/dynnx/pier-google-tv/issues">Google TV</a> or <a data-href="server.issues" href="https://github.com/dynnx/pier-server/issues">Server</a>.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<div style="height:90px"></div>
+<footer>
+  <div class="wrap">
+    <div class="legal">
+      <p>Pier doesn't host or provide any movies, shows, channels, manga or books. You choose your own add-ons and sources, and you are responsible for following the law where you live.</p>
+      <p>Pier is based on <a data-href="harbor" href="https://github.com/HarborCommunity/Harbor">Harbor</a> by HarborCommunity (MIT license). It is not the official Harbor. It is not affiliated with Stremio, Apple or Google.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guides.html">Install guides</a>
+      <a data-href="github" href="https://github.com/dynnx/pier">GitHub</a>
+      <a data-href="discord" href="https://discord.gg/XyCFpTjRcE">Discord</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
