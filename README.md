@@ -4,7 +4,7 @@
 
 Sports, live TV, manga and books are in there too. You choose the add-ons and sources. Free and open source, for iPhone, iPad, Mac, Apple TV, Google TV and any browser.
 
-**[Get Pier](#get-pier)** · [Website](https://dynnx.github.io/pier/) · [Install guides](https://dynnx.github.io/pier/guides.html) · [Discord](https://discord.gg/XyCFpTjRcE)
+**[Get Pier](#get-pier)** · [All features](features) · [Website](https://dynnx.github.io/pier/) · [Install guides](https://dynnx.github.io/pier/guides.html) · [Discord](https://discord.gg/XyCFpTjRcE)
 
 ![Pier on a Mac and an iPhone](images/pier.webp)
 
