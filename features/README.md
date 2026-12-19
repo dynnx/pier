@@ -26,7 +26,7 @@ Everything Pier does, on iPhone, iPad, Mac, Apple TV, Google TV and in a browser
 
 ## Learn a language while you watch
 
-Subling is built into the player on iPhone, iPad, Mac and Apple TV. It shows each line in the language you're learning, with your own language under it. When you don't know a word, pick it and see what it means.
+Subling is built into the player in every Pier app. It shows each line in the language you're learning, with your own language under it. When you don't know a word, pick it and see what it means.
 
 ![The film Sintel in Pier, with a Spanish subtitle and its English translation underneath](../images/subling.jpg)
 
@@ -46,17 +46,17 @@ Save a word and it becomes a flashcard with the line and the scene it came from.
 
 ### Everything Subling does
 
-**On iPhone, iPad, Mac and Apple TV**
+**Everywhere**
 
 - **Two subtitles at once**, in more than 110 languages. No subtitles in your own language? Subling translates the line.
 - **Words you know and words you don't.** New words are underlined in blue and the ones you're learning in amber.
 - **Small translations under the words**, if you want them.
 - **Help with reading Japanese and Chinese:** furigana and pinyin above the words.
 - **Flashcards**, with reviews planned for you.
-- **Subtitles made from the sound,** for a video that has none. Your device does the listening. Needs iOS, macOS or tvOS 26, and not every language is covered.
+- **Subtitles made from the sound,** for a video that has none. On iPhone, iPad, Mac and Apple TV, where the device does the listening. Needs iOS, macOS or tvOS 26, and not every language is covered.
 - **Your words on every device.** Sign in to Subling with GitHub, and words and cards stay the same in Pier and in the [Subling browser extension](https://github.com/dynnx/subling).
 
-**Also on iPhone, iPad and Mac**
+**Also on iPhone, iPad, Mac and in the browser**
 
 - **Every line of the film in a list.** Search it, jump to a line, or see the new words before you start.
 - **Ways to watch:** stop after each line, hear it before you read it, or stop only at new words.
@@ -76,7 +76,8 @@ Save a word and it becomes a flashcard with the line and the scene it came from.
 | --- | --- |
 | Mac | On from the start. <kbd>Shift</kbd> <kbd>U</kbd> turns it off and on |
 | iPhone and iPad | **Settings > Subling**, or **More** in the player |
-| Apple TV | **Subtitles > Subling** in the player, or **Settings > Subling** |
+| Apple TV and Google TV | **Subtitles > Subling** in the player, or **Settings > Subling** |
+| Browser | Type **Subling** in the search box of Settings |
 
 Choose the language you're learning and your own, then play something with subtitles. Every feature is explained in the [Subling guide](https://github.com/dynnx/subling/blob/main/docs/GUIDE.md).
 
@@ -106,7 +107,7 @@ Choose the language you're learning and your own, then play something with subti
 
 <img src="../images/iphone-remote.jpg" width="31%" alt="The iPhone as a remote for the TV"> <img src="../images/iphone-sports.jpg" width="31%" alt="Sports on the iPhone"> <img src="../images/iphone-manga.jpg" width="31%" alt="Manga on the iPhone">
 
-- Move around, type in Search and control what's playing on Apple TV, Google TV or the Mac.
+- Move around, type in Search and control what's playing on Apple TV, Google TV, the Mac or in a browser.
 - Pick something on the phone and start it on the TV.
 
 ## More
@@ -128,13 +129,13 @@ Choose the language you're learning and your own, then play something with subti
 | | iPhone, iPad | Mac | Apple TV | Google TV | Browser |
 | --- | :---: | :---: | :---: | :---: | :---: |
 | Movies, shows, anime | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Learn a language with Subling | ✓ | ✓ | ✓ | | |
+| Learn a language with Subling | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Sports and live TV | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Manga | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Free book library | ✓ | ✓ | | | ✓ |
+| Free book library | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Watch Together | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Cast to another screen | ✓ | ✓ | ✓ | | |
-| Use an iPhone as the remote | | ✓ | ✓ | ✓ | |
+| Cast to another screen | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Use an iPhone as the remote | | ✓ | ✓ | ✓ | ✓ |
 
 Mixing devices in Watch Together? Start the room on the iPhone or TV and open its invite link on the Mac or in the browser. The short room codes only work between Macs and browsers.
 
