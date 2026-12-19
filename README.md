@@ -2,6 +2,8 @@
 
 Movies, shows, anime, sports, live TV, manga and books in one place, from the add-ons and sources you choose. Free and open source.
 
+**[Join PIER Community on Discord](https://discord.gg/XyCFpTjRcE)**
+
 ![Pier on a Mac and an iPhone](images/pier.webp)
 
 ## Get it
@@ -23,6 +25,6 @@ Movies, shows, anime, sports, live TV, manga and books in one place, from the ad
 - Pier doesn't come with any movies, shows, channels, manga or books. You add your own sources, and you are responsible for following the law where you live.
 - On an iPhone, your phone can be the remote for the Apple TV, Google TV and Mac apps.
 - [Subling](https://github.com/dynnx/subling) is built into the iPhone, Mac and Apple TV apps, for learning a language while you watch.
-- Found a problem? Open an issue on the page of the app you use.
+- Questions, ideas or a problem? Join [PIER Community on Discord](https://discord.gg/XyCFpTjRcE), or open an issue on the page of the app you use.
 
 Pier is based on [Harbor](https://github.com/HarborCommunity/Harbor) by HarborCommunity (MIT license). It is not the official Harbor, and it is not affiliated with Stremio, Apple or Google.
