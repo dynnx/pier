@@ -225,3 +225,10 @@ body.sea{background:#11242d}
  .sea::before{background-image:url(assets/sea/day-phone.webp);background-position:50% 30%}.sea::before,.sea::after{height:420px}
  .hero .icon{margin-top:84px}.end{padding-top:130px}.on{padding:16px 14px 12px}
 }
+/* calmer top: the small boxes on the sky use the deep sea colour */
+.hero::before,.end::before{filter:brightness(.87)}
+.on{background:rgba(17,36,45,.88);color:#eaf1f3}
+.on h2{color:#b9c8cd}.on a,.on a:hover{color:#eaf1f3}
+.hero .note,.hero .pill,.hero .pill:hover{background:rgba(17,36,45,.82);border-color:transparent;color:#eaf1f3}
+.hero .row .btn:not(.main),.end .btn:not(.main){background:#203c48;border-color:#203c48;color:#eaf1f3}
+.hero .row .btn:not(.main):hover,.end .btn:not(.main):hover{background:#2a4b59;border-color:#2a4b59}
