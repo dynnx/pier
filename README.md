@@ -14,7 +14,7 @@ Movies, shows, anime, sports, live TV, manga and books in one place, from the ad
 | Google TV and Android TV | [APK](https://github.com/dynnx/pier-google-tv/releases/latest/download/HarborGoogleTV.apk) | [pier-google-tv](https://github.com/dynnx/pier-google-tv#install) |
 | Windows, Linux or any browser | [ZIP](https://github.com/dynnx/pier-server/archive/refs/heads/main.zip) | [pier-server](https://github.com/dynnx/pier-server#readme) |
 
-**Pier used to be called Harbor.** The downloads above are version 1.3.2, which still opens under the old name and icon. The next version will say Pier.
+**Pier is its own app, based on Harbor's open source code.** Some of the downloads above still open with the name Harbor. Their next version will say Pier.
 
 ![Pier on a TV](images/tv.jpg)
 
