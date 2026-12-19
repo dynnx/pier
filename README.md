@@ -2,7 +2,7 @@
 
 **Movies, shows and anime in one app, and a way to learn a language while you watch them.**
 
-Sports, live TV, manga and books are in there too. You choose the add-ons and sources. Free and open source, for iPhone, iPad, Mac, Apple TV, Google TV and any browser.
+Sports, live TV, manga and books are in there too. You choose the add-ons and sources. Free and open source, for iPhone, iPad, Mac, Windows, Apple TV, Google TV and any browser.
 
 **[Get Pier](#get-pier)** · [All features](features) · [Website](https://dynnx.github.io/pier/) · [Install guides](https://dynnx.github.io/pier/guides.html) · [Discord](https://discord.gg/XyCFpTjRcE)
 
@@ -132,18 +132,18 @@ Choose the language you're learning and your own, then play something with subti
 
 ## What works where
 
-| | iPhone, iPad | Mac | Apple TV | Google TV | Browser |
-| --- | :---: | :---: | :---: | :---: | :---: |
-| Movies, shows, anime | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Learn a language with Subling | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Sports and live TV | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Manga | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Free book library | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Watch Together | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Cast to another screen | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Use an iPhone as the remote | | ✓ | ✓ | ✓ | ✓ |
+| | iPhone, iPad | Mac | Windows | Apple TV | Google TV | Browser |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Movies, shows, anime | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Learn a language with Subling | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Sports and live TV | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Manga | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Free book library | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Watch Together | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Cast to another screen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Use an iPhone as the remote | | ✓ | ✓ | ✓ | ✓ | ✓ |
 
-Mixing devices in Watch Together? Start the room on the iPhone or TV and open its invite link on the Mac or in the browser. The short room codes only work between Macs and browsers.
+Mixing devices in Watch Together? Start the room on the iPhone or TV and open its invite link on the Mac, the PC or in the browser. The short room codes only work between Macs, PCs and browsers.
 
 ## Get Pier
 
@@ -151,11 +151,12 @@ Mixing devices in Watch Together? Start the room on the iPhone or TV and open it
 | --- | --- | --- |
 | iPhone and iPad | [IPA file](https://github.com/dynnx/pier-ios/releases/latest/download/Pier-iOS.ipa) or [AltStore](https://altstore.io/source/raw.githubusercontent.com/dynnx/pier-ios/main/altstore.json) | [pier-ios](https://github.com/dynnx/pier-ios#install) |
 | Mac (M1 or newer) | [DMG](https://github.com/dynnx/pier-mac/releases/latest/download/Pier.dmg) | [pier-mac](https://github.com/dynnx/pier-mac#install) |
+| Windows 10 or 11 | [Installer](https://github.com/dynnx/pier-windows/releases/latest/download/Pier-Setup.exe) | [pier-windows](https://github.com/dynnx/pier-windows#install) |
 | Apple TV | [IPA file](https://github.com/dynnx/pier-apple-tv/releases/latest/download/Pier-AppleTV.ipa) | [pier-apple-tv](https://github.com/dynnx/pier-apple-tv#install) |
 | Google TV and Android TV | [APK](https://github.com/dynnx/pier-google-tv/releases/latest/download/Pier-GoogleTV.apk) | [pier-google-tv](https://github.com/dynnx/pier-google-tv#install) |
-| Windows, Linux or any browser | [ZIP](https://github.com/dynnx/pier-server/archive/refs/heads/main.zip) | [pier-server](https://github.com/dynnx/pier-server#install) |
+| Linux or any browser | [ZIP](https://github.com/dynnx/pier-server/archive/refs/heads/main.zip) | [pier-server](https://github.com/dynnx/pier-server#install) |
 
-**What you need:** iOS or iPadOS 26, macOS 15, tvOS 18, or a Google TV or Android TV with about 500 MB free. Pier Server runs with Docker, or with Node and ffmpeg.
+**What you need:** iOS or iPadOS 26, macOS 15, 64-bit Windows 10 or 11, tvOS 18, or a Google TV or Android TV with about 500 MB free. Pier Server runs with Docker, or with Node and ffmpeg.
 
 On a Mac, you can also paste this in Terminal:
 
