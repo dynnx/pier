@@ -22,8 +22,8 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=2">
-<script src="links.js" defer></script>
-<script src="app.js" defer></script>
+<script src="links.js?v=3" defer></script>
+<script src="app.js?v=3" defer></script>
 </head>
 <body class="sea">
 <a class="skip" href="#main">Skip to the content</a>
@@ -40,9 +40,10 @@
     <nav class="toc" aria-label="Guides"><ul>
       <li><a href="#ios">iPhone and iPad</a></li>
       <li><a href="#mac">Mac</a></li>
+      <li><a href="#windows">Windows</a></li>
       <li><a href="#tv">Apple TV</a></li>
       <li><a href="#googletv">Google TV</a></li>
-      <li><a href="#server">Windows, Linux, browser</a></li>
+      <li><a href="#server">Linux, browser</a></li>
       <li class=gap><a href="#start">First five minutes</a></li>
       <li><a href="#remote">iPhone as the remote</a></li>
       <li><a href="#help">If something goes wrong</a></li>
@@ -90,6 +91,23 @@
           <li>Open <b>System Settings &gt; Privacy &amp; Security</b>, scroll down and press <b>Open Anyway</b>. You only do this once.</li>
         </ol>
         <p>Pier updates itself from then on. You can choose <b>Public</b> or <b>Beta</b> versions in Settings.</p>
+      </section>
+      <section id="windows">
+        <h2>Windows</h2>
+        <p>You need 64-bit Windows 10 or 11. Pier installs only for you and doesn't ask for an administrator.</p>
+        <h3>With the installer</h3>
+        <ol class="steps">
+          <li>Download <a data-href="windows.file" href="https://github.com/dynnx/pier-windows/releases/latest/download/Pier-Setup.exe">Pier-Setup.exe</a> and open it.</li>
+          <li>Windows will probably say <b>Windows protected your PC</b> and call the publisher unknown, because Pier has no paid certificate. Click <b>More info</b>, then <b>Run anyway</b>.</li>
+          <li>Follow the steps.</li>
+        </ol>
+        <p>If Smart App Control is on in Windows 11, Windows can block Pier completely, with no <b>Run anyway</b>. Then use Pier Server instead.</p>
+        <h3>With one command</h3>
+        <p>Paste this in PowerShell:</p>
+        <div class="cmd"><pre tabindex="0" aria-label="Install command for Windows"><code data-text="windows.command">irm https://github.com/dynnx/pier-windows/releases/latest/download/install.ps1 | iex</code></pre></div>
+        <p>Pier finds new versions itself from then on. You can choose <b>Public</b> or <b>Beta</b> versions in Settings.</p>
+        <h3>If casting or your phone can't find the PC</h3>
+        <p>Windows asks once whether Pier may use your network. If you said no, open <b>Allow an app through Windows Firewall</b> from the Start menu, press <b>Change settings</b> and tick <b>Pier</b> and <b>Private</b>. Your Wi-Fi must be set to <b>Private network</b> too.</p>
       </section>
       <section id="tv">
         <h2>Apple TV</h2>
@@ -143,7 +161,7 @@
         <p>The first time it asks for the pairing code the TV shows. Run the same line again to update. You can turn Wireless debugging off when you're done.</p>
       </section>
       <section id="server">
-        <h2>Pier Server, for Windows, Linux and any browser</h2>
+        <h2>Pier Server, for Linux and any browser</h2>
         <p>Set it up once on a computer that stays on. Laptops, tablets and TVs at home then open Pier in their browser.</p>
         <h3>With Docker</h3>
         <p>This works the same on Windows, Mac and Linux.</p>
@@ -172,7 +190,7 @@ cd pier-server
         <p>Use the server's address instead of <code>localhost</code>, for example <code>http://192.168.1.20:8787</code>. Without Docker, the window shows it. With Docker, run <code>ipconfig</code> on Windows or <code>hostname -I</code> on Linux.</p>
         <p><b>Don't open this port to the internet.</b> Your password would travel unprotected. For use away from home, install <a href="https://tailscale.com">Tailscale</a> on the server and on your devices.</p>
         <h3>What a browser can't do</h3>
-        <p>Torrents without a debrid service, saving videos for offline use, music and games, casting, the phone remote, and some picture effects and themes.</p>
+        <p>Saving videos for offline use, music and games, casting, the phone remote, and some picture effects and themes.</p>
         <p>Updating, backups and all settings are in the <a data-href="server.guide" href="https://github.com/dynnx/pier-server#readme">server's own guide</a>.</p>
       </section>
       <section id="start">
@@ -181,9 +199,9 @@ cd pier-server
         <ol class="steps">
           <li><b>Add your add-ons.</b> Sign in to Stremio to bring your add-ons and library, or add them by link.</li>
           <li><b>Add a free <a href="https://www.themoviedb.org/settings/api">TMDB key</a></b> in Settings for more rows and better artwork.</li>
-          <li><b>Link a debrid service</b> if your add-ons return torrents: Real-Debrid, AllDebrid, Premiumize, Debrid-Link or TorBox. The iPhone and Apple TV apps and the server can't play torrents without one.</li>
+          <li><b>Link a debrid service</b> if your add-ons return torrents: Real-Debrid, AllDebrid, Premiumize, Debrid-Link or TorBox.</li>
         </ol>
-        <p>On Google TV, Pier can download a torrent on the TV itself. That is slower, and other people in the torrent can see your internet address.</p>
+        <p>Without a debrid service, Pier plays the torrent itself. That is slower, and other people in the torrent can see your internet address.</p>
       </section>
       <section id="remote">
         <h2>Use your iPhone as the remote</h2>
@@ -198,7 +216,7 @@ cd pier-server
       <section id="help">
         <h2>If something goes wrong</h2>
         <table class="fix"><tbody><tr><th scope="row">A title has no streams</th><td>Add an add-on that has it. Pier comes without any sources.</td></tr><tr><th scope="row">It won't open after a week (iPhone, Apple TV)</th><td>The free signature ran out. Renew it in AltStore or atvloadly, or install it again.</td></tr><tr><th scope="row">"Untrusted Developer" (iPhone)</th><td>Open <b>Settings &gt; General &gt; VPN &amp; Device Management</b>, tap your account and choose <b>Trust</b>.</td></tr><tr><th scope="row">"Developer Mode required" (iPhone)</th><td>Turn it on under <b>Settings &gt; Privacy &amp; Security &gt; Developer Mode</b>.</td></tr><tr><th scope="row">"Not Opened" (Mac)</th><td>Open <b>System Settings &gt; Privacy &amp; Security</b> and press <b>Open Anyway</b>.</td></tr><tr><th scope="row">"App not installed" (Google TV)</th><td>Free up space. If you have the app from somewhere else, uninstall that one first.</td></tr><tr><th scope="row">Play Protect warns you (Google TV)</th><td>Pier isn't on Google Play, so Google doesn't know it. You decide. <b>Install anyway</b> continues.</td></tr><tr><th scope="row">No sound (Google TV)</th><td>The video only has DTS or TrueHD sound, which many TVs can't play. Pick another version.</td></tr><tr><th scope="row">Forgot the server password</th><td>Nothing is lost. The <a data-href="server.guide" href="https://github.com/dynnx/pier-server#readme">server's guide</a> shows how to set a new one.</td></tr></tbody></table>
-        <p>Still stuck? Ask in <a data-href="discord" href="https://discord.gg/XyCFpTjRcE">PIER Community on Discord</a>, or open an issue for the app you use: <a data-href="ios.issues" href="https://github.com/dynnx/pier-ios/issues">iPhone and iPad</a>, <a data-href="mac.issues" href="https://github.com/dynnx/pier-mac/issues">Mac</a>, <a data-href="tv.issues" href="https://github.com/dynnx/pier-apple-tv/issues">Apple TV</a>, <a data-href="googletv.issues" href="https://github.com/dynnx/pier-google-tv/issues">Google TV</a> or <a data-href="server.issues" href="https://github.com/dynnx/pier-server/issues">Server</a>.</p>
+        <p>Still stuck? Ask in <a data-href="discord" href="https://discord.gg/XyCFpTjRcE">PIER Community on Discord</a>, or open an issue for the app you use: <a data-href="ios.issues" href="https://github.com/dynnx/pier-ios/issues">iPhone and iPad</a>, <a data-href="mac.issues" href="https://github.com/dynnx/pier-mac/issues">Mac</a>, <a data-href="windows.issues" href="https://github.com/dynnx/pier-windows/issues">Windows</a>, <a data-href="tv.issues" href="https://github.com/dynnx/pier-apple-tv/issues">Apple TV</a>, <a data-href="googletv.issues" href="https://github.com/dynnx/pier-google-tv/issues">Google TV</a> or <a data-href="server.issues" href="https://github.com/dynnx/pier-server/issues">Server</a>.</p>
       </section>
     </div>
   </div>

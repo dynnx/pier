@@ -18,6 +18,7 @@
   var FILES = {
     ios: { file: [/^Pier.*\.ipa$/i, /\.ipa$/i] },
     mac: { file: [/^Pier.*\.dmg$/i, /\.dmg$/i] },
+    windows: { file: [/^Pier.*\.exe$/i, /\.exe$/i] },
     tv: { file: [/^Pier.*\.ipa$/i, /\.ipa$/i] },
     googletv: { file: [/^Pier(?!.*64).*\.apk$/i, /^(?!.*64).*\.apk$/i], file64: [/^Pier.*64.*\.apk$/i, /64.*\.apk$/i] },
     server: {}
@@ -71,12 +72,16 @@
     if (window.fetch && window.Promise) Promise.all(Object.keys(FILES).map(function (app) {
       return ask(app).then(function (release) { if (release) use(app, release); return release; });
     })).then(function (releases) {
-      var top = null;
-      releases.forEach(function (r) { if (r && (!top || newer(r.version, top.version))) top = r; });
+      // Windows can be ahead of the others; its version alone isn't the version of every app
+      var top = null, apps = Object.keys(FILES), win = null;
+      releases.forEach(function (r, i) {
+        if (apps[i] === "windows") win = r;
+        else if (r && (!top || newer(r.version, top.version))) top = r;
+      });
       if (top) {
         if (top.version !== SITE.version) { var news = points(top.body); if (news.length) SITE.notes = news; }
         SITE.version = top.version;
-        SITE.pill = "Pier " + top.version + " is out";
+        SITE.pill = win && newer(win.version, top.version) ? "Pier for Windows is out" : "Pier " + top.version + " is out";
         SITE.date = new Date(top.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
       }
       fill();
@@ -98,7 +103,7 @@
     mac: ["Download for Mac", "mac", "Needs Apple silicon and macOS 15 or newer."],
     googletv: ["Download for Google TV", "googletv", "Works on Google TV and Android TV."],
     android: ["Download for Android", "android", "The app is for Android TVs. Phones open Pier Server in the browser."],
-    windows: ["Download for Windows", "server", "On Windows you run Pier Server and open it in your browser."],
+    windows: ["Download for Windows", "windows", "Needs 64-bit Windows 10 or 11."],
     linux: ["Download for Linux", "server", "On Linux you run Pier Server and open it in your browser."]
   }[device];
   if (info) {
