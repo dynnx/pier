@@ -1,12 +1,32 @@
 # Pier
 
-**Learn a language from the films and shows you already watch. Sports, live TV, manga and books are in the same app.**
+**Movies, shows and anime in one app, and a way to learn a language while you watch them.**
 
-Free and open source, with your own add-ons and sources. For iPhone, iPad, Mac, Apple TV, Google TV and any browser.
+Sports, live TV, manga and books are in there too. You choose the add-ons and sources. Free and open source, for iPhone, iPad, Mac, Apple TV, Google TV and any browser.
 
 **[Get Pier](#get-pier)** · [Website](https://dynnx.github.io/pier/) · [Install guides](https://dynnx.github.io/pier/guides.html) · [Discord](https://discord.gg/XyCFpTjRcE)
 
-**On this page:** [Learn a language](#learn-a-language-while-you-watch) · [Everything else it does](#everything-else-it-does) · [What works where](#what-works-where) · [Get Pier](#get-pier) · [First steps](#first-steps) · [Questions](#questions)
+![Pier on a Mac and an iPhone](images/pier.webp)
+
+**On this page:** [Movies, shows and anime](#movies-shows-and-anime) · [Learn a language](#learn-a-language-while-you-watch) · [Everything else it does](#everything-else-it-does) · [What works where](#what-works-where) · [Get Pier](#get-pier) · [First steps](#first-steps) · [Questions](#questions)
+
+## Movies, shows and anime
+
+![The Movies page in Pier for Mac](images/movies.jpg)
+
+- Browse by genre, see what's popular, and carry on where you stopped.
+- Can't decide? Swipe through suggestions in Discover, or press Surprise Me.
+- A calendar for new episodes, and kids pages.
+- Works with your Stremio add-ons and library.
+- Works with Real-Debrid, AllDebrid, Premiumize, Debrid-Link and TorBox.
+- Plex, Jellyfin and Emby servers on iPhone, iPad and Apple TV.
+- Keeps up with lists such as Trakt, Simkl, AniList and MyAnimeList.
+
+### A player for nearly every format
+
+- Change subtitles, sound and speed without leaving the video.
+- Skip intros and go straight to the next episode.
+- Picture in picture and a sleep timer.
 
 ## Learn a language while you watch
 
@@ -66,26 +86,6 @@ Choose the language you're learning and your own, then play something with subti
 
 ## Everything else it does
 
-![Pier on a Mac and an iPhone](images/pier.webp)
-
-### Movies, shows and anime
-
-![The Movies page in Pier for Mac](images/movies.jpg)
-
-- Browse by genre, see what's popular, and carry on where you stopped.
-- Can't decide? Swipe through suggestions in Discover, or press Surprise Me.
-- A calendar for new episodes, and kids pages.
-- Works with your Stremio add-ons and library.
-- Works with Real-Debrid, AllDebrid, Premiumize, Debrid-Link and TorBox.
-- Plex, Jellyfin and Emby servers on iPhone, iPad and Apple TV.
-- Keeps up with lists such as Trakt, Simkl, AniList and MyAnimeList.
-
-### A player for nearly every format
-
-- Change subtitles, sound and speed without leaving the video.
-- Skip intros and go straight to the next episode.
-- Picture in picture and a sleep timer.
-
 ### Sports
 
 ![The Sports page in Pier for Mac](images/sports.jpg)
@@ -134,10 +134,10 @@ Choose the language you're learning and your own, then play something with subti
 | | iPhone, iPad | Mac | Apple TV | Google TV | Browser |
 | --- | :---: | :---: | :---: | :---: | :---: |
 | Movies, shows, anime | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Learn a language with Subling | ✓ | ✓ | ✓ | | |
 | Sports and live TV | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Manga | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Free book library | ✓ | ✓ | | | ✓ |
-| **Learn a language with Subling** | ✓ | ✓ | ✓ | | |
 | Watch Together | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Cast to another screen | ✓ | ✓ | ✓ | | |
 | Use an iPhone as the remote | | ✓ | ✓ | ✓ | |
