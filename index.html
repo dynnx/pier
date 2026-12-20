@@ -16,23 +16,30 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Pier: everything you watch and read, in one place.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#a5cbdf">
+<meta name="theme-color" content="#90b4c6">
 <link rel="icon" href="assets/favicon.ico" sizes="48x48">
 <link rel="icon" href="assets/favicon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" imagesrcset="assets/sea/day-1920.webp 1x, assets/sea/day.webp 2x" media="(min-width: 701px)">
 <link rel="preload" href="assets/sea/day-phone.webp" as="image" media="(max-width: 700px)">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=4">
 <script src="links.js?v=3" defer></script>
-<script src="app.js?v=3" defer></script>
+<script src="app.js?v=4" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
+<header class="wrap bar over">
+  <a class="home" href="index.html" aria-label="Pier home"><img src="assets/icon.svg" alt="" width="40" height="40"><span>Pier</span></a>
+  <nav aria-label="Main">
+    <a href="download.html">Download</a>
+    <a href="guides.html">Install guides</a>
+    <a class="wide" data-href="github" href="https://github.com/dynnx/pier">GitHub</a>
+    <a class="wide" data-href="discord" href="https://discord.gg/XyCFpTjRcE">Discord</a>
+  </nav>
+</header>
 <main id="main">
   <div class="hero">
-    <a class="pill" href="download.html#latest"><span data-text="pill">Pier for Windows is out</span><span aria-hidden="true">&rarr;</span></a>
-    <img class="icon" src="assets/icon.svg" alt="Pier" width="84" height="84">
     <h1>Everything you watch and read, <em>in one place</em></h1>
     <p class="lead">Pier brings movies, shows, anime, sports, live TV, manga and books together, from the add-ons and sources you choose.</p>
     <div class="row">
@@ -40,85 +47,75 @@
       <a class="btn" href="guides.html">Read the install guides</a>
     </div>
     <p class="note" data-device-note>Free, for phones, TVs, computers and browsers.</p>
-    <div class="on">
-      <h2>Available on</h2>
-      <ul>
-        <li><a href="download.html#ios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.8h2"/></svg>iPhone</a></li>
-        <li><a href="download.html#ios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3" width="15" height="18" rx="2.2"/><path d="M10.8 18.4h2.4"/></svg>iPad</a></li>
-        <li><a href="download.html#mac"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="5" width="15" height="10.5" rx="1.5"/><path d="M2.5 18.8h19"/></svg>Mac</a></li>
-        <li><a href="download.html#windows"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.8 10.6 4.8v6.5H4zM12.4 4.5 20 3.4v7.9h-7.6zM4 12.9h6.6v6.4L4 18.3zM12.4 12.9H20v7.8l-7.6-1.1z"/></svg>Windows</a></li>
-        <li><a href="download.html#tv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="12" rx="1.6"/><path d="M8.5 19.8h7"/></svg>Apple TV</a></li>
-        <li><a href="download.html#googletv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="12" rx="1.6"/><path d="m9 16.5-1.6 3.3M15 16.5l1.6 3.3"/></svg>Google TV</a></li>
-        <li><a href="download.html#server"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9h18M6 6.8h.01M8.6 6.8h.01"/></svg>Any browser</a></li>
-      </ul>
+    <div class="stage">
+      <img src="assets/shots/hero.webp" srcset="assets/shots/hero-800.webp 800w, assets/shots/hero.webp 2000w" sizes="(max-width: 1200px) 92vw, 1080px" alt="The Discover page in Pier on a Mac, with Wildwood at the top" width="2000" height="1278">
+      <img src="assets/shots/iphone-library.webp" srcset="assets/shots/iphone-library-800.webp 400w, assets/shots/iphone-library.webp 720w" sizes="(max-width: 700px) 38vw, 250px" alt="The library in Pier on an iPhone" width="720" height="1565">
     </div>
-    <div class="window"><img src="assets/shots/hero.webp" srcset="assets/shots/hero-800.webp 800w, assets/shots/hero.webp 2000w" sizes="(max-width: 1290px) 95vw, 1240px" alt="Pier on a Mac" width="2000" height="1250"></div>
+    <p class="on"><a href="download.html#ios">iPhone</a><a href="download.html#ios">iPad</a><a href="download.html#mac">Mac</a><a href="download.html#windows">Windows</a><a href="download.html#tv">Apple TV</a><a href="download.html#googletv">Google TV</a><a href="download.html#server">Any browser</a></p>
   </div>
 
-  <div class="wrap">
-    <div class="features">
-      <div>
-      <section class="feature">
+  <div class="wrap parts">
+    <section class="part wide">
+      <div class="say">
         <h2>Movies, shows and anime</h2>
         <p>Browse by genre, pick up where you stopped and see what airs this week. Pier finds streams through the add-ons you add, and it starts with none.</p>
-        <p class="where">On every device</p>
-        <figure class="shot"><img src="assets/shots/anime.webp" srcset="assets/shots/anime-800.webp 800w, assets/shots/anime.webp 1600w" sizes="(max-width: 700px) 86vw, 540px" alt="The movies page in Pier for Mac" width="1600" height="1000" loading=lazy></figure>
-      </section>
-      <section class="feature">
-        <h2>Manga and books</h2>
-        <p>Read manga from the sources and extensions you choose. Books bring free libraries such as Project Gutenberg together on one shelf.</p>
-        <p class="where">Manga on every device. Books on iPhone, iPad, Mac and in the browser</p>
-        <figure class="shot phones"><img src="assets/shots/iphone-manga.webp" srcset="assets/shots/iphone-manga-800.webp 400w, assets/shots/iphone-manga.webp 720w" sizes="(max-width: 700px) 40vw, 240px" alt="The manga page on an iPhone" width="720" height="1565" loading=lazy><img src="assets/shots/iphone-library.webp" srcset="assets/shots/iphone-library-800.webp 400w, assets/shots/iphone-library.webp 720w" sizes="(max-width: 700px) 40vw, 240px" alt="The home page on an iPhone" width="720" height="1565" loading=lazy></figure>
-      </section>
-      <section class="feature">
-        <h2>Sports and live TV</h2>
-        <p>Follow your teams with live scores, schedules and match pages. Add your own M3U or Xtream playlist for live channels.</p>
-        <p class="where">On every device</p>
-        <figure class="shot"><img src="assets/shots/sports.webp" srcset="assets/shots/sports-800.webp 800w, assets/shots/sports.webp 1600w" sizes="(max-width: 700px) 86vw, 540px" alt="The sports page in Pier for Mac" width="1600" height="1000" loading=lazy></figure>
-      </section>
       </div>
-      <div>
-      <section class="feature">
-        <h2>A player that plays nearly everything</h2>
-        <p>Change subtitles, speed and sound without leaving the video. The iPhone, Mac and Apple TV apps use mpv, so you rarely need to think about file formats.</p>
-        <figure class="shot full"><img src="assets/shots/player.webp" srcset="assets/shots/player-800.webp 800w, assets/shots/player.webp 1600w" sizes="(max-width: 700px) 86vw, 540px" alt="The player on an Apple TV" width="1600" height="900" loading=lazy></figure>
-      </section>
-      <section class="feature">
+      <figure class="frame boat"><img src="assets/shots/anime.webp" srcset="assets/shots/anime-800.webp 800w, assets/shots/anime.webp 1600w" sizes="(max-width: 1200px) 80vw, 940px" alt="The anime page in Pier on a Mac, with Violet Evergarden at the top" width="1600" height="1000" loading="lazy"><img src="assets/shots/iphone-movie.webp" srcset="assets/shots/iphone-movie-800.webp 400w, assets/shots/iphone-movie.webp 720w" sizes="(max-width: 700px) 38vw, 250px" alt="Dune: Part Two in Pier on an iPhone" width="720" height="1565" loading="lazy"></figure>
+    </section>
+
+    <section class="part">
+      <div class="say">
         <h2>Learn a language while you watch</h2>
         <p>Turn on <a data-href="subling" href="https://github.com/dynnx/Subling">Subling</a> to see two subtitles at once. Pick a word for its meaning, then keep it as a card to practice.</p>
-        <p class="where">On iPhone, iPad, Mac and Apple TV</p>
-        <figure class="shot"><img src="assets/shots/subling.webp" srcset="assets/shots/subling-800.webp 800w, assets/shots/subling.webp 1600w" sizes="(max-width: 700px) 86vw, 540px" alt="A film in Pier with Spanish and English subtitles" width="1600" height="1000" loading=lazy></figure>
-      </section>
-      <section class="feature">
-        <h2>Made for the sofa too</h2>
-        <p>Pier has its own apps for Apple TV and Google TV, built around the remote. Or use your iPhone as the remote and type on a real keyboard.</p>
-        <p class="where">The iPhone remote works with Apple TV, Google TV, Mac and the browser</p>
-        <figure class="shot full"><img src="assets/shots/tv-home.webp" srcset="assets/shots/tv-home-800.webp 800w, assets/shots/tv-home.webp 1600w" sizes="(max-width: 700px) 86vw, 540px" alt="The home page on an Apple TV" width="1600" height="900" loading=lazy></figure>
-      </section>
       </div>
-    </div>
+      <figure class="frame evening"><img src="assets/shots/subling.webp" srcset="assets/shots/subling-800.webp 800w, assets/shots/subling.webp 1184w" sizes="(max-width: 700px) 86vw, 520px" alt="A film in Pier with Spanish and English subtitles" width="1184" height="676" loading="lazy"></figure>
+    </section>
+    <section class="part">
+      <div class="say">
+        <h2>Manga, comics and books</h2>
+        <p>Read from the sources and extensions you choose. Free comics and libraries such as Project Gutenberg are a tap away.</p>
+      </div>
+      <figure class="frame sky phones"><img src="assets/shots/iphone-manga.webp" srcset="assets/shots/iphone-manga-800.webp 400w, assets/shots/iphone-manga.webp 720w" sizes="(max-width: 700px) 38vw, 250px" alt="The manga page in Pier on an iPhone" width="720" height="1565" loading="lazy"><img src="assets/shots/iphone-books.webp" srcset="assets/shots/iphone-books-800.webp 400w, assets/shots/iphone-books.webp 720w" sizes="(max-width: 700px) 38vw, 250px" alt="The books page in Pier on an iPhone" width="720" height="1565" loading="lazy"></figure>
+    </section>
+
+    <section class="part">
+      <div class="say">
+        <h2>Sports and live TV</h2>
+        <p>Follow your teams with live scores, schedules and match pages. Add your own M3U or Xtream playlist for live channels.</p>
+      </div>
+      <figure class="frame water crop"><img src="assets/shots/sports.webp" srcset="assets/shots/sports-800.webp 800w, assets/shots/sports.webp 1600w" sizes="(max-width: 700px) 120vw, 760px" alt="The sports page in Pier on a Mac" width="1600" height="1022" loading="lazy"></figure>
+    </section>
+    <section class="part">
+      <div class="say">
+        <h2>A player that plays nearly everything</h2>
+        <p>Change subtitles, speed and sound without leaving the video. You rarely need to think about file formats.</p>
+      </div>
+      <figure class="frame dusk"><img src="assets/shots/player.webp" srcset="assets/shots/player-800.webp 800w, assets/shots/player.webp 1600w" sizes="(max-width: 700px) 86vw, 520px" alt="The player in Pier on an Apple TV" width="1600" height="900" loading="lazy"></figure>
+    </section>
 
     <section class="also">
       <h2>Also in there</h2>
       <dl>
         <div><dt>Watch Together</dt><dd>Start a room and watch in sync with friends. On the Mac and in the browser, all they need is the room code.</dd></div>
-        <div><dt>The same on every device</dt><dd>Sign in with GitHub and your profiles, themes and teams follow you between the iPhone, Mac and TV apps. Keys and add-ons can come along too, encrypted with a passphrase only you know.</dd></div>
-        <div><dt>Casting</dt><dd>Send a video from any Pier to Chromecast, Roku, DLNA or another Pier. iPhone and Mac also do AirPlay.</dd></div>
+        <div><dt>The same on every device</dt><dd>Sign in with GitHub and your profiles, themes and teams follow you between your phone, computer and TV. Keys and add-ons can come along too, encrypted with a passphrase only you know.</dd></div>
+        <div><dt>Who's watching?</dt><dd>Everyone gets a profile. Pier can ask who it is each time it opens.</dd></div>
+        <div><dt>Casting</dt><dd>Send a video to Chromecast, Roku, DLNA or another Pier. iPhone and Mac also do AirPlay.</dd></div>
+        <div><dt>Away from the internet</dt><dd>Save movies, episodes, manga and books on your iPhone, iPad, computer or Google TV. Saving video works for direct files, not for every stream.</dd></div>
+        <div><dt>Your manga library</dt><dd>Bring it over from Mihon and seven other manga apps.</dd></div>
         <div><dt>Your add-ons</dt><dd>Pier uses Stremio add-ons, and extensions for manga. Nothing is added until you say so.</dd></div>
-        <div><dt>For the train</dt><dd>Save movies, episodes and manga on the iPhone. This works for direct video files, not for every stream.</dd></div>
-        <div><dt>Your servers and lists</dt><dd>The iPhone and Apple TV apps connect to Plex, Jellyfin, Emby, Trakt, Simkl, AniList and MyAnimeList.</dd></div>
+        <div><dt>Your servers and lists</dt><dd>Connect Plex, Jellyfin, Emby, Trakt, Simkl, AniList and MyAnimeList.</dd></div>
       </dl>
     </section>
   </div>
 
   <section class="end">
     <h2>Have a <em>seat</em></h2>
-    <p>Pier is free and open source. Installing it takes a few minutes, and the guides go step by step.</p>
+    <p>Pier has its own apps for Apple TV and Google TV, built around the remote. Your iPhone can be the remote too, with a real keyboard for typing.</p>
     <div class="row">
       <a class="btn main" data-device href="download.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 16v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V16"/></svg><span>Download Pier</span></a>
       <a class="btn" data-href="github" href="https://github.com/dynnx/pier">See it on GitHub</a>
     </div>
-    <div class="set"><img src="assets/shots/seat.webp" srcset="assets/shots/seat-800.webp 800w, assets/shots/seat.webp 1600w" sizes="(max-width: 1040px) 92vw, 960px" alt="Pier open on a TV" width="1600" height="900" loading="lazy"></div>
+    <div class="set"><img src="assets/shots/tv-home.webp" srcset="assets/shots/tv-home-800.webp 800w, assets/shots/tv-home.webp 1600w" sizes="(max-width: 1040px) 92vw, 960px" alt="Home in Pier on a Google TV, with Dune: Part Two at the top" width="1600" height="900" loading="lazy"></div>
   </section>
 </main>
 <footer>

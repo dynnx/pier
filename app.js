@@ -110,7 +110,12 @@
     all("[data-device]", function (a) { a.setAttribute("href", "download.html#" + info[1]); a.querySelector("span").textContent = info[0]; });
     all("[data-device-note]", function (p) { p.textContent = info[2]; });
     var mine = document.getElementById(info[1]);
-    if (mine && mine.classList.contains("panel")) mine.classList.add("is-yours");
+    if (mine && mine.classList.contains("panel")) {
+      mine.classList.add("is-yours");
+      // Yours comes first. Wait for the jump to a device in the address, so the page lands in the right place.
+      var first = mine.parentNode.firstElementChild;
+      if (first !== mine) { mine.parentNode.insertBefore(mine, first); if (location.hash.length > 1) { var to = document.getElementById(location.hash.slice(1)); if (to) to.scrollIntoView(); } }
+    }
   }
 
   // Copy buttons
