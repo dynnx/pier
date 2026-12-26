@@ -216,3 +216,27 @@ body.sea{background:#11242d}
 }
 @media (max-width:480px){.also dl{grid-template-columns:minmax(0,1fr);gap:22px}}
 @media (max-width:350px){.bar .home span{display:none}}
+
+.roadmap .when{margin-bottom:72px}
+.roadmap .scene{position:relative;isolation:isolate;overflow:hidden;border-radius:18px;min-height:300px;padding:40px 44px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff}
+.roadmap .scene::before,.roadmap .scene::after{content:"";position:absolute;inset:0;z-index:-1}
+.roadmap .scene::before{background:url(assets/sea/dusk-1920.webp) 50% 57%/cover}
+.roadmap .scene::after{background:linear-gradient(90deg,#2a1838d9,#2a183866 45%,#0000 70%)}
+.roadmap .out .scene::before{background-image:url(assets/sea/day-1920.webp)}
+.roadmap .out .scene::after{background:linear-gradient(90deg,#06303fcc,#06303f55 45%,#0000 70%)}
+.roadmap .later .scene::before{background-image:url(assets/sea/night-1920.webp)}
+.roadmap .later .scene::after{background:linear-gradient(90deg,#070b1ee0,#070b1e55 55%,#0000)}
+.roadmap h2{font-size:clamp(40px,6vw,68px);line-height:1;color:#fff}
+.roadmap .scene p{margin-top:12px;font-size:20px;max-width:17em;color:#fffffff0;text-wrap:balance}
+.roadmap .groups{columns:3;column-gap:56px;padding-top:36px}
+.roadmap .group{break-inside:avoid;margin-bottom:40px}
+.roadmap .group.long{break-inside:auto}
+.roadmap h3{font-size:22px;break-after:avoid}.roadmap small{font-size:15px;font-weight:400;letter-spacing:0;color:var(--soft);margin-left:6px}
+.roadmap ul{list-style:none;padding:0;margin-top:14px}
+.roadmap li{display:flex;gap:12px;margin-bottom:14px;break-inside:avoid}
+.roadmap li svg{flex:none;width:20px;height:20px;margin-top:2px;color:var(--lamp)}.roadmap .open svg{color:var(--dim)}
+.roadmap b{font-weight:600;font-size:17px}.roadmap li p{margin-top:1px;color:var(--soft);font-size:16px;line-height:1.4}
+body.sea.plain::before{background:url(assets/sea/frame-sky.webp) 50% 100%/cover no-repeat}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:1000px){.roadmap .groups{columns:2}}
+@media (max-width:640px){.roadmap .groups{columns:1}.roadmap .scene::before{background-position:22% 50%}.roadmap .scene{min-height:220px;padding:26px 24px}.roadmap .scene p{font-size:17px}.roadmap .when{margin-bottom:48px}}
