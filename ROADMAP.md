@@ -41,14 +41,6 @@ In the version you can download today
 - [x] **Skip filler**: Go straight on with the story, if you turn it on
 - [x] **Sub or Dub stays**: Pier never switches it for you
 
-### Sports (New in 1.7.0)
-
-- [x] **All new Sports page**: One big game, then live, today and next
-- [x] **Team colors**: Each side of the page in its own color
-- [x] **Your teams in the calendar**: Next to your episodes
-- [x] **Close game alerts**: Know when it gets tight
-- [x] **Postponed games**: The reminder moves with the game
-
 ### Live TV (New in 1.7.0)
 
 - [x] **Subtitles for live TV**: Made from the sound, by themselves
@@ -137,6 +129,29 @@ In the version you can download today
 - [x] **A place for comics**: With free ones to start
 - [x] **Community add-ons**: Search them inside Pier
 - [x] **Pier for Windows**: The first version
+
+## Next update
+
+![Next update](images/roadmap-next.jpg)
+
+What we are working on now
+
+### Watching
+
+- [ ] **Sources on the page**: Pick Torrent or Online and see every source right there
+
+### Music
+
+- [ ] **Spotify playlists that load**: Your playlists and liked songs, every time
+- [ ] **A nicer Sources page**: Clearer, and easier on the eyes
+
+### Games
+
+- [ ] **A page for your own games**: Click a game from your PC and get its page, not its settings
+
+### A new look
+
+- [ ] **Studio colors**: A calmer, better matched set
 
 ## Later
 

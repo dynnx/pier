@@ -6,6 +6,8 @@ Sports, live TV, manga and books are in there too. You choose the add-ons and so
 
 **[Get Pier](#get-pier)** · [All features](features) · [Roadmap](ROADMAP.md) · [Website](https://dynnx.github.io/pier/) · [Install guides](https://dynnx.github.io/pier/guides.html) · [Discord](https://discord.gg/XyCFpTjRcE)
 
+**Pier 1.7.0 is out.** [See everything new and get the files](https://github.com/dynnx/pier/releases/latest)
+
 ![Pier on a Mac and an iPhone](images/pier.webp)
 
 **On this page:** [Movies, shows and anime](#movies-shows-and-anime) · [Learn a language](#learn-a-language-while-you-watch) · [Everything else it does](#everything-else-it-does) · [What works where](#what-works-where) · [Get Pier](#get-pier) · [First steps](#first-steps) · [Questions](#questions)
@@ -175,11 +177,11 @@ Mixing devices in Watch Together? Start the room on the iPhone or TV and open it
 
 | Your device | Download | Steps and code |
 | --- | --- | --- |
-| iPhone and iPad | [IPA file](https://github.com/dynnx/pier-ios/releases/latest/download/Pier-iOS.ipa) or [AltStore](https://altstore.io/source/raw.githubusercontent.com/dynnx/pier-ios/main/altstore.json) | [pier-ios](https://github.com/dynnx/pier-ios#install) |
-| Mac (M1 or newer) | [DMG](https://github.com/dynnx/pier-mac/releases/latest/download/Pier.dmg) | [pier-mac](https://github.com/dynnx/pier-mac#install) |
-| Windows 10 or 11 | [Installer](https://github.com/dynnx/pier-windows/releases/latest/download/Pier-Setup.exe) | [pier-windows](https://github.com/dynnx/pier-windows#install) |
-| Apple TV | [IPA file](https://github.com/dynnx/pier-apple-tv/releases/latest/download/Pier-AppleTV.ipa) | [pier-apple-tv](https://github.com/dynnx/pier-apple-tv#install) |
-| Google TV and Android TV | [APK](https://github.com/dynnx/pier-google-tv/releases/latest/download/Pier-GoogleTV.apk) | [pier-google-tv](https://github.com/dynnx/pier-google-tv#install) |
+| iPhone and iPad | [IPA file](https://github.com/dynnx/pier/releases/latest/download/Pier-iOS.ipa) or [AltStore](https://altstore.io/source/raw.githubusercontent.com/dynnx/pier-ios/main/altstore.json) | [pier-ios](https://github.com/dynnx/pier-ios#install) |
+| Mac (M1 or newer) | [DMG](https://github.com/dynnx/pier/releases/latest/download/Pier.dmg) | [pier-mac](https://github.com/dynnx/pier-mac#install) |
+| Windows 10 or 11 | [Installer](https://github.com/dynnx/pier/releases/latest/download/Pier-Setup.exe) | [pier-windows](https://github.com/dynnx/pier-windows#install) |
+| Apple TV | [IPA file](https://github.com/dynnx/pier/releases/latest/download/Pier-AppleTV.ipa) | [pier-apple-tv](https://github.com/dynnx/pier-apple-tv#install) |
+| Google TV and Android TV | [APK](https://github.com/dynnx/pier/releases/latest/download/Pier-GoogleTV.apk) | [pier-google-tv](https://github.com/dynnx/pier-google-tv#install) |
 | Linux or any browser | [ZIP](https://github.com/dynnx/pier-server/archive/refs/heads/main.zip) | [pier-server](https://github.com/dynnx/pier-server#install) |
 
 **What you need:** iOS or iPadOS 26, macOS 15, 64-bit Windows 10 or 11, tvOS 18, or a Google TV or Android TV with about 500 MB free. Pier Server runs with Docker, or with Node and ffmpeg.
