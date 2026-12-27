@@ -6,7 +6,7 @@
 // Then the links also work without JavaScript.
 var SITE = {
   version: "1.7.0",
-  date: "December 2026",
+  date: "December 27, 2026",
   pill: "Pier 1.7.0 is out",
 
   notes: [
@@ -17,7 +17,7 @@ var SITE = {
   ],
 
   ios: {
-    version: "1.7.0", size: "40 MB",
+    version: "1.7.0", size: "54 MB",
     file: "https://github.com/dynnx/pier-ios/releases/latest/download/Pier-iOS.ipa",
     altstore: "https://altstore.io/source/raw.githubusercontent.com/dynnx/pier-ios/main/altstore.json",
     source: "https://raw.githubusercontent.com/dynnx/pier-ios/main/altstore.json",
@@ -27,7 +27,7 @@ var SITE = {
     issues: "https://github.com/dynnx/pier-ios/issues"
   },
   mac: {
-    version: "1.7.0", size: "382 MB",
+    version: "1.7.0", size: "386 MB",
     file: "https://github.com/dynnx/pier-mac/releases/latest/download/Pier.dmg",
     command: "curl -fsSL https://github.com/dynnx/pier-mac/releases/latest/download/install.sh | bash",
     repo: "https://github.com/dynnx/pier-mac",
@@ -35,7 +35,7 @@ var SITE = {
     issues: "https://github.com/dynnx/pier-mac/issues"
   },
   windows: {
-    version: "1.7.0", size: "535 MB",
+    version: "1.7.0", size: "540 MB",
     file: "https://github.com/dynnx/pier-windows/releases/latest/download/Pier-Setup.exe",
     command: "irm https://github.com/dynnx/pier-windows/releases/latest/download/install.ps1 | iex",
     repo: "https://github.com/dynnx/pier-windows",
@@ -43,7 +43,7 @@ var SITE = {
     issues: "https://github.com/dynnx/pier-windows/issues"
   },
   tv: {
-    version: "1.7.0", size: "40 MB",
+    version: "1.7.0", size: "52 MB",
     file: "https://github.com/dynnx/pier-apple-tv/releases/latest/download/Pier-AppleTV.ipa",
     command: "git clone https://github.com/dynnx/pier-apple-tv.git && cd pier-apple-tv && ./install.sh",
     repo: "https://github.com/dynnx/pier-apple-tv",
@@ -51,7 +51,7 @@ var SITE = {
     issues: "https://github.com/dynnx/pier-apple-tv/issues"
   },
   googletv: {
-    version: "1.7.0", size: "114 MB",
+    version: "1.5.0", size: "114 MB",
     file: "https://github.com/dynnx/pier-google-tv/releases/latest/download/Pier-GoogleTV.apk",
     file64: "https://github.com/dynnx/pier-google-tv/releases/latest/download/Pier-GoogleTV-64bit.apk",
     typed: "github.com/dynnx/pier-google-tv/releases/latest/download/Pier-GoogleTV.apk",
