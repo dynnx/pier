@@ -10,7 +10,7 @@ var SITE = {
   pill: "Pier 1.7.0 is out",
 
   notes: [
-    "Anime: filler episodes are marked and can be skipped, watch order shows what comes next, and the manga is one press away.",
+    "Anime: filler episodes are marked, watch order shows what comes next, and the manga is one press away.",
     "Catch me up tells the story of a show again, only up to where you stopped.",
     "Sports is built around what you follow. On a computer it has a new page with big scores in the teams' colors.",
     "Make your own TV channels from your films and shows, and see what is on now."
