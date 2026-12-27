@@ -31,6 +31,7 @@ On the Mac, on Windows and in the browser, Search opens on a wall of your own ti
 ### Anime
 
 - **Filler episodes are marked**, in the list and in the numbers, where Pier can look them up. On the Mac, Windows, Google TV and in the browser, they are marked in the player too.
+- **Skip filler episodes**, if you like. Turn it on in the playback settings, and Pier goes on with the story.
 - **Watch order:** seasons and films, in the order that makes sense.
 - **From anime to manga and back**, with one press.
 - **Sub or Dub** stays as you chose it on iPhone, iPad, Mac, Windows and Apple TV.

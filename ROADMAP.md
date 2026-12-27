@@ -38,6 +38,7 @@ In the version you can download today
 - [x] **Watch order**: Seasons, films and specials in the right order
 - [x] **Reading sounds**: Rain, a fire or a quiet cafe (Mac and Windows)
 - [x] **Filler marks**: See which episodes are filler
+- [x] **Skip filler**: Go straight on with the story, if you turn it on
 - [x] **Sub or Dub stays**: Pier never switches it for you
 
 ### Sports (New in 1.7.0)
