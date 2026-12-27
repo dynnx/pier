@@ -6,7 +6,114 @@
 
 In the version you can download today
 
-### New in 1.6.0 (Out now on Mac)
+### A new look (New in 1.7.0)
+
+- [x] **Cleaner sidebar**: Open or small, with no boxes
+- [x] **New first start**: A pier by day, a lit one by night
+- [x] **How do you want to watch?**: Just watch, or learn a language
+- [x] **Setup you can see**: A Pier window changes with every answer
+- [x] **Transparency**: Pages take on the colors of the artwork, if you turn it on
+- [x] **Search wall**: Search opens on your own titles (Mac, Windows and browser)
+- [x] **Play fills the screen**: Or keep the page around the video, if you like
+- [x] **Settings wheel**: In every player look on a computer, with Fit, Fill and Stretch
+
+### Add-ons (New in 1.7.0)
+
+- [x] **All new add-ons pages**: Colored cards and real pictures
+- [x] **Every add-on has its page**: Its banner, what it does, one clear button
+- [x] **Test an add-on**: See what it really finds for you
+- [x] **Lists you can open**: Look inside before you add anything
+- [x] **Your own order**: Put add-ons in the order you like
+- [x] **Delete several at once**: Pick them, and Pier asks if you are sure
+- [x] **No doubles**: Pier says so when you already have a list
+
+### Anime and manga (New in 1.7.0)
+
+- [x] **New anime page**: Player, episodes and sources together
+- [x] **One card per manga**: No more doubles in Continue Reading
+- [x] **Sharper tall pages**: Long strips stay clear
+- [x] **Keeps your chapter**: Your place stays when a source is down
+- [x] **From episode to chapter**: When a season ends, read on in the manga
+- [x] **Panel by panel**: Manga that moves with you (Mac and Windows)
+- [x] **Watch order**: Seasons, films and specials in the right order
+- [x] **Reading sounds**: Rain, a fire or a quiet cafe (Mac and Windows)
+- [x] **Filler marks**: See which episodes are filler
+- [x] **Sub or Dub stays**: Pier never switches it for you
+
+### Sports (New in 1.7.0)
+
+- [x] **All new Sports page**: One big game, then live, today and next
+- [x] **Team colors**: Each side of the page in its own color
+- [x] **Your teams in the calendar**: Next to your episodes
+- [x] **Close game alerts**: Know when it gets tight
+- [x] **Postponed games**: The reminder moves with the game
+
+### Live TV (New in 1.7.0)
+
+- [x] **Subtitles for live TV**: Made from the sound, by themselves
+- [x] **Switch stream**: Its own button in the player
+- [x] **Better playlist picker**: One list you can search
+- [x] **Multiview, bigger**: Let one video fill the screen
+- [x] **Silent channels**: Pier tries them again
+- [x] **On now**: What is on this minute
+
+### On every device (New in 1.7.0)
+
+- [x] **Watched everywhere**: Ticks travel between your devices
+- [x] **Books remember**: Go on where you stopped on another device
+- [x] **Tidy downloads**: Three at once, the rest in line
+- [x] **Subtitles find themselves**: Also after you switch the source
+- [x] **More on Google TV**: Score strip, seasonal looks, more switches
+- [x] **Languages you understand**: Say it once, and Pier looks for them first
+- [x] **Cast to your computer**: A Mac or PC with Pier is in the iPhone list
+
+### Games (New in 1.7.0, Mac and Windows)
+
+- [x] **Save backups**: Your game saves, kept safe
+- [x] **Go back to an older save**: Pick one and restore it
+- [x] **Check and repair**: Finds missing or damaged saves
+- [x] **Free games to start**: Recommended, with one button to add
+
+### Families (New in 1.7.0)
+
+- [x] **Stronger child profiles**: Better protection on every screen
+- [x] **Parent PIN to leave**: A child stays in their own profile
+- [x] **Guessing takes longer**: Wrong PINs have to wait
+
+### Under the hood (New in 1.7.0)
+
+- [x] **Hundreds of fixes**: Playback, sync, sound and subtitles
+- [x] **Safer backups**: They tell you what is in them and what is not
+- [x] **Safer accounts**: A bad answer never empties your add-ons
+
+### With friends (New in 1.7.0)
+
+- [x] **Movie night**: Everyone swipes, Pier finds the match (Mac and Windows)
+- [x] **Notes from friends**: Reactions that appear at the right moment (Mac and Windows)
+
+### Watch and listen (New in 1.7.0)
+
+- [x] **Your own TV channels**: Always on, made from your films and shows
+- [x] **Catch me up**: Recaps that stop where you stopped
+- [x] **Scene search**: Type words you remember and jump to them (Mac and Windows)
+- [x] **Live radio**: Stations from around the world
+
+### Find something (New in 1.7.0)
+
+- [x] **Because you finished it**: A row for what to watch next
+- [x] **Mood rows**: A Home that changes with the time of day
+
+### Learn a language (New in 1.7.0)
+
+- [x] **Word journey**: Every place you have met a word (Mac and Windows)
+
+### Make it yours (New in 1.7.0)
+
+- [x] **Change any poster**: Pick the cover you like (Mac, Windows and browser)
+- [x] **A new opening**: The Pier logo, with waves under it
+- [x] **Share your setup**: Your look and rows in one link (Mac and Windows)
+
+### New in 1.6.0
 
 - [x] **A new welcome**: Pick a film in your language and watch
 - [x] **Subling presets**: Pick your languages once and go
@@ -21,7 +128,7 @@ In the version you can download today
 - [x] **Faster on slow internet**: Pages show their shape while loading
 - [x] **A cleaner look**: Quieter search, new sidebar menus
 
-### Since 1.5.0 (Out now)
+### Since 1.5.0
 
 - [x] **Who's watching?**: Profiles when Pier opens
 - [x] **Your own Home**: Build it from tiles, or keep the rows
@@ -29,77 +136,6 @@ In the version you can download today
 - [x] **A place for comics**: With free ones to start
 - [x] **Community add-ons**: Search them inside Pier
 - [x] **Pier for Windows**: The first version
-
-## Next update
-
-![Next update](images/roadmap-next.jpg)
-
-Built and in testing, not out yet
-
-### A new look
-
-- [x] **Cleaner sidebar**: Open or small, with no boxes
-- [x] **New first start**: A pier by day, a lit one by night
-- [x] **How do you want to watch?**: Just watch, or learn a language
-- [x] **Setup you can see**: A Pier window changes with every answer
-- [x] **Transparency everywhere**: Pages take on the colors of the artwork
-
-### Add-ons
-
-- [x] **All new add-ons pages**: Colored cards and real pictures
-- [x] **Every add-on has its page**: Its banner, what it does, one clear button
-- [x] **Test an add-on**: See what it really finds for you
-- [x] **Lists you can open**: Look inside before you add anything
-
-### Anime and manga
-
-- [x] **New anime page**: Player, episodes and sources together
-- [x] **One card per manga**: No more doubles in Continue Reading
-- [x] **Sharper tall pages**: Long strips stay clear
-- [x] **Keeps your chapter**: Your place stays when a source is down
-
-### Sports
-
-- [x] **All new Sports page**: One big game, then live, today and next
-- [x] **Team colors**: Each side of the page in its own color
-- [x] **Your teams in the calendar**: Next to your episodes
-- [x] **Close game alerts**: Know when it gets tight
-- [x] **Postponed games**: The reminder moves with the game
-
-### Live TV
-
-- [x] **Subtitles for live TV**: Made from the sound, by themselves
-- [x] **Switch stream**: Its own button in the player
-- [x] **Better playlist picker**: One list you can search
-- [x] **Multiview, bigger**: Let one video fill the screen
-- [x] **Silent channels**: Pier tries them again
-
-### On every device
-
-- [x] **Watched everywhere**: Ticks travel between your devices
-- [x] **Books remember**: Go on where you stopped on another device
-- [x] **Tidy downloads**: Three at once, the rest in line
-- [x] **Subtitles find themselves**: Also after you switch the source
-- [x] **More on Google TV**: Score strip, seasonal looks, more switches
-
-### Games (Mac and Windows)
-
-- [x] **Save backups**: Your game saves, kept safe
-- [x] **Go back to an older save**: Pick one and restore it
-- [x] **Check and repair**: Finds missing or damaged saves
-- [x] **Free games to start**: Recommended, with one button to add
-
-### Families
-
-- [x] **Stronger child profiles**: Better protection on every screen
-- [x] **Parent PIN to leave**: A child stays in their own profile
-- [x] **Guessing takes longer**: Wrong PINs have to wait
-
-### Under the hood
-
-- [x] **Hundreds of fixes**: Playback, sync, sound and subtitles
-- [x] **Safer backups**: They tell you what is in them and what is not
-- [x] **Safer accounts**: A bad answer never empties your add-ons
 
 ## Later
 
@@ -110,29 +146,14 @@ Where Pier is going. Plans can change.
 ### With friends
 
 - [ ] **Discord Everywhere**: Link Discord once to your Pier account, and your phone, TV and computer all show what you are watching
-- [ ] **Movie night**: Everyone swipes, Pier finds the match
-- [ ] **Notes from friends**: Reactions that appear at the right moment
 
 ### Watch and listen
 
-- [ ] **Your own TV channels**: Always-on channels made from your library
-- [ ] **Catch me up**: Recaps that stop where you stopped
-- [ ] **Scene search**: Describe a moment and jump to it
 - [ ] **Two versions, one timeline**: Switch cuts or dubs and keep your place
-- [ ] **Live radio**: Thousands of stations from around the world
-
-### Anime and manga
-
-- [ ] **From episode to chapter**: Finish an episode, open the manga right there
-- [ ] **Panel by panel**: Manga that moves with you
-- [ ] **Watch order**: Seasons, films and specials in the right order
-- [ ] **Reading sounds**: Rain, a fire or a quiet cafe
 
 ### Find something
 
 - [ ] **Talk to Pier**: "Something funny under 90 minutes"
-- [ ] **Because you finished it**: What to watch, read or hear next
-- [ ] **Mood rows**: A Home that changes with the time of day
 
 ### Every screen
 
@@ -156,13 +177,9 @@ Where Pier is going. Plans can change.
 - [ ] **Lessons from your shows**: Built from scenes you have watched
 - [ ] **Play a character**: Speak their lines in a scene you know
 - [ ] **Level map**: See which shows you can follow already
-- [ ] **Word journey**: Every place you have met a word
 
 ### Make it yours
 
-- [ ] **Change any poster**: Pick the cover you like, right on the title
-- [ ] **A new opening**: The pier lights up when the app starts
-- [ ] **Share your setup**: Your look and rows in one link
 - [ ] **Homes from the community**: Add someone else's Home in one tap
 - [ ] **Living posters**: Your library as art on the TV
 - [ ] **Room lights**: Lights that match the scene
