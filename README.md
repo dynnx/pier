@@ -181,7 +181,7 @@ Mixing devices in Watch Together? Start the room on the iPhone or TV and open it
 | Mac (M1 or newer) | [DMG](https://github.com/dynnx/pier/releases/latest/download/Pier.dmg) | [pier-mac](https://github.com/dynnx/pier-mac#install) |
 | Windows 10 or 11 | [Installer](https://github.com/dynnx/pier/releases/latest/download/Pier-Setup.exe) | [pier-windows](https://github.com/dynnx/pier-windows#install) |
 | Apple TV | [IPA file](https://github.com/dynnx/pier/releases/latest/download/Pier-AppleTV.ipa) | [pier-apple-tv](https://github.com/dynnx/pier-apple-tv#install) |
-| Google TV and Android TV | [APK](https://github.com/dynnx/pier/releases/latest/download/Pier-GoogleTV.apk) | [pier-google-tv](https://github.com/dynnx/pier-google-tv#install) |
+| Google TV and Android TV | [APK](https://github.com/dynnx/pier-google-tv/releases/latest) | [pier-google-tv](https://github.com/dynnx/pier-google-tv#install) |
 | Linux or any browser | [ZIP](https://github.com/dynnx/pier-server/archive/refs/heads/main.zip) | [pier-server](https://github.com/dynnx/pier-server#install) |
 
 **What you need:** iOS or iPadOS 26, macOS 15, 64-bit Windows 10 or 11, tvOS 18, or a Google TV or Android TV with about 500 MB free. Pier Server runs with Docker, or with Node and ffmpeg.
