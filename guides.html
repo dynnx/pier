@@ -22,8 +22,8 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=5">
-<script src="links.js?v=3" defer></script>
-<script src="app.js?v=4" defer></script>
+<script src="links.js?v=4" defer></script>
+<script src="app.js?v=5" defer></script>
 </head>
 <body class="sea">
 <a class="skip" href="#main">Skip to the content</a>
@@ -196,7 +196,7 @@ cd pier-server
         <p>Use the server's address instead of <code>localhost</code>, for example <code>http://192.168.1.20:8787</code>. Without Docker, the window shows it. With Docker, run <code>ipconfig</code> on Windows or <code>hostname -I</code> on Linux.</p>
         <p><b>Don't open this port to the internet.</b> Your password would travel unprotected. For use away from home, install <a href="https://tailscale.com">Tailscale</a> on the server and on your devices.</p>
         <h3>What a browser can't do</h3>
-        <p>Music and games, the app's own voices for reading books aloud, upscaling and other picture effects, and some themes.</p>
+        <p>Music, live radio and games, the app's own voices for reading books aloud, upscaling and other picture effects, and some themes.</p>
         <p>Updating, backups and all settings are in the <a data-href="server.guide" href="https://github.com/dynnx/pier-server#readme">server's own guide</a>.</p>
       </section>
       <section id="start">
@@ -211,13 +211,15 @@ cd pier-server
       </section>
       <section id="remote">
         <h2>Use your iPhone as the remote</h2>
-        <p>This works with Pier on Apple TV, Google TV and Mac. Both devices need the same Wi-Fi, and Pier has to be open on the big screen.</p>
+        <p>This works with Pier on Apple TV, Google TV, Mac, Windows and in a browser. Both devices need the same Wi-Fi, and Pier has to be open on the big screen.</p>
         <ol class="steps">
-          <li>On a Mac, first open <b>Settings &gt; Remotes</b> and turn on <b>Let iPhones find this computer</b>. TVs don't need this.</li>
-          <li>On the iPhone, open <b>Settings &gt; TV remote</b> in Pier and choose your TV or Mac.</li>
+          <li>On a Mac or PC, first open <b>Settings &gt; Remotes</b> and turn on <b>Let iPhones and other Pier apps find this computer</b>. TVs don't need this.</li>
+          <li>On the iPhone, open <b>Settings &gt; TV remote</b> in Pier and choose your TV or computer. Not there? Choose <b>Add by address</b> and type the address the computer shows.</li>
           <li>Type the code the screen shows. You only do this once.</li>
         </ol>
         <p>The remote controls Pier only, not other apps on the TV.</p>
+        <p>Your computer is then in the iPhone's cast list too, so you can send a video to it.</p>
+        <p>Updated Pier on the Apple TV to 1.7.0? Open <b>Settings &gt; iPhone Remote</b> there once and choose <b>Keep</b> with your iPhone's name, so lists and keys sync again.</p>
       </section>
       <section id="help">
         <h2>If something goes wrong</h2>

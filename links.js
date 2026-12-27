@@ -2,21 +2,22 @@
 // A new release needs no change: the addresses always ask GitHub for the latest release, and app.js
 // reads the file names, versions, dates, sizes and news from GitHub when someone opens the page.
 // The versions, date, sizes and notes below only show when GitHub can't be reached.
-// After changing this file, run:  node tools/apply-links.mjs
-// That writes the same values into the HTML, so the links also work without JavaScript.
+// After changing this file, write the same values into the HTML.
+// Then the links also work without JavaScript.
 var SITE = {
-  version: "1.5.0",
-  date: "December 19, 2026",
-  pill: "Pier for Windows is out",
+  version: "1.7.0",
+  date: "December 2026",
+  pill: "Pier 1.7.0 is out",
 
   notes: [
-    "Pier for Windows is out. It has what the Mac version has, except Apple Music and AirPlay.",
-    "Pier can ask who's watching when it opens, and you can build your own Home from tiles.",
-    "Move your manga in from Mihon and seven other apps, and find free comics in their own place."
+    "Anime: filler episodes are marked, watch order shows what comes next, and the manga is one press away.",
+    "Catch me up tells the story of a show again, only up to where you stopped.",
+    "Sports is built around what you follow. On a computer it has a new page with big scores in the teams' colors.",
+    "Make your own TV channels from your films and shows, and see what is on now."
   ],
 
   ios: {
-    version: "1.5.0", size: "40 MB",
+    version: "1.7.0", size: "40 MB",
     file: "https://github.com/dynnx/pier-ios/releases/latest/download/Pier-iOS.ipa",
     altstore: "https://altstore.io/source/raw.githubusercontent.com/dynnx/pier-ios/main/altstore.json",
     source: "https://raw.githubusercontent.com/dynnx/pier-ios/main/altstore.json",
@@ -26,7 +27,7 @@ var SITE = {
     issues: "https://github.com/dynnx/pier-ios/issues"
   },
   mac: {
-    version: "1.5.0", size: "382 MB",
+    version: "1.7.0", size: "382 MB",
     file: "https://github.com/dynnx/pier-mac/releases/latest/download/Pier.dmg",
     command: "curl -fsSL https://github.com/dynnx/pier-mac/releases/latest/download/install.sh | bash",
     repo: "https://github.com/dynnx/pier-mac",
@@ -34,7 +35,7 @@ var SITE = {
     issues: "https://github.com/dynnx/pier-mac/issues"
   },
   windows: {
-    version: "1.5.0", size: "535 MB",
+    version: "1.7.0", size: "535 MB",
     file: "https://github.com/dynnx/pier-windows/releases/latest/download/Pier-Setup.exe",
     command: "irm https://github.com/dynnx/pier-windows/releases/latest/download/install.ps1 | iex",
     repo: "https://github.com/dynnx/pier-windows",
@@ -42,7 +43,7 @@ var SITE = {
     issues: "https://github.com/dynnx/pier-windows/issues"
   },
   tv: {
-    version: "1.5.0", size: "40 MB",
+    version: "1.7.0", size: "40 MB",
     file: "https://github.com/dynnx/pier-apple-tv/releases/latest/download/Pier-AppleTV.ipa",
     command: "git clone https://github.com/dynnx/pier-apple-tv.git && cd pier-apple-tv && ./install.sh",
     repo: "https://github.com/dynnx/pier-apple-tv",
@@ -50,7 +51,7 @@ var SITE = {
     issues: "https://github.com/dynnx/pier-apple-tv/issues"
   },
   googletv: {
-    version: "1.5.0", size: "114 MB",
+    version: "1.7.0", size: "114 MB",
     file: "https://github.com/dynnx/pier-google-tv/releases/latest/download/Pier-GoogleTV.apk",
     file64: "https://github.com/dynnx/pier-google-tv/releases/latest/download/Pier-GoogleTV-64bit.apk",
     typed: "github.com/dynnx/pier-google-tv/releases/latest/download/Pier-GoogleTV.apk",
@@ -61,7 +62,7 @@ var SITE = {
     issues: "https://github.com/dynnx/pier-google-tv/issues"
   },
   server: {
-    version: "1.5.0",
+    version: "1.7.0",
     file: "https://github.com/dynnx/pier-server/archive/refs/heads/main.zip",
     command: "git clone https://github.com/dynnx/pier-server\ncd pier-server\ndocker compose up -d\ndocker compose logs harbor",
     docker: "docker compose up -d\ndocker compose logs harbor",

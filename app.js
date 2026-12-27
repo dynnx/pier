@@ -81,7 +81,7 @@
       if (top) {
         if (top.version !== SITE.version) { var news = points(top.body); if (news.length) SITE.notes = news; }
         SITE.version = top.version;
-        SITE.pill = win && newer(win.version, top.version) ? "Pier for Windows is out" : "Pier " + top.version + " is out";
+        SITE.pill = "Pier " + top.version + " is out";
         SITE.date = new Date(top.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
       }
       fill();
