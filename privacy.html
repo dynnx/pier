@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy: what Pier keeps and where</title>
+<meta name="description" content="What Pier keeps, where it is kept, what it does with Google Drive, and how to delete it.">
+<link rel="canonical" href="https://dynnx.github.io/pier/privacy.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pier">
+<meta property="og:title" content="Privacy: what Pier keeps and where">
+<meta property="og:description" content="What Pier keeps, where it is kept, what it does with Google Drive, and how to delete it.">
+<meta property="og:url" content="https://dynnx.github.io/pier/privacy.html">
+<meta property="og:image" content="https://dynnx.github.io/pier/assets/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pier: everything you watch and read, in one place.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1f3f4d">
+<link rel="icon" href="assets/favicon.ico" sizes="48x48">
+<link rel="icon" href="assets/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=5">
+<script src="links.js?v=4" defer></script>
+<script src="app.js?v=7" defer></script>
+</head>
+<body class="sea">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="wrap bar">
+  <a class="home" href="index.html" aria-label="Pier home"><img src="assets/icon.svg" alt="" width="40" height="40"><span>Pier</span></a>
+  <nav aria-label="Main">
+    <a href="download.html">Download</a>
+    <a href="guides.html">Install guides</a>
+    <a class="wide" href="roadmap.html">Roadmap</a>
+    <a class="wide" data-href="github" href="https://github.com/dynnx/pier">GitHub</a>
+    <a class="wide" data-href="discord" href="https://discord.gg/XyCFpTjRcE">Discord</a>
+  </nav>
+</header>
+<main id="main" class="wrap">
+  <div class="page-head">
+    <h1>Privacy</h1>
+    <p>What Pier keeps, where it is, and how to delete it. Last changed on December 29, 2026.</p>
+  </div>
+  <div class="prose">
+    <section id="short">
+      <h2>In short</h2>
+      <p>Pier has no ads, no analytics and no tracking. The people who make Pier don't run a server that collects your data, and they don't sell or share it. Your lists, history and settings are on your device, and in your own Google Drive or GitHub if you turn on sync.</p>
+    </section>
+    <section id="google">
+      <h2>If you sign in with Google</h2>
+      <p>Signing in with Google is optional. Pier uses it for one thing: keeping your Pier the same on all your devices.</p>
+      <ul style="margin-top:14px">
+        <li><b>What Pier can open:</b> only its own hidden folder in your Google Drive. It can't see, change or delete any of your other files.</li>
+        <li><b>What it reads about you:</b> your name, your email address and an account number from Google, to show and recognize which account is signed in. The makers of Pier never get them.</li>
+        <li><b>What it saves there:</b> your profiles, settings, themes, teams, lists and progress. Add-ons, keys, sign-ins and PINs are only saved if you set a sync passphrase, and they are locked with it first.</li>
+        <li><b>Who gets it:</b> nobody else. Your devices talk to Google directly. The makers of Pier can't see it, and it is never sold, used for ads or used to train AI.</li>
+      </ul>
+      <p>Pier's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+    </section>
+    <section id="delete">
+      <h2>Stop it or delete it</h2>
+      <ul style="margin-top:14px">
+        <li><b>Sign out:</b> in Pier, open <b>Settings &gt; Pier account</b> and choose <b>Sign out</b>.</li>
+        <li><b>Delete what is in Google Drive:</b> open Google Drive on a computer, then <b>Settings &gt; Manage apps</b>. Next to Pier choose <b>Options &gt; Delete hidden app data</b>.</li>
+        <li><b>Take back the permission:</b> remove Pier on Google's page for <a href="https://myaccount.google.com/connections">connected apps</a>.</li>
+        <li><b>Delete what is on a device:</b> remove Pier and its data from that device.</li>
+      </ul>
+    </section>
+    <section id="github">
+      <h2>If you sign in with GitHub</h2>
+      <p>It works the same way, but your sync is kept in a secret gist in your own GitHub account. A secret gist isn't listed anywhere, but anyone who has its exact address can open it. You can delete it on GitHub.</p>
+    </section>
+    <section id="others">
+      <h2>Other services Pier talks to</h2>
+      <p>To show and play things, Pier connects to the services and add-ons you choose, such as Stremio, Trakt, AniList or a debrid service, and to sites that supply artwork and information. They see your IP address and what you ask them for, and their own privacy rules apply.</p>
+      <p>Pier is based on Harbor and uses the <b>harborcommunity.site</b> server, which HarborCommunity runs, for some artwork and lists, for signing in to some services, for shared subtitle timing (sent with a random ID, not your name; you can turn it off in Settings) and for the optional community account. <a href="https://github.com/HarborCommunity/Harbor#privacy">Harbor's privacy notes</a> explain what it does.</p>
+      <p>Bug and crash reports are only sent when you choose to send them.</p>
+    </section>
+    <section id="site">
+      <h2>This website</h2>
+      <p>This website sets no cookies and has no analytics. It is hosted by GitHub, which sees your IP address, and it asks GitHub for the newest version number. Your browser remembers the answer for a few minutes.</p>
+    </section>
+    <section id="contact">
+      <h2>Questions</h2>
+      <p>Write to <a href="mailto:watch.pier.app@gmail.com">watch.pier.app@gmail.com</a>. If this page changes, the date at the top changes too.</p>
+    </section>
+  </div>
+</main>
+<div style="height:90px"></div>
+<footer>
+  <div class="wrap">
+    <div class="legal">
+      <p>Pier doesn't host or provide any movies, shows, channels, manga or books. You choose your own add-ons and sources, and you are responsible for following the law where you live.</p>
+      <p>Pier is based on <a data-href="harbor" href="https://github.com/HarborCommunity/Harbor">Harbor</a> by HarborCommunity (MIT license). It is not the official Harbor. It is not affiliated with Stremio, Apple or Google.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="download.html">Download</a>
+      <a href="guides.html">Install guides</a>
+      <a href="roadmap.html">Roadmap</a>
+      <a href="privacy.html">Privacy</a>
+      <a data-href="github" href="https://github.com/dynnx/pier">GitHub</a>
+      <a data-href="discord" href="https://discord.gg/XyCFpTjRcE">Discord</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
