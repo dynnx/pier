@@ -16,10 +16,10 @@
   // Ask GitHub for the newest release, which holds every app, so a release never needs a change to this site.
   // If GitHub doesn't answer, the addresses from links.js stay, and they also point at the latest release.
   var FILES = {
-    ios: { file: [/^Pier.*\.ipa$/i, /\.ipa$/i] },
+    ios: { file: [/^Pier-iOS.*\.ipa$/i, /^(?!.*TV).*\.ipa$/i] },
     mac: { file: [/^Pier.*\.dmg$/i, /\.dmg$/i] },
     windows: { file: [/^Pier.*\.exe$/i, /\.exe$/i] },
-    tv: { file: [/^Pier.*\.ipa$/i, /\.ipa$/i] },
+    tv: { file: [/^Pier-AppleTV.*\.ipa$/i, /TV.*\.ipa$/i] },
     googletv: { file: [/^Pier(?!.*64).*\.apk$/i, /^(?!.*64).*\.apk$/i], file64: [/^Pier.*64.*\.apk$/i, /64.*\.apk$/i] },
     server: { file: [/^Pier-Server.*\.zip$/i] }
   };
