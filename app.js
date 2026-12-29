@@ -1,4 +1,4 @@
-/* Fills in links.js, names the visitor's device and makes the copy buttons work. The only outside request asks GitHub for the newest releases. */
+/* Fills in links.js, names the visitor's device and makes the copy buttons work. The only outside request asks GitHub for the newest release. */
 (function () {
   var get = function (key) { return key.split(".").reduce(function (o, k) { return o && o[k]; }, window.SITE); };
   var all = function (sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); };
@@ -13,7 +13,7 @@
     });
   };
 
-  // Ask GitHub for the newest release of each app, so a release never needs a change to this site.
+  // Ask GitHub for the newest release, which holds every app, so a release never needs a change to this site.
   // If GitHub doesn't answer, the addresses from links.js stay, and they also point at the latest release.
   var FILES = {
     ios: { file: [/^Pier.*\.ipa$/i, /\.ipa$/i] },
@@ -21,7 +21,7 @@
     windows: { file: [/^Pier.*\.exe$/i, /\.exe$/i] },
     tv: { file: [/^Pier.*\.ipa$/i, /\.ipa$/i] },
     googletv: { file: [/^Pier(?!.*64).*\.apk$/i, /^(?!.*64).*\.apk$/i], file64: [/^Pier.*64.*\.apk$/i, /64.*\.apk$/i] },
-    server: {}
+    server: { file: [/^Pier-Server.*\.zip$/i] }
   };
   var KEEP = 10 * 60 * 1000; // GitHub allows 60 questions an hour, so remember each answer for ten minutes
   var newer = function (a, b) {
@@ -29,21 +29,35 @@
     for (var i = 0; i < 3; i++) { var d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0); if (d) return d > 0; }
     return false;
   };
-  var ask = function (app) {
-    var key = "pier-release-" + app, old = null;
-    try { old = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+  var KEY = "pier-latest-release";
+  var ask = function () {
+    var old = null;
+    try {
+      // Answers from when each app had its own repo; they kept showing an old version
+      Object.keys(FILES).forEach(function (app) { localStorage.removeItem("pier-release-" + app); });
+      old = JSON.parse(localStorage.getItem(KEY));
+    } catch (e) {}
+    // A saved answer never wins over a newer version written in links.js
+    if (!old || !old.version || !old.files || newer(SITE.version, old.version)) old = null;
     if (old && Date.now() - old.at < KEEP) return Promise.resolve(old);
-    return fetch(SITE[app].repo.replace("//github.com/", "//api.github.com/repos/") + "/releases/latest")
+    return fetch(SITE.github.replace("//github.com/", "//api.github.com/repos/") + "/releases/latest")
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (r) {
         var now = {
           at: Date.now(), version: r.tag_name.replace(/^v/, ""), date: r.published_at, body: r.body || "",
           files: r.assets.map(function (f) { return { name: f.name, size: f.size }; })
         };
-        try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) {}
+        try { localStorage.setItem(KEY, JSON.stringify(now)); } catch (e) {}
         return now;
       })
       .catch(function () { return old; });
+  };
+  // An app can stay behind in a release. Its row in the release's download table then names its own version,
+  // like "Newest so far, 1.5.0". A row without a version means the app has the release's version.
+  var versionOf = function (release, name) {
+    var row = release.body.split(/\r?\n/).filter(function (l) { return /^\s*\|/.test(l) && l.indexOf(name) > -1; })[0] || "";
+    var said = row.replace(/\]\([^)]*\)/g, "]").match(/\b\d+\.\d+\.\d+\b/g);
+    return said ? said[said.length - 1] : release.version;
   };
   var use = function (app, release) {
     var mine = SITE[app];
@@ -55,6 +69,7 @@
       });
       if (!found) { mine[slot] = mine.releases + "/latest"; return; } // no such file: show the release instead of an error page
       mine[slot] = mine.releases + "/latest/download/" + encodeURIComponent(found.name);
+      if (slot === "file") mine.version = versionOf(release, found.name);
       if (slot === "file") mine.size = Math.round(found.size / 1e6) + " MB";
       if (slot === "file64") mine.name64 = found.name;
     });
@@ -69,21 +84,13 @@
 
   if (window.SITE) {
     fill();
-    if (window.fetch && window.Promise) Promise.all(Object.keys(FILES).map(function (app) {
-      return ask(app).then(function (release) { if (release) use(app, release); return release; });
-    })).then(function (releases) {
-      // Windows can be ahead of the others; its version alone isn't the version of every app
-      var top = null, apps = Object.keys(FILES), win = null;
-      releases.forEach(function (r, i) {
-        if (apps[i] === "windows") win = r;
-        else if (r && (!top || newer(r.version, top.version))) top = r;
-      });
-      if (top) {
-        if (top.version !== SITE.version) { var news = points(top.body); if (news.length) SITE.notes = news; }
-        SITE.version = top.version;
-        SITE.pill = "Pier " + top.version + " is out";
-        SITE.date = new Date(top.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-      }
+    if (window.fetch && window.Promise) ask().then(function (release) {
+      if (!release) return;
+      Object.keys(FILES).forEach(function (app) { use(app, release); });
+      if (release.version !== SITE.version) { var news = points(release.body); if (news.length) SITE.notes = news; }
+      SITE.version = release.version;
+      SITE.pill = "Pier " + release.version + " is out";
+      SITE.date = new Date(release.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
       fill();
     });
   }
