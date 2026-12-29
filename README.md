@@ -1,75 +1,94 @@
-# Pier
+<p align="center"><img src="images/icon.png" width="112" alt="Pier"></p>
 
-**Movies, shows and anime in one app, and a way to learn a language while you watch them.**
+<h1 align="center">Pier</h1>
 
-Sports, live TV, manga and books are in there too. You choose the add-ons and sources. Free and open source, for iPhone, iPad, Mac, Windows, Apple TV, Google TV and any browser.
+<p align="center"><b>Movies, shows, anime, sports, live TV, manga and books in one app.</b><br>
+And a way to learn a language while you watch.</p>
 
-**[Get Pier](#get-pier)** · [All features](features) · [Roadmap](ROADMAP.md) · [Website](https://dynnx.github.io/pier/) · [Install guides](https://dynnx.github.io/pier/guides.html) · [Discord](https://discord.gg/XyCFpTjRcE)
+<p align="center">Free and open source. You choose the add-ons and sources.</p>
 
-**Pier 1.7.0 is out.** [See everything new and get the files](https://github.com/dynnx/pier/releases/latest)
+<p align="center">
+<a href="#download"><b>Download</b></a> &nbsp;·&nbsp;
+<a href="https://dynnx.github.io/pier/">Website</a> &nbsp;·&nbsp;
+<a href="https://dynnx.github.io/pier/guides.html">Install guides</a> &nbsp;·&nbsp;
+<a href="features">All features</a> &nbsp;·&nbsp;
+<a href="ROADMAP.md">Roadmap</a> &nbsp;·&nbsp;
+<a href="https://discord.gg/XyCFpTjRcE">Discord</a>
+</p>
 
 ![Pier on a Mac and an iPhone](images/pier.webp)
 
-**On this page:** [Movies, shows and anime](#movies-shows-and-anime) · [Learn a language](#learn-a-language-while-you-watch) · [Everything else it does](#everything-else-it-does) · [What works where](#what-works-where) · [Get Pier](#get-pier) · [First steps](#first-steps) · [Questions](#questions)
+## Download
 
-## Movies, shows and anime
+**Pier 1.7.0 is out.** [See what's new](https://github.com/dynnx/pier/releases/latest)
 
-![The Movies page in Pier on a computer](images/movies.jpg)
+| Device | Get it | Help |
+| --- | --- | --- |
+| **iPhone and iPad**<br><sub>iOS or iPadOS 26</sub> | [**IPA file**](https://github.com/dynnx/pier/releases/latest/download/Pier-iOS.ipa) or [AltStore](https://altstore.io/source/raw.githubusercontent.com/dynnx/pier/main/apple/altstore.json) | [How to install](apple/README.md#install) |
+| **Apple TV**<br><sub>tvOS 18</sub> | [**IPA file**](https://github.com/dynnx/pier/releases/latest/download/Pier-AppleTV.ipa) | [How to install](apple/tvOS/README.md#install) |
+| **Mac**<br><sub>M1 or newer, macOS 15</sub> | [**DMG**](https://github.com/dynnx/pier/releases/latest/download/Pier.dmg) | [How to install](app/README.md#install) |
+| **Windows**<br><sub>64-bit Windows 10 or 11</sub> | [**Installer**](https://github.com/dynnx/pier/releases/latest/download/Pier-Setup.exe) | [How to install](app/README.windows.md#install) |
+| **Google TV and Android TV**<br><sub>Pier 1.5.0 for now, about 500 MB free</sub> | [**APK**](https://github.com/dynnx/pier/releases/latest/download/Pier-GoogleTV.apk) | [How to install](app/README.googletv.md#install) |
+| **Linux or any browser**<br><sub>Pier Server, with Docker or Node and ffmpeg</sub> | [**ZIP**](https://github.com/dynnx/pier/releases/latest/download/Pier-Server.zip) | [How to install](server/README.md#install) |
 
-- Browse by genre, see what's popular, and carry on where you stopped.
-- Back after a long break? **Catch me up** tells the story again, only up to where you stopped.
-- Say which languages you understand, once. Pier looks for sources, sound and subtitles in them first.
-- Can't decide? Swipe through suggestions in Discover, or press Surprise Me.
-- A calendar for new episodes, and kids pages.
-- Works with your Stremio add-ons and library.
-- Works with Real-Debrid, AllDebrid, Premiumize, Debrid-Link and TorBox.
-- Plex, Jellyfin and Emby servers on iPhone, iPad and Apple TV.
-- Keeps up with lists such as Trakt, Simkl, AniList and MyAnimeList.
+Already have Pier? Install the new one over it, and everything in it stays.
 
-On the Mac, on Windows and in the browser, Search opens on a wall of your own titles. Type, and it turns into the answers.
+<details>
+<summary><b>Good to know for iPhone, Apple TV and Mac</b></summary>
 
-![Search in Pier, a wall of posters](images/search.jpg)
+Pier isn't in the app stores, so the iPhone and Apple TV apps take a few more steps. With a free Apple account they also have to be renewed every 7 days, which AltStore (iPhone) and atvloadly (Apple TV) can do for you. The [install guides](https://dynnx.github.io/pier/guides.html) go through it one step at a time.
 
-### Anime
+On a Mac, you can also paste this in Terminal:
 
-- **Filler episodes are marked**, in the list and in the numbers, where Pier can look them up. On the Mac, Windows, Google TV and in the browser, they are marked in the player too.
-- **Skip filler episodes**, if you like. Turn it on in the playback settings, and Pier goes on with the story.
-- **Watch order:** seasons and films, in the order that makes sense.
-- **From anime to manga and back**, with one press.
-- **Sub or Dub** stays as you chose it on iPhone, iPad, Mac, Windows and Apple TV.
+```bash
+curl -fsSL https://raw.githubusercontent.com/dynnx/pier/main/app/install-mac.sh | bash
+```
 
-![An anime's page in Pier, with the filler episodes marked in the list](images/anime.jpg)
+</details>
 
-### A player for nearly every format
+## Take a look
 
-- Change subtitles, sound and speed without leaving the video.
-- Skip intros and go straight to the next episode.
-- Picture in picture and a sleep timer.
-- On a computer, a settings wheel in every player look, with Fit, Fill and Stretch.
-- On a computer and in the browser, Play fills the screen. For shows and anime you can also keep the page around the video.
-- Forgot where a scene was? On the Mac and Windows, type words you remember and jump to it.
+| ![The Movies page](images/movies.jpg) | ![An anime with its filler episodes marked](images/anime.jpg) |
+| :---: | :---: |
+| **Movies and shows** | **Anime, with filler marked** |
+| ![The Sports page with big scores](images/sports.jpg) | ![The home page on Google TV](images/tv.jpg) |
+| **Sports and esports** | **On your TV** |
+
+- **Pick up where you stopped,** and let **Catch me up** retell the story so far.
+- **Skip filler episodes** and see the right **watch order** for anime.
+- **Live scores, live TV and your own TV channels,** made from your films and shows.
+- **Manga and books** in one library, with free ones to start with.
+- **Watch Together** with friends, wherever they are.
+- **Your setup on every device.** Sign in with GitHub, and your profiles and settings follow you.
 
 ## Learn a language while you watch
 
-Subling is built into the player in every Pier app. It shows each line in the language you're learning, with your own language under it. When you don't know a word, pick it and see what it means.
+**Subling** is built into the player in every Pier app. Each line shows in the language you're learning, with your own under it. Pick a word to see what it means, and keep it as a flashcard.
 
-![The film Sintel in Pier, with a Spanish subtitle and its English translation underneath](images/subling.jpg)
+![The film Sintel with a Spanish subtitle and its English translation](images/subling.jpg)
 
-### Look up any word
+| ![A card for the Spanish word "olor"](images/word-card.jpg) | ![A flashcard with a scene and a Spanish line](images/flashcard.jpg) |
+| :---: | :---: |
+| **Look up any word** | **Keep the words you want** |
 
-Click it on a computer, tap it on the iPhone, or press Up on the Apple TV remote. You get the meaning, a dictionary entry, example sentences and how it sounds.
+<sub>The two small pictures show Subling in a web browser. It looks much the same in Pier on a computer.</sub>
 
-![A card for the Spanish word "olor" with its meaning, dictionary entry and example sentences](images/word-card.jpg)
+<details>
+<summary><b>Turn Subling on</b></summary>
 
-### Keep the words you want to learn
+| Device | Where |
+| --- | --- |
+| Mac and Windows | On from the start. <kbd>Shift</kbd> <kbd>U</kbd> turns it off and on |
+| iPhone and iPad | **Settings > Subling**, or **More** in the player |
+| Apple TV and Google TV | **Subtitles > Subling** in the player, or **Settings > Subling** |
+| Browser | Type **Subling** in the search box of Settings |
 
-Save a word and it becomes a flashcard with the line and the scene it came from. Subling brings each card back just before you'd forget it.
+Choose the language you're learning and your own, then play something with subtitles. Every feature is explained in the [Subling guide](https://github.com/dynnx/subling/blob/main/docs/GUIDE.md).
 
-![A flashcard with a scene, a Spanish line, and the meaning of the word "olor"](images/flashcard.jpg)
+</details>
 
-<sub>These two pictures show Subling in a web browser. The word card and flashcards look much the same in Pier on a computer.</sub>
-
-### All of it
+<details>
+<summary><b>Everything Subling does</b></summary>
 
 **Everywhere**
 
@@ -96,29 +115,72 @@ Save a word and it becomes a flashcard with the line and the scene it came from.
 - **Anki:** send your cards there too.
 - **Keys for everything:** <kbd>A</kbd> and <kbd>D</kbd> for the previous and next line, <kbd>S</kbd> to hear it again, <kbd>Q</kbd> to make a card.
 
-### Turn it on
+</details>
 
-| Device | Where |
-| --- | --- |
-| Mac and Windows | On from the start. <kbd>Shift</kbd> <kbd>U</kbd> turns it off and on |
-| iPhone and iPad | **Settings > Subling**, or **More** in the player |
-| Apple TV and Google TV | **Subtitles > Subling** in the player, or **Settings > Subling** |
-| Browser | Type **Subling** in the search box of Settings |
+## Your iPhone is the remote
 
-Choose the language you're learning and your own, then play something with subtitles. Every feature is explained in the [Subling guide](https://github.com/dynnx/subling/blob/main/docs/GUIDE.md).
+<p align="center">
+<img src="images/iphone-remote.jpg" width="30%" alt="The iPhone as a remote for the TV">&nbsp;
+<img src="images/iphone-sports.jpg" width="30%" alt="Sports on the iPhone">&nbsp;
+<img src="images/iphone-home.jpg" width="30%" alt="Home on the iPhone">
+</p>
 
-## Everything else it does
+Move around, type and control what's playing on Apple TV, Google TV, a Mac, a Windows PC or in a browser. Or pick something on the phone and start it on the TV.
 
-### Sports
+## Everything it does
 
-![The Sports page in Pier on a computer, with big scores in the teams' colors](images/sports.jpg)
+<details>
+<summary><b>Movies and shows</b></summary>
+
+- Browse by genre, see what's popular, and carry on where you stopped.
+- Back after a long break? **Catch me up** tells the story again, only up to where you stopped.
+- Say which languages you understand, once. Pier looks for sources, sound and subtitles in them first.
+- Can't decide? Swipe through suggestions in Discover, or press Surprise Me.
+- A calendar for new episodes, and kids pages.
+- Works with your Stremio add-ons and library.
+- Works with Real-Debrid, AllDebrid, Premiumize, Debrid-Link and TorBox.
+- Plex, Jellyfin and Emby servers on iPhone, iPad and Apple TV.
+- Keeps up with lists such as Trakt, Simkl, AniList and MyAnimeList.
+
+On the Mac, on Windows and in the browser, Search opens on a wall of your own titles. Type, and it turns into the answers.
+
+</details>
+
+<details>
+<summary><b>Anime</b></summary>
+
+- **Filler episodes are marked**, in the list and in the numbers, where Pier can look them up. On the Mac, Windows, Google TV and in the browser, they are marked in the player too.
+- **Skip filler episodes**, if you like. Turn it on in the playback settings, and Pier goes on with the story.
+- **Watch order:** seasons and films, in the order that makes sense.
+- **From anime to manga and back**, with one press.
+- **Sub or Dub** stays as you chose it on iPhone, iPad, Mac, Windows and Apple TV.
+
+</details>
+
+<details>
+<summary><b>The player</b></summary>
+
+- Change subtitles, sound and speed without leaving the video.
+- Skip intros and go straight to the next episode.
+- Picture in picture and a sleep timer.
+- On a computer, a settings wheel in every player look, with Fit, Fill and Stretch.
+- On a computer and in the browser, Play fills the screen. For shows and anime you can also keep the page around the video.
+- Forgot where a scene was? On the Mac and Windows, type words you remember and jump to it.
+
+</details>
+
+<details>
+<summary><b>Sports</b></summary>
 
 - Live scores, schedules, standings and match pages for the teams you pick. What you follow comes first.
 - On the Mac, Windows and in the browser: big scores in the teams' colors, and the week ahead at a glance.
 - Esports too, with teams, events and replays.
 - On the iPhone, a widget for the next game and the score on your Lock Screen.
 
-### Live TV
+</details>
+
+<details>
+<summary><b>Live TV and radio</b></summary>
 
 - Add your own M3U or Xtream playlist and get a programme guide.
 - Free channel lists you can choose to add.
@@ -127,7 +189,10 @@ Choose the language you're learning and your own, then play something with subti
 - Several channels at once on iPhone, iPad, Mac, Windows and Apple TV.
 - Live radio from all over the world, on iPhone, iPad, Mac, Windows and Apple TV.
 
-### Manga and books
+</details>
+
+<details>
+<summary><b>Manga and books</b></summary>
 
 - Manga from the sources and extensions you choose, in one library.
 - Free books from places like Project Gutenberg and the Internet Archive.
@@ -136,14 +201,10 @@ Choose the language you're learning and your own, then play something with subti
 - On the Mac and Windows, read panel by panel, with rain or a fire in the background if you like.
 - Want to add a book source? [Make an extension](https://github.com/dynnx/pier-extensions).
 
-### Your iPhone as the remote
+</details>
 
-<img src="images/iphone-remote.jpg" width="31%" alt="The iPhone as a remote for the TV"> <img src="images/iphone-sports.jpg" width="31%" alt="Sports on the iPhone"> <img src="images/iphone-home.jpg" width="31%" alt="Home on the iPhone">
-
-- Move around, type in Search and control what's playing on Apple TV, Google TV, the Mac, a Windows PC or in a browser.
-- Pick something on the phone and start it on the TV.
-
-### And the rest
+<details>
+<summary><b>Watch Together, casting, downloads and more</b></summary>
 
 - **Watch Together:** start a room and watch in step with friends. On the Mac and Windows, **Movie night** lets everyone swipe until you all like the same title.
 - **Casting** to Chromecast, Roku, DLNA and other Pier apps, and AirPlay from iPhone and Mac. A Mac or PC with Pier is in the iPhone's list too.
@@ -156,7 +217,7 @@ Choose the language you're learning and your own, then play something with subti
 - **Apple Music on the Mac and Windows:** play your own library and playlists. On Windows it comes from iTunes.
 - **Games on the Mac and Windows:** see and start the games you have installed. Pier keeps copies of your saves.
 
-![The home page in Pier for Google TV](images/tv.jpg)
+</details>
 
 ## What works where
 
@@ -172,39 +233,6 @@ Choose the language you're learning and your own, then play something with subti
 | Use an iPhone as the remote | | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 Mixing devices in Watch Together? Start the room on the iPhone or TV and open its invite link on the Mac, the PC or in the browser. The short room codes only work between Macs, PCs and browsers.
-
-## Get Pier
-
-| Your device | Download | Steps and code |
-| --- | --- | --- |
-| iPhone and iPad | [IPA file](https://github.com/dynnx/pier/releases/latest/download/Pier-iOS.ipa) or [AltStore](https://altstore.io/source/raw.githubusercontent.com/dynnx/pier/main/apple/altstore.json) | [iPhone and iPad guide](https://github.com/dynnx/pier/blob/main/apple/README.md#install) |
-| Mac (M1 or newer) | [DMG](https://github.com/dynnx/pier/releases/latest/download/Pier.dmg) | [Mac guide](https://github.com/dynnx/pier/blob/main/app/README.md#install) |
-| Windows 10 or 11 | [Installer](https://github.com/dynnx/pier/releases/latest/download/Pier-Setup.exe) | [Windows guide](https://github.com/dynnx/pier/blob/main/app/README.windows.md#install) |
-| Apple TV | [IPA file](https://github.com/dynnx/pier/releases/latest/download/Pier-AppleTV.ipa) | [Apple TV guide](https://github.com/dynnx/pier/blob/main/apple/tvOS/README.md#install) |
-| Google TV and Android TV | [APK](https://github.com/dynnx/pier/releases/latest/download/Pier-GoogleTV.apk) (1.5.0, the newest so far) | [Google TV guide](https://github.com/dynnx/pier/blob/main/app/README.googletv.md#install) |
-| Linux or any browser | [ZIP](https://github.com/dynnx/pier/releases/latest/download/Pier-Server.zip) | [Server guide](https://github.com/dynnx/pier/blob/main/server/README.md#install) |
-
-**What you need:** iOS or iPadOS 26, macOS 15, 64-bit Windows 10 or 11, tvOS 18, or a Google TV or Android TV with about 500 MB free. Pier Server runs with Docker, or with Node and ffmpeg.
-
-On a Mac, you can also paste this in Terminal:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/dynnx/pier/main/app/install-mac.sh | bash
-```
-
-Pier isn't in the app stores, so the iPhone and Apple TV apps take a few more steps. With a free Apple account they also have to be renewed every 7 days, which AltStore (iPhone) and atvloadly (Apple TV) can do for you. The [install guides](https://dynnx.github.io/pier/guides.html) go through them one by one. Already have an older version? Install the new one over it and everything in it stays.
-
-### The code
-
-Every app is in this repo:
-
-| Folder | What is in it |
-| --- | --- |
-| [app](app) | [Mac](app/README.md), [Windows](app/README.windows.md) and [Google TV](app/README.googletv.md) |
-| [apple](apple) | [iPhone and iPad](apple/README.md), and [Apple TV](apple/tvOS/README.md) |
-| [server](server) | [Pier Server](server/README.md), for any browser |
-
-Pier is based on the open source code of [Harbor by HarborCommunity](https://github.com/HarborCommunity/Harbor). The license is [MIT](LICENSE).
 
 ## First steps
 
@@ -226,7 +254,19 @@ No. Some services you can connect to it, such as debrid services, have their own
 The line or word is sent to a translation service, such as Google Translate or Microsoft Translator, and words are looked up in dictionaries such as Wiktionary. On iPhone, Apple TV and Google TV, Subling is off until you turn it on.
 
 **Something isn't working, or I have an idea.**
-Ask in [PIER Community on Discord](https://discord.gg/XyCFpTjRcE), or open an issue on the page of the app you use.
+Ask in [PIER Community on Discord](https://discord.gg/XyCFpTjRcE), or [open an issue](https://github.com/dynnx/pier/issues) and say which device you have.
+
+## The code
+
+Every Pier app is in this repo.
+
+| Folder | Apps |
+| --- | --- |
+| [`apple`](apple) | [iPhone and iPad](apple/README.md), [Apple TV](apple/tvOS/README.md) |
+| [`app`](app) | [Mac](app/README.md), [Windows](app/README.windows.md), [Google TV](app/README.googletv.md) |
+| [`server`](server) | [Pier Server](server/README.md), for any browser |
+
+Want to make your own book source? Start with [Pier extensions](https://github.com/dynnx/pier-extensions).
 
 ## Credits
 
