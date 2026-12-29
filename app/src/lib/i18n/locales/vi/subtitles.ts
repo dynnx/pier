@@ -1,0 +1,15 @@
+// "Change font only" for styled subtitles and the note for subtitles sent to your own mpv.
+const subtitles: Record<string, string> = {
+  "Change font only": "Chỉ đổi phông chữ",
+  "Styled (ASS) subs keep their colors, size, and sign placement, but use your font.":
+    "Phụ đề có kiểu (ASS) giữ nguyên màu sắc, kích thước và vị trí chữ trên màn hình, nhưng dùng phông chữ của bạn.",
+  "Pier sends its subtitles to your mpv. Pick one in mpv's own subtitle menu.":
+    "Pier gửi phụ đề của mình đến mpv của bạn. Hãy chọn một phụ đề trong menu phụ đề của mpv.",
+  "Keeps the file's colors, size, and sign placement, but swaps in your font.":
+    "Phụ đề có kiểu (ASS) giữ nguyên màu sắc, kích thước và vị trí chữ trên màn hình, nhưng dùng phông chữ của bạn.",
+  "{count} hidden by Subtitle languages in Settings":
+    "{count} mục bị ẩn bởi “Ngôn ngữ phụ đề” trong Cài đặt",
+  "No subtitles in your languages right now.": "Hiện không có phụ đề bằng ngôn ngữ của bạn.",
+};
+
+export default subtitles;

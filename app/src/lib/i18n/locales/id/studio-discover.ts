@@ -1,0 +1,40 @@
+// Studio look: Discover and search.
+const studioDiscover: Record<string, string> = {
+  "Add to library": "Tambahkan ke pustaka",
+  "Also search {n} online services": "Cari juga di {n} layanan online",
+  "Manga and eBooks are turned off in this copy of Pier.":
+    "Manga dan eBook dimatikan di salinan Pier ini.",
+  "Music is not available in this copy of Pier.": "Musik tidak tersedia di salinan Pier ini.",
+  "Music needs the Pier app": "Musik memerlukan aplikasi Pier",
+  "No trailer found": "Trailer tidak ditemukan",
+  "Nothing to read here yet": "Belum ada bacaan di sini",
+  "Pause slideshow": "Jeda tayangan slide",
+  "Play slideshow": "Putar tayangan slide",
+  "Popular books": "Buku populer",
+  "Popular manga": "Manga populer",
+  "Search titles and people": "Cari judul dan orang",
+  "Show slide {n}": "Tampilkan slide {n}",
+  Slides: "Slide",
+  "Stop trailer": "Hentikan trailer",
+  "Top albums": "Album teratas",
+  "Top anime": "Anime teratas",
+  "Top artists": "Artis teratas",
+  "Trending anime": "Anime sedang tren",
+  Albums: "Album",
+  Artists: "Artis",
+  "Award winners": "Pemenang penghargaan",
+  "Critically acclaimed": "Dipuji kritikus",
+  "New on streaming": "Baru di streaming",
+  "Popular on IMDb": "Populer di IMDb",
+  "Popular on TMDB": "Populer di TMDB",
+  "You're offline. Only titles from your library and this computer show up.":
+    "Kamu sedang offline. Hanya judul dari pustakamu dan komputer ini yang muncul.",
+  "Nothing called “{query}” in {name}.": "Tidak ada yang bernama “{query}” di {name}.",
+  "Nothing called “{query}” here.": "Tidak ada yang bernama “{query}” di sini.",
+  "Nothing called “{query}”": "Tidak ada yang bernama “{query}”",
+  "Did you mean one of these?": "Maksudmu salah satu dari ini?",
+  "Search for {name}": "Cari {name}",
+  "Open collection": "Buka koleksi",
+};
+
+export default studioDiscover;

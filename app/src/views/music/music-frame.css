@@ -1,0 +1,97 @@
+/* The Music page's three columns: the library, the page itself, and what plays. Studio only. */
+.music-frame {
+  --studio-page-top: 0px;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  gap: 8px;
+  padding: 48px 8px calc(var(--harbor-dock-gap, 0px) + 8px) 0;
+  background: var(--color-canvas);
+}
+.music-frame > [data-music-view][data-studio][data-studio] {
+  padding-block: 0 32px;
+  padding-inline: 20px;
+  scrollbar-gutter: stable;
+}
+.music-frame > [data-music-view] > [data-music-consolidated-back] {
+  gap: 20px;
+  padding-bottom: 32px;
+}
+/* The search bar stays put while the page moves under it. */
+.music-frame [data-scroll-anchor="mast"] {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin-inline: -20px;
+  padding: 4px 20px 10px;
+  background: var(--color-canvas);
+}
+.music-frame .music-page-mast.music-page-mast {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.music-frame > [data-music-view][data-studio] .music-mast-search {
+  order: -1;
+  flex: 0 1 520px;
+  max-width: 520px;
+  height: 44px;
+  padding-inline: 8px;
+  border-radius: 999px;
+}
+.music-frame-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.music-frame .studio-music-title {
+  min-height: 0;
+}
+.music-frame .studio-music-title > h1 {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  outline: none;
+}
+.music-frame .music-tabpanel {
+  gap: 36px;
+}
+
+/* Quick picks. */
+.music-frame > [data-music-view][data-studio] .music-jump-grid {
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.music-frame > [data-music-view][data-studio] .music-jump-tile {
+  min-height: 64px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.music-frame > [data-music-view][data-studio] .music-jump-tile:is(:hover, :focus-visible) {
+  background: rgba(255, 255, 255, 0.13);
+}
+.music-frame > [data-music-view][data-studio] .music-jump-art {
+  inline-size: 64px;
+  block-size: 64px;
+}
+.music-frame > [data-music-view][data-studio] .music-jump-name {
+  font-size: 14px;
+  font-weight: 650;
+}
+.music-frame > [data-music-view][data-studio] .music-jump-note {
+  display: none;
+}
+.music-frame > [data-music-view][data-studio] .music-jump-tile {
+  gap: 12px;
+  height: 64px;
+  margin: 0;
+  padding: 0 14px 0 0;
+}
+.music-frame > [data-music-view][data-studio] .music-jump-art {
+  border-radius: 0;
+}
+.music-frame .studio-music-title:has(> .sr-only:only-child) {
+  display: contents;
+}

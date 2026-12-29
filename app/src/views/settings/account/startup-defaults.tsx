@@ -1,0 +1,156 @@
+import { useEffect, useState } from "react";
+import { Dropdown } from "@/components/dropdown";
+import { Clock, Monitor, UserCheck } from "../icons";
+import { useProfiles } from "@/lib/profiles";
+import { PickerBackground } from "./picker-background";
+import { useSettings } from "@/lib/settings";
+import { useT } from "@/lib/i18n";
+import { useCloudState } from "@/lib/cloud/use-github-account";
+import { askEverywhere } from "@/lib/cloud/ask-everywhere";
+import { syncWithGitHubNow } from "@/views/big-picture/phone/sync-host";
+import { askWhoInterval, setAskWhoInterval, setStartAs, startAs } from "@/lib/settings/ask-who";
+import { ROW_DESC, Segmented } from "../shared";
+import { ModalButton, SettingGroup, SettingRow } from "../kit";
+import { isNuvioProviderActive } from "@/lib/active-profile-id";
+import { loadNuvioState } from "@/lib/nuvio/nuvio-client";
+
+const INTERVALS = [
+  { value: "launch", label: "Every launch" },
+  { value: "15m", label: "Every 15 min" },
+  { value: "30m", label: "Every 30 min" },
+  { value: "never", label: "Never" },
+] as const;
+
+type Interval = (typeof INTERVALS)[number]["value"];
+
+export function StartupDefaults() {
+  const t = useT();
+  const { settings, update } = useSettings();
+  const isNuvio = settings.accountProvider === "nuvio" || isNuvioProviderActive();
+  const [nuvioState, setNuvioState] = useState(() => loadNuvioState());
+  const { profiles: stremioProfiles } = useProfiles();
+  const signedIn = useCloudState().user !== null;
+  const [told, setTold] = useState(false);
+
+  useEffect(() => {
+    if (!isNuvio) return;
+    const onNuvioChange = () => setNuvioState(loadNuvioState());
+    window.addEventListener("harbor:nuvio-state-changed", onNuvioChange);
+    window.addEventListener("harbor:nuvio-profile-changed", onNuvioChange);
+    window.addEventListener("harbor:nuvio-profiles-updated", onNuvioChange);
+    return () => {
+      window.removeEventListener("harbor:nuvio-state-changed", onNuvioChange);
+      window.removeEventListener("harbor:nuvio-profile-changed", onNuvioChange);
+      window.removeEventListener("harbor:nuvio-profiles-updated", onNuvioChange);
+    };
+  }, [isNuvio]);
+
+  const activeProfileCount = isNuvio ? nuvioState.profiles.length : stremioProfiles.length;
+  if (activeProfileCount <= 1) return null;
+
+  const interval = askWhoInterval(settings);
+  const defaultId = startAs(settings, isNuvio);
+
+  const options = isNuvio
+    ? [
+        { value: "", label: t("No default profile") },
+        ...nuvioState.profiles
+          .filter((p) => !p.pin_enabled)
+          .map((p) => ({
+            value: String(p.profile_index),
+            label: p.name || `Profile ${p.profile_index}`,
+          })),
+      ]
+    : [
+        { value: "", label: t("No default profile") },
+        ...stremioProfiles
+          .filter((p) => !p.passwordHash && !p.id.startsWith("nuvio-"))
+          .map((p) => ({ value: p.id, label: p.name })),
+      ];
+
+  const handleDefaultChange = (v: string) => {
+    setStartAs(update, v, isNuvio);
+    if (isNuvio) {
+      try {
+        for (const storageKey of ["harbor.settings.shared", "harbor.settings"]) {
+          const raw = localStorage.getItem(storageKey);
+          const parsed = raw ? JSON.parse(raw) : {};
+          parsed.nuvioDefaultProfileId = v;
+          localStorage.setItem(storageKey, JSON.stringify(parsed));
+        }
+      } catch {}
+    }
+  };
+
+  return (
+    <>
+      <SettingGroup label={t("Startup & default")}>
+        <SettingRow
+          wide
+          icon={<Clock size={18} strokeWidth={2} />}
+          label={t("Ask who's watching when Pier opens")}
+          desc={t(
+            "Choose when Pier asks you to pick a profile. Timed prompts appear when you return to Pier.",
+          )}
+        >
+          <Segmented<Interval>
+            value={interval}
+            options={INTERVALS.map((o) => ({ ...o, label: t(o.label) }))}
+            onChange={(v) => {
+              setTold(false);
+              setAskWhoInterval(update, v);
+            }}
+          />
+        </SettingRow>
+        {signedIn && (
+          <SettingRow
+            icon={<Monitor size={18} strokeWidth={2} />}
+            label={t("Use on all my devices")}
+            desc={
+              told
+                ? t("Done. Your other devices change the next time they sync.")
+                : interval === "never"
+                  ? t("Turns the question off on every device in your Pier account.")
+                  : t("Turns the question on for every device in your Pier account.")
+            }
+          >
+            <ModalButton
+              ghost
+              onClick={() => {
+                askEverywhere(interval !== "never");
+                setTold(true);
+                void syncWithGitHubNow();
+              }}
+            >
+              {t("Use everywhere")}
+            </ModalButton>
+          </SettingRow>
+        )}
+        <SettingRow
+          icon={<UserCheck size={18} strokeWidth={2} />}
+          label={t("Start as")}
+          desc={t(
+            "Open this profile at launch. Timed prompts can still appear later. Profiles with a PIN cannot be a default.",
+          )}
+        >
+          <div className="w-[280px] max-w-full">
+            <Dropdown
+              value={defaultId}
+              placeholder={t("No default profile")}
+              onChange={handleDefaultChange}
+              options={options}
+            />
+          </div>
+        </SettingRow>
+      </SettingGroup>
+      <SettingGroup label={t("Who's watching background")}>
+        <p className={`max-w-[70ch] ${ROW_DESC}`}>
+          {t(
+            "Shown behind the profile picker only. It does not change the app theme or wallpaper.",
+          )}
+        </p>
+        <PickerBackground />
+      </SettingGroup>
+    </>
+  );
+}

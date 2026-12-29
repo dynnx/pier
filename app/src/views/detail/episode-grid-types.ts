@@ -1,0 +1,34 @@
+import type { Meta } from "@/lib/cinemeta";
+
+export type Progress = { ratio: number; watched: boolean; startedAt: number };
+
+export type GridEpisode = {
+  /** On the new anime page: what each place says of it, and whether it is the next one. */
+  calm?: { marks: string[]; faint?: boolean; next?: boolean };
+  key: string;
+  number: number;
+  displayNumber?: number;
+  season: number;
+  absoluteNumber?: number;
+  displaySeason?: number;
+  seasonLabel?: string;
+  title: string;
+  stills: string[];
+  runtime: number | null;
+  airDate: string | null;
+  overview?: string;
+  rating?: number;
+  ratingIsImdb?: boolean;
+  filler?: boolean;
+  fillerMixed?: boolean;
+  upcoming?: boolean;
+  meta?: Meta;
+  sourceMetaId?: string;
+  /** IMDb coordinates used by the episode heatmap without changing native playback numbering. */
+  heatmapSeason?: number;
+  heatmapEpisode?: number;
+  /** IMDb series id and IMDb numbering of the episode, for its reviews. */
+  reviews?: { imdbId: string; season: number; episode: number };
+  play: (opts?: { resume?: boolean }) => void;
+  openDetail?: () => void;
+};

@@ -1,0 +1,93 @@
+import { Keyboard, Plus, Radio, Undo2 } from "lucide-react";
+import { useSettings } from "@/lib/settings";
+import { useTogether } from "@/lib/together/provider";
+import { relayHost } from "@/lib/together/room-entry";
+import { showCode } from "@/lib/together/simple/code";
+import { useBpT } from "../bp-i18n";
+import { HowItWorks } from "./bp-together-aside";
+import { RoomName } from "./bp-together-name";
+import { HEADING, NOTE, ROW_FLUSH, TogetherPage, TogetherTile } from "./bp-together-parts";
+
+const ICON = { size: 26, strokeWidth: 2, className: "shrink-0" } as const;
+
+export function BpTogetherLobby({ onCode, onRelay }: { onCode: () => void; onRelay: () => void }) {
+  const t = useBpT();
+  const { settings } = useSettings();
+  const { startSession, rejoinOffer, acceptRejoin, useRelay, setUseRelay } = useTogether();
+  const relay = settings.togetherRelayUrl;
+  let rows = 0;
+  return (
+    <TogetherPage
+      title={t("Watch together")}
+      body={t(
+        "Everyone plays the title on their own device and Pier keeps the picture in step. Play, pause and seek are shared with the room.",
+      )}
+      aside={<HowItWorks />}
+    >
+      {rejoinOffer && (
+        <div data-bp-row data-bp-rail-row={rows++} style={ROW_FLUSH}>
+          <TogetherTile
+            icon={<Undo2 {...ICON} />}
+            title={t("Rejoin {code}", { code: showCode(rejoinOffer.room) })}
+            note={
+              rejoinOffer.media
+                ? t("You were watching {title} there.", { title: rejoinOffer.media.name })
+                : t("The room you were in a moment ago.")
+            }
+            autofocus
+            restoreKey="together:rejoin"
+            onPress={acceptRejoin}
+          />
+        </div>
+      )}
+      <div data-bp-row data-bp-rail-row={rows++} style={ROW_FLUSH}>
+        <TogetherTile
+          icon={<Plus {...ICON} />}
+          title={t("Start a room")}
+          note={t("You get a code to give to your friends.")}
+          autofocus={!rejoinOffer}
+          restoreKey="together:start"
+          onPress={() => void startSession()}
+        />
+      </div>
+      <div data-bp-row data-bp-rail-row={rows++} style={ROW_FLUSH}>
+        <TogetherTile
+          icon={<Keyboard {...ICON} />}
+          title={t("Join with a code")}
+          note={t("Type the code shown on the screen of whoever started the room.")}
+          restoreKey="together:code"
+          onPress={onCode}
+        />
+      </div>
+      <div data-bp-rail-row={rows++} className="mt-[clamp(6px,1.2vh,16px)]">
+        <RoomName />
+      </div>
+      <h2 className={HEADING}>{t("Advanced")}</h2>
+      <p className={NOTE}>
+        {t(
+          "Rooms work without setting anything up. Your own relay only helps if your network blocks them, or if a friend has an older Pier.",
+        )}
+      </p>
+      {relay && (
+        <div data-bp-row data-bp-rail-row={rows++} style={ROW_FLUSH}>
+          <TogetherTile
+            icon={<Radio {...ICON} />}
+            title={t("Use my own relay")}
+            note={relayHost(relay)}
+            value={useRelay ? t("On") : t("Off")}
+            restoreKey="together:use-relay"
+            onPress={() => setUseRelay(!useRelay)}
+          />
+        </div>
+      )}
+      <div data-bp-row data-bp-rail-row={rows++} style={ROW_FLUSH}>
+        <TogetherTile
+          title={relay ? t("Open relay settings") : t("Set up a relay")}
+          note={t("Friends need the same relay. An invite link sets it for them.")}
+          restoreKey="together:relay"
+          onPress={onRelay}
+        />
+      </div>
+    </TogetherPage>
+  );
+}

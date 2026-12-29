@@ -1,0 +1,370 @@
+/* The first two pages of setup on a TV. Looks like components/first-run/welcome/welcome.css, but
+   for chrome87 and a slow stick: no filters, no masks, nothing that keeps moving, and sizes to
+   read from the sofa. */
+
+@font-face {
+  font-family: "Pier Welcome";
+  font-weight: 400;
+  src: url("/spooktober/assets/fonts/switzer-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Pier Welcome";
+  font-weight: 500;
+  src: url("/spooktober/assets/fonts/switzer-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Pier Welcome";
+  font-weight: 600;
+  src: url("/spooktober/assets/fonts/switzer-600.woff2") format("woff2");
+}
+
+.bpf {
+  --bpf-x: calc(3.4vw + var(--bp-safe-x, 0px));
+  --bpf-y: calc(4vh + var(--bp-safe-y, 0px));
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0b1626;
+  color: #fff;
+  font-family: "Pier Welcome", system-ui, sans-serif;
+  font-weight: 400;
+  line-height: normal;
+  user-select: none;
+}
+.bpf[data-time="day"] {
+  background: #14505c;
+}
+/* Not in the font above. Same families as in welcome/word.ts. */
+.bpf [lang="vi"],
+.bpf [lang="ru"],
+.bpf [lang="hi"],
+.bpf [lang="ar"],
+.bpf [lang="ja"],
+.bpf [lang="zh"],
+.bpf [lang="ko"] {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Nirmala UI", "Yu Gothic UI",
+    "Microsoft YaHei UI", "Malgun Gothic", system-ui, sans-serif;
+}
+.bpf-page {
+  position: absolute;
+  inset: 0;
+  animation: bpf-in 0.4s ease both;
+}
+
+/* The picture */
+
+.bpf-scene,
+.bpf-scene > svg,
+.bpf-shade,
+.bpf-base,
+.bpf-mirror {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bpf-scene {
+  overflow: hidden;
+  pointer-events: none;
+}
+.bpf-scene img {
+  position: absolute;
+  max-width: none;
+}
+.bpf-base {
+  object-fit: cover;
+}
+.bpf-base-day {
+  object-position: right;
+}
+.bpf-shade {
+  background: linear-gradient(35deg, rgba(0, 24, 36, 0.5), transparent 55%);
+}
+.bpf-mirror {
+  opacity: 0;
+}
+.bpf-mirror[data-lit] {
+  opacity: 1;
+  animation: bpf-in 0.5s ease both;
+}
+.bpf-lamp {
+  position: absolute;
+  width: 0.17em;
+  height: 0.17em;
+  margin: -0.085em;
+  border-radius: 50%;
+  background: #fff3dd;
+}
+.bpf-lamp::after {
+  content: "";
+  position: absolute;
+  inset: -0.75em;
+  border-radius: 50%;
+  background: radial-gradient(
+    rgba(255, 200, 135, 0.34),
+    rgba(255, 190, 120, 0.09) 40%,
+    transparent 70%
+  );
+}
+
+/* The words */
+
+.bpf-word,
+.bpf-question {
+  margin: 0;
+  color: #faf2e2;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.bpf-word {
+  line-height: 1;
+  animation: bpf-in 0.5s ease both;
+}
+.bpf-question {
+  margin-bottom: 3.4vh;
+  line-height: 1.15;
+}
+.bpf-word[lang="vi"],
+.bpf-word[lang="ru"],
+.bpf-word[lang="hi"],
+.bpf-word[lang="ar"],
+.bpf-word[lang="ja"],
+.bpf-word[lang="zh"],
+.bpf-word[lang="ko"],
+.bpf-question[lang="vi"],
+.bpf-question[lang="ru"],
+.bpf-question[lang="hi"],
+.bpf-question[lang="ar"],
+.bpf-question[lang="ja"],
+.bpf-question[lang="zh"],
+.bpf-question[lang="ko"] {
+  letter-spacing: 0;
+}
+.bpf[data-time="night"] .bpf-word {
+  position: absolute;
+  text-shadow:
+    0 0 0.1em rgba(255, 214, 160, 0.34),
+    0 0 0.42em rgba(255, 205, 150, 0.3);
+}
+.bpf[data-time="day"] .bpf-word,
+.bpf[data-time="day"] .bpf-question {
+  color: #f7f8f9;
+}
+.bpf[data-time="day"] .bpf-word {
+  margin-bottom: 2.6vh;
+  /* The letters begin a little inside their box. */
+  margin-inline-start: -0.04em;
+  line-height: 1.1;
+}
+
+/* Everything that can be pressed */
+
+.bpf-brand {
+  position: absolute;
+  inset-inline-start: var(--bpf-x);
+  top: var(--bpf-y);
+  display: flex;
+  align-items: center;
+  height: 5.6vh;
+  font-size: 3.2vh;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.bpf-brand svg {
+  width: 3.2vh;
+  height: 3.2vh;
+  margin-inline-end: 1.2vh;
+}
+.bpf button {
+  position: relative;
+  line-height: normal;
+  white-space: nowrap;
+}
+.bpf button[data-bp-focus="true"] {
+  outline: 0.35vh solid #fff;
+  outline: max(2px, 0.35vh) solid #fff;
+  outline-offset: 0.5vh;
+}
+.bpf .bpf-skip {
+  position: absolute;
+  inset-inline-end: calc(var(--bpf-x) - 2.4vh);
+  top: var(--bpf-y);
+  height: 5.6vh;
+  padding: 0 2.4vh;
+  border-radius: 99px;
+  color: #c9d2d6;
+  font-size: 2.3vh;
+}
+.bpf-low {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--bpf-y) - 1vh);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: bpf-in 0.3s ease both;
+}
+.bpf-start {
+  height: 6.9vh;
+  padding: 0 3.8vh;
+  border-radius: 99px;
+  background: #fbf6ec;
+  color: #0b0d10;
+  font-size: 2.5vh;
+  font-weight: 600;
+}
+.bpf-choices {
+  display: flex;
+}
+.bpf-choices .bpf-start + .bpf-start {
+  margin-inline-start: 2vh;
+}
+.bpf-start[data-dim] {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.bpf-row {
+  width: 100%;
+  height: 6vh;
+  margin-top: 2.6vh;
+  overflow: hidden;
+  color: #a9b6bb;
+  font-size: 2.6vh;
+}
+.bpf-line {
+  display: flex;
+  align-items: baseline;
+  padding-top: 0.5vh;
+}
+.bpf-before,
+.bpf-after {
+  display: flex;
+  align-items: baseline;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.bpf-before {
+  justify-content: flex-end;
+}
+.bpf-line span,
+.bpf-name {
+  flex: none;
+  padding: 0 2.3vh;
+  line-height: 5vh;
+  white-space: nowrap;
+}
+.bpf .bpf-name {
+  line-height: 5vh;
+}
+.bpf-name {
+  height: 5vh;
+  border-radius: 1.4vh;
+  color: #fff;
+  font-weight: 600;
+}
+.bpf .bpf-name[data-bp-focus="true"] {
+  outline-offset: -0.35vh;
+}
+.bpf-all {
+  height: 4.8vh;
+  margin-top: 1vh;
+  padding: 0 1.8vh;
+  border-radius: 1.2vh;
+  color: #a9b6bb;
+  font-size: 2.2vh;
+}
+.bpf .bpf-skip[data-bp-focus="true"],
+.bpf .bpf-all[data-bp-focus="true"] {
+  outline-offset: 0;
+  color: #fff;
+}
+
+.bpf-list {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 21vw));
+  grid-auto-rows: 14vh;
+  gap: 2.4vh 1.6vw;
+  align-content: center;
+  justify-content: center;
+  background: rgba(4, 8, 20, 0.8);
+  animation: bpf-in 0.2s ease both;
+}
+.bpf-list button {
+  border-radius: 1.8vh;
+  color: #c3cdd1;
+  font-size: 4.2vh;
+  font-weight: 500;
+}
+.bpf-list small {
+  display: block;
+  color: #9aa8ad;
+  font-family: "Pier Welcome", system-ui, sans-serif;
+  font-size: 2.2vh;
+  font-weight: 400;
+}
+.bpf-list button[data-bp-focus="true"],
+.bpf-list button[aria-current] {
+  color: #fff;
+}
+.bpf-list button[aria-current] {
+  font-weight: 600;
+}
+
+/* By day everything stands at the start of the line, and the pier has the other side. */
+
+.bpf[data-time="day"] .bpf-low {
+  align-items: flex-start;
+  right: 0;
+  left: 0;
+  padding-inline-start: var(--bpf-x);
+}
+.bpf[data-time="day"] .bpf-skip {
+  inset-inline-end: var(--bpf-x);
+  background: rgba(2, 38, 46, 0.62);
+  color: #fff;
+}
+.bpf[data-time="day"] .bpf-start {
+  background: #fff;
+}
+.bpf[data-time="day"] .bpf-start[data-dim] {
+  background: rgba(2, 38, 46, 0.62);
+}
+.bpf[data-time="day"] .bpf-row,
+.bpf[data-time="day"] .bpf-all {
+  margin-inline-start: -1.8vh;
+  color: #d5e6e6;
+}
+.bpf[data-time="day"] .bpf-name {
+  padding: 0 1.8vh;
+}
+.bpf[data-time="day"] .bpf-list {
+  background: rgba(3, 30, 38, 0.86);
+}
+.bpf[data-time="day"] .bpf-list button {
+  color: #cfdfe0;
+}
+.bpf[data-time="day"] .bpf-list button[data-bp-focus="true"],
+.bpf[data-time="day"] .bpf-list button[aria-current] {
+  color: #fff;
+}
+.bpf[data-time="day"] .bpf-list small {
+  color: #a5bfc1;
+}
+
+@keyframes bpf-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bpf *,
+  .bpf-page {
+    animation: none !important;
+  }
+}

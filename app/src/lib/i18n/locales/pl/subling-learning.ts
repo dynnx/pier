@@ -1,0 +1,43 @@
+const sublingLearning: Record<string, string> = {
+  "Met in one place": "Spotkane w jednym miejscu",
+  "Met in {count} places": "Spotkane w {count} miejscach",
+  "Back to words": "Wróć do słów",
+  "The places of this word could not be read.": "Nie udało się odczytać miejsc tego słowa.",
+  "Not met anywhere yet": "Jeszcze nigdzie nie spotkane",
+  "Pier keeps the line and the moment when a word comes by in a film, a show or a book.":
+    "Pier zapamiętuje zdanie i chwilę, gdy słowo pojawia się w filmie, serialu lub książce.",
+  "Level map": "Mapa poziomu",
+  "What you can follow already": "Co już rozumiesz",
+  "How many of the {language} words in the subtitles you know":
+    "Ile słów z napisów znasz ({language})",
+  "You know about {percent}% of the words": "Znasz około {percent}% słów",
+  "about {percent}%": "około {percent}%",
+  "Easy to follow": "Łatwe do zrozumienia",
+  Comfortable: "Wygodne",
+  Challenging: "Wymagające",
+  "Hard to follow": "Trudne do zrozumienia",
+  "Counted in its subtitles": "Policzone w napisach",
+  "Counted in one episode": "Policzone w jednym odcinku",
+  "Counted in {count} episodes": "Policzone w {count} odcinkach",
+  "Counted in {count} episodes#one": "Policzone w {count} odcinku",
+  "rough, few words are marked as known yet":
+    "orientacyjnie, mało słów jest jeszcze oznaczonych jako znane",
+  "Reading the subtitles…": "Czytanie napisów…",
+  "No {language} subtitles found to count.": "Nie znaleziono napisów do policzenia ({language}).",
+  "No subtitles found": "Nie znaleziono napisów",
+  "The subtitles could not be read.": "Nie udało się odczytać napisów.",
+  "Could not be read": "Nie udało się odczytać",
+  "How much {language} can I follow here?": "Ile tu zrozumiem? ({language})",
+  "The level map could not be read.": "Nie udało się odczytać mapy poziomu.",
+  "Nothing counted yet": "Jeszcze nic nie policzono",
+  "Not counted yet": "Jeszcze niepoliczone",
+  "Most of what you watch with {language} subtitles is counted by itself.":
+    "Większość tego, co oglądasz z napisami w tym języku, liczy się sama ({language}).",
+  "Look at the next {count}": "Sprawdź następne {count}",
+  "Look at the next {count}#one": "Sprawdź następny {count}",
+  "Look at the next one": "Sprawdź następny",
+  "Easiest first": "Najłatwiejsze najpierw",
+  "Hardest first": "Najtrudniejsze najpierw",
+  "Last counted first": "Ostatnio policzone najpierw",
+};
+export default sublingLearning;

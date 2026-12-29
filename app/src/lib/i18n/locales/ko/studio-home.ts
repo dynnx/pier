@@ -1,0 +1,35 @@
+// Studio look: Home.
+const studioHome: Record<string, string> = {
+  "studioHome.seasonEpisode": "시즌 {season}, {episode}화",
+  "studioHome.liveWatched": "라이브, {ago} 시청",
+  "Show labels and scores on Home posters": "홈 포스터에 라벨과 평점 표시",
+  "studioHome.newEpisodesCaption": "보고 있는 프로그램에서",
+  "studioHome.becauseYouWatched": "{title} 시청자를 위한 추천",
+  "Because you finished it": "끝까지 감상한 작품과 비슷한 콘텐츠",
+  "For this time of day": "지금 이 시간에 어울리는 작품",
+  "More for this time of day": "지금 이 시간에 어울리는 작품 더 보기",
+  "An easy start to the day": "가볍게 시작하는 하루",
+  "A slow weekend morning": "느긋한 주말 아침",
+  "Short episodes for breakfast": "아침 식사와 함께 보는 짧은 에피소드",
+  "For the whole family": "온 가족이 함께",
+  "An afternoon adventure": "오후의 모험",
+  "Good films for tonight": "오늘 밤 볼 만한 영화",
+  "A series for the evening": "저녁에 볼 시리즈",
+  "Movie night": "영화의 밤",
+  "Shorter films for late": "늦은 밤에 보는 짧은 영화",
+  "Short episodes before bed": "자기 전에 보는 짧은 에피소드",
+  "Mysteries for a late night": "늦은 밤의 미스터리",
+  "studioHome.becauseYouFinished": "{title}을(를) 끝까지 감상하셨다면",
+  "Anime This Season": "이번 시즌 애니",
+  "studioHome.comingUpCaption": "앞으로 2주 동안",
+  "New Releases": "신작",
+  "Coming Up": "공개 예정",
+  "studioHome.readingCaption": "만화, 책, 라이트 노벨",
+  "studioHome.pauseSlideshow": "슬라이드쇼 일시정지",
+  "studioHome.playSlideshow": "슬라이드쇼 재생",
+  "studioHome.liveInContinue": "이어보기에 실시간 TV 표시",
+  "studioHome.liveInContinueHint":
+    "지난 하루 동안 본 실시간 채널을 표시합니다. 끄면 영화와 시리즈만 남습니다.",
+};
+
+export default studioHome;

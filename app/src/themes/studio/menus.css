@@ -1,0 +1,68 @@
+/* One look for everything that opens over a page. The surface itself is the sheet in studio.css; a
+   menu drawn elsewhere takes it with the class `menu-card`. Here: its rows, its edges and how it
+   opens. The menu at the side of the window is not touched from here. */
+
+/* ── Rows ── The corner of a row follows the corner of the sheet: 14px less the space around it. */
+html:root[data-theme-layout="studio"] .menu-card.p-1 > :is([role="option"], [role^="menuitem"]),
+html:root[data-theme-layout="studio"] .studio-sheet.p-1 > :is([role="option"], [role^="menuitem"]) {
+  border-radius: 10px;
+}
+html:root[data-theme-layout="studio"] .menu-card.p-1\.5 > button {
+  border-radius: 8px;
+}
+html:root[data-theme-layout="studio"]
+  .menu-card
+  > :is([role="option"], [role^="menuitem"]):active:not(:disabled) {
+  background: var(--studio-on);
+}
+html:root[data-theme-layout="studio"] .studio-sheet > [role^="menuitem"]:active:not(:disabled) {
+  background: var(--studio-on);
+}
+
+/* ── Choice lists ── The chosen row gets a soft fill and its check, like the other menus. */
+html:root[data-theme-layout="studio"] [data-dropdown-menu] > [role="option"] {
+  animation: none;
+  color: var(--color-ink);
+}
+html:root[data-theme-layout="studio"]
+  [data-dropdown-menu]
+  > [role="option"]:is(:hover, :focus-visible) {
+  background: var(--studio-hover);
+}
+html:root[data-theme-layout="studio"] [data-dropdown-menu] > [role="option"][data-selected="true"] {
+  background: var(--studio-on);
+  font-weight: 500;
+}
+html:root[data-theme-layout="studio"] [data-dropdown-menu] > [role="option"]:focus-visible {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+
+/* A search box that stays at the top of a long list lies on the list's own sheet. */
+html:root[data-theme-layout="studio"] :is(.context-menu-surface, .menu-card) {
+  --studio-sheet-top: var(--studio-sheet);
+}
+
+/* ── Pop-up windows ── */
+:root[data-theme-layout="studio"] [role="dialog"].rounded-md.bg-surface:not([data-bp-root] *) {
+  border-radius: 14px;
+}
+
+/* ── Opening ── A menu grows out of the button it belongs to, quickly, and is there at once with
+   reduced motion. */
+[data-popover-menu] > .studio-anim-pop {
+  transform-origin: var(--menu-origin, center);
+  animation-duration: 160ms;
+}
+html:root[data-theme-layout="studio"]
+  .menu-card:is(.animate-popover-in, .animate-menu-pop, .animate-fade-in) {
+  animation-duration: 160ms;
+}
+[dir="rtl"] .animate-popover-in {
+  transform-origin: top left;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root[data-theme-layout="studio"]
+    .menu-card:is(.animate-popover-in, .animate-menu-pop, .animate-fade-in) {
+    animation: none;
+  }
+}

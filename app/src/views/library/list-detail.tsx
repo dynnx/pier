@@ -1,0 +1,418 @@
+import { ArrowLeft, ArrowUpDown, Layers, Play, Plus, Shuffle, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import type { Meta } from "@/lib/cinemeta";
+import { MAX_ITEMS, sharedLists, type ListItem, type ListStore } from "@/lib/custom-lists";
+import { relativeTime } from "@/lib/dates";
+import { useT } from "@/lib/i18n";
+import { hasAnyMangaSource, isComicTitle } from "@/lib/manga/sources";
+import { resolveMangaOpen } from "@/lib/manga/open-resolve";
+import { useView, useViewActions } from "@/lib/view";
+import { useIsStudio } from "@/chrome/studio/use-studio";
+import { Button, EmptyState } from "@/components/studio";
+import { ListMosaic } from "./studio/studio-list-card";
+import { PickCard } from "@/components/pick-card";
+import { AddTitleSearch } from "./list-detail/add-title-search";
+import { ListSettingsMenu } from "./list-detail/list-settings-menu";
+import { Grid } from "./shared";
+
+function itemToMeta(it: ListItem): Meta {
+  return {
+    id: it.id,
+    type: it.type,
+    name: it.name,
+    poster: it.poster,
+    addonOrigin: it.addonOrigin,
+    videos: it.videos,
+  };
+}
+
+export function ListDetail({
+  listId,
+  onBack,
+  store = sharedLists,
+  showSearch = true,
+  initialSettingsAction,
+}: {
+  listId: string;
+  onBack: () => void;
+  store?: ListStore;
+  showSearch?: boolean;
+  initialSettingsAction?: "rename" | "delete";
+}) {
+  const t = useT();
+  const list = store.useList(listId);
+  const { openManga } = useView();
+  const { openMeta } = useViewActions();
+  const studio = useIsStudio();
+  const [adding, setAdding] = useState(false);
+  const mangaBusy = useRef<Set<string>>(new Set());
+  const [missingId, setMissingId] = useState<string | null>(null);
+  const itemElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+  const suppressClick = useRef(false);
+  useEffect(() => () => dragCleanupRef.current?.(), []);
+  const [order, setOrder] = useState<string[]>(() => list?.items.map((it) => it.id) ?? []);
+
+  const itemIds = list?.items.map((it) => it.id).join(",") ?? "";
+  useEffect(() => {
+    if (dragCleanupRef.current) return;
+    setOrder(itemIds ? itemIds.split(",") : []);
+  }, [itemIds]);
+
+  const orderedItems = useMemo(() => {
+    const source = list?.items ?? [];
+    const byId = new Map(source.map((it) => [it.id, it] as const));
+    const seq = order.length ? order : source.map((it) => it.id);
+    const out = seq.map((oid) => byId.get(oid)).filter((x): x is ListItem => !!x);
+    for (const it of source) if (!out.some((existing) => existing.id === it.id)) out.push(it);
+    return out;
+  }, [list, order]);
+
+  // Saved manga ids can go stale (server/extension change). Resolve against a
+  // live source, self-heal the item, and never open a mismatched entry.
+  const openMangaItem = async (it: ListItem) => {
+    if (!list) return;
+    if (mangaBusy.current.has(it.id)) return;
+    const name = it.name.trim();
+    if (!name || !hasAnyMangaSource() || isComicTitle(it.id)) {
+      openManga(it.id);
+      return;
+    }
+    mangaBusy.current.add(it.id);
+    setMissingId((prev) => (prev === it.id ? null : prev));
+    try {
+      const resolved = await resolveMangaOpen({ id: it.id, title: name, altTitle: it.altTitle });
+      if (!resolved) {
+        setMissingId(it.id);
+        return;
+      }
+      if (resolved.kept) {
+        openManga(resolved.id);
+        return;
+      }
+      if (resolved.id !== it.id || resolved.title !== it.name || resolved.cover !== it.poster) {
+        store.updateListItem(list.id, it.id, {
+          id: resolved.id,
+          name: resolved.title,
+          poster: resolved.cover,
+        });
+      }
+      openManga(resolved.id);
+    } finally {
+      mangaBusy.current.delete(it.id);
+    }
+  };
+
+  const startItemDrag = (e: React.PointerEvent<HTMLDivElement>, itemId: string, index: number) => {
+    if (e.button !== 0) return;
+    if ((e.target as HTMLElement).closest('button[aria-label="Remove from list"]')) return;
+    const ids = orderedItems.map((it) => it.id);
+    if (ids.length < 2) return;
+    const els = ids.map((iid) => itemElsRef.current.get(iid));
+    if (els.some((el) => !el)) return;
+    const slots = els.map((el) => {
+      const r = el!.getBoundingClientRect();
+      return {
+        x: r.left,
+        y: r.top,
+        cx: r.left + r.width / 2,
+        cy: r.top + r.height / 2,
+        h: r.height,
+      };
+    });
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const dragged = itemElsRef.current.get(itemId)!;
+    let curOrder = ids;
+    let moved = false;
+
+    const applyShift = (next: string[]) => {
+      for (let oi = 0; oi < ids.length; oi++) {
+        const iid = ids[oi];
+        if (iid === itemId) continue;
+        const el = itemElsRef.current.get(iid);
+        if (!el) continue;
+        const ni = next.indexOf(iid);
+        const tx = slots[ni].x - slots[oi].x;
+        const ty = slots[ni].y - slots[oi].y;
+        el.style.transition = "transform 190ms cubic-bezier(0.2,0.9,0.2,1)";
+        el.style.transform = tx || ty ? `translate(${tx}px,${ty}px)` : "";
+      }
+    };
+
+    function onMove(ev: PointerEvent) {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!moved) {
+        if (Math.hypot(dx, dy) < 4) return;
+        moved = true;
+        document.body.style.userSelect = "none";
+        dragged.style.zIndex = "50";
+        dragged.style.willChange = "transform";
+        dragged.style.boxShadow = "0 22px 45px -14px rgba(0,0,0,0.65)";
+      }
+      dragged.style.transition = "none";
+      dragged.style.transform = `translate(${dx}px,${dy}px) scale(1.05)`;
+      const cx = slots[index].cx + dx;
+      const cy = slots[index].cy + dy;
+      let toIndex = 0;
+      for (let i = 0; i < slots.length; i++) {
+        if (i === index) continue;
+        const s = slots[i];
+        const tol = s.h * 0.5;
+        if (s.cy < cy - tol || (Math.abs(s.cy - cy) <= tol && s.cx < cx)) toIndex++;
+      }
+      const next = ids.filter((x) => x !== itemId);
+      next.splice(toIndex, 0, itemId);
+      if (next.join("\u0001") !== curOrder.join("\u0001")) {
+        curOrder = next;
+        applyShift(next);
+      }
+    }
+
+    function cleanup() {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      document.body.style.userSelect = "";
+      dragCleanupRef.current = null;
+    }
+
+    function onUp() {
+      cleanup();
+      const changed = moved && curOrder.join("\u0001") !== ids.join("\u0001");
+      suppressClick.current = changed;
+      flushSync(() => {
+        if (changed) setOrder(curOrder);
+      });
+      for (const iid of ids) {
+        const el = itemElsRef.current.get(iid);
+        if (!el) continue;
+        el.style.transition = "";
+        el.style.transform = "";
+        el.style.zIndex = "";
+        el.style.boxShadow = "";
+        el.style.willChange = "";
+      }
+      if (changed && list) {
+        store.reorderListItems(list.id, curOrder);
+      }
+    }
+
+    dragCleanupRef.current = cleanup;
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+
+  if (!list) return null;
+
+  const items = orderedItems.map((it, index) => (
+    <div
+      key={it.id}
+      ref={(el) => {
+        if (el) itemElsRef.current.set(it.id, el);
+        else itemElsRef.current.delete(it.id);
+      }}
+      onPointerDown={(e) => startItemDrag(e, it.id, index)}
+      data-tauri-drag-region="false"
+      onClickCapture={(e) => {
+        if (suppressClick.current) {
+          e.stopPropagation();
+          e.preventDefault();
+          suppressClick.current = false;
+        }
+      }}
+      className={`group/item relative touch-none rounded-lg transition-[opacity,box-shadow] ${
+        dragCleanupRef.current ? "opacity-40 cursor-grabbing" : "cursor-grab"
+      }`}
+    >
+      <PickCard
+        meta={itemToMeta(it)}
+        onOpenManga={() => void openMangaItem(it)}
+        membership={{ kind: "list", id: list.id, store }}
+      />
+      {missingId === it.id && (
+        <p className="mt-1 text-[11.5px] leading-snug text-ink-subtle">
+          {t("This title would not open")}
+        </p>
+      )}
+      <button
+        type="button"
+        aria-label={t("Remove from list")}
+        onClick={() => store.removeFromList(list.id, it.id)}
+        className="absolute end-1.5 top-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-canvas/85 text-ink opacity-0 ring-1 ring-edge-soft/70 backdrop-blur-sm transition-opacity hover:bg-canvas hover:text-danger group-hover/item:opacity-100 focus:opacity-100"
+      >
+        <X size={14} strokeWidth={2.4} />
+      </button>
+    </div>
+  ));
+
+  if (studio) {
+    // Play opens the first title's page and Shuffle a random one; a list has no queue of its own.
+    const openItem = (it: ListItem | undefined) => {
+      if (!it) return;
+      if (it.type === "manga") void openMangaItem(it);
+      else openMeta(itemToMeta(it));
+    };
+    const searchOpen = showSearch && (adding || orderedItems.length === 0);
+    return (
+      <section className="studio-anim-fade-in flex flex-col gap-7 pt-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex items-center gap-1.5 self-start text-[13px] font-medium text-ink-muted transition-colors hover:text-ink"
+        >
+          <ArrowLeft size={15} strokeWidth={2} />
+          {t("Back to lists")}
+        </button>
+        <div className="flex flex-wrap items-end gap-6">
+          <ListMosaic
+            list={list}
+            className="h-[168px] w-[168px] shrink-0 rounded-[var(--studio-radius-lg)]"
+          />
+          <div className="flex min-w-0 flex-1 flex-col pb-0.5">
+            <span className="text-[12px] font-medium text-ink-subtle">{t("List")}</span>
+            <h1 className="mt-1 truncate text-[30px] font-semibold leading-9 tracking-[-0.015em] text-ink">
+              {list.name}
+            </h1>
+            {list.description && (
+              <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-ink-muted">
+                {list.description}
+              </p>
+            )}
+            <p className="mt-1 text-[13px] text-ink-muted">
+              {t("{n} / {max} items", { n: list.items.length, max: MAX_ITEMS })}
+              {list.updatedAt > 0 &&
+                ` · ${t("Updated {when}", { when: relativeTime(list.updatedAt) })}`}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Button
+                variant="primary"
+                icon={<Play size={15} strokeWidth={0} fill="currentColor" />}
+                disabled={orderedItems.length === 0}
+                onClick={() => openItem(orderedItems[0])}
+              >
+                {t("Play")}
+              </Button>
+              <Button
+                variant="secondary"
+                icon={<Shuffle size={15} strokeWidth={2} />}
+                disabled={orderedItems.length < 2}
+                onClick={() =>
+                  openItem(orderedItems[Math.floor(Math.random() * orderedItems.length)])
+                }
+              >
+                {t("Shuffle")}
+              </Button>
+              {showSearch && orderedItems.length > 0 && (
+                <Button
+                  variant="outline"
+                  icon={<Plus size={15} strokeWidth={2.2} />}
+                  aria-expanded={adding}
+                  onClick={() => setAdding((v) => !v)}
+                >
+                  {t("Add titles")}
+                </Button>
+              )}
+              <ListSettingsMenu
+                list={list}
+                onDeleted={onBack}
+                store={store}
+                initialAction={initialSettingsAction}
+              />
+              {orderedItems.length > 1 && (
+                <span
+                  title={t("Drag to reorder")}
+                  className="ms-auto inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-muted"
+                >
+                  <ArrowUpDown size={14} strokeWidth={2} aria-hidden />
+                  {t("Custom order")}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+        {searchOpen && (
+          <div className="studio-anim-fade-up">
+            <AddTitleSearch list={list} store={store} />
+          </div>
+        )}
+        {orderedItems.length === 0 ? (
+          <EmptyState
+            icon={<Layers size={22} strokeWidth={1.8} />}
+            title={t("Nothing here yet")}
+            description={t(
+              'Add titles with the search above, or hit "Add to list" on any movie or show\'s page.',
+            )}
+          />
+        ) : (
+          <div
+            className="grid"
+            style={{
+              gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))",
+              columnGap: 18,
+              rowGap: 34,
+            }}
+          >
+            {items}
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <section className="flex flex-col gap-6">
+      <button
+        type="button"
+        onClick={onBack}
+        className="flex items-center gap-1.5 self-start text-[13px] font-semibold text-ink-muted transition-colors hover:text-ink"
+      >
+        <ArrowLeft size={16} strokeWidth={2.2} />
+        {t("Back to lists")}
+      </button>
+
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-display text-[34px] font-medium leading-[1.05] text-ink">
+            {list.name}
+          </h1>
+          {list.description && (
+            <p className="max-w-2xl text-[14px] leading-relaxed text-ink-muted">
+              {list.description}
+            </p>
+          )}
+          <p className="text-[12.5px] text-ink-muted">
+            {t("{n} / {max} items", { n: list.items.length, max: MAX_ITEMS })}
+            {list.updatedAt > 0 &&
+              ` · ${t("Updated {when}", { when: relativeTime(list.updatedAt) })}`}
+          </p>
+        </div>
+        <ListSettingsMenu
+          list={list}
+          onDeleted={onBack}
+          store={store}
+          initialAction={initialSettingsAction}
+        />
+      </div>
+
+      {showSearch && <AddTitleSearch list={list} store={store} />}
+
+      {orderedItems.length === 0 ? <EmptyList /> : <Grid>{items}</Grid>}
+    </section>
+  );
+}
+
+function EmptyList() {
+  const t = useT();
+  return (
+    <EmptyState
+      title={t("Nothing here yet")}
+      description={t(
+        'Add titles with the search above, or hit "Add to list" on any movie or show\'s page.',
+      )}
+    />
+  );
+}

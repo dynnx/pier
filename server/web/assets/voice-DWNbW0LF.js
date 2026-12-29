@@ -1,0 +1,1 @@
+import{s as r}from"./session-ff72xiN8.js";let t=null,e="",a=0;function u(){a+=1,t?.pause(),t=null,e&&URL.revokeObjectURL(e),e=""}async function b(n,s){u();const o=a,i=atob(await r.speech(n,s));if(o!==a)return;const l=Uint8Array.from(i,c=>c.charCodeAt(0));e=URL.createObjectURL(new Blob([l],{type:"audio/mpeg"})),t=new Audio(e),await t.play()}export{b as a,u as s};

@@ -1,0 +1,40 @@
+// Studio look: Discover and search.
+const studioDiscover: Record<string, string> = {
+  "Add to library": "Thêm vào thư viện",
+  "Also search {n} online services": "Tìm thêm trong {n} dịch vụ trực tuyến",
+  "Manga and eBooks are turned off in this copy of Pier.":
+    "Manga và sách điện tử đang tắt trong bản Pier này.",
+  "Music is not available in this copy of Pier.": "Âm nhạc không có trong bản Pier này.",
+  "Music needs the Pier app": "Âm nhạc cần ứng dụng Pier",
+  "No trailer found": "Không tìm thấy trailer",
+  "Nothing to read here yet": "Chưa có gì để đọc ở đây",
+  "Pause slideshow": "Tạm dừng trình chiếu",
+  "Play slideshow": "Phát trình chiếu",
+  "Popular books": "Sách phổ biến",
+  "Popular manga": "Manga phổ biến",
+  "Search titles and people": "Tìm tựa phim và người",
+  "Show slide {n}": "Hiện trang {n}",
+  Slides: "Các trang",
+  "Stop trailer": "Dừng trailer",
+  "Top albums": "Album hàng đầu",
+  "Top anime": "Anime hàng đầu",
+  "Top artists": "Nghệ sĩ hàng đầu",
+  "Trending anime": "Anime thịnh hành",
+  Albums: "Album",
+  Artists: "Nghệ sĩ",
+  "Award winners": "Đoạt giải",
+  "Critically acclaimed": "Được giới phê bình khen ngợi",
+  "New on streaming": "Mới trên dịch vụ phát",
+  "Popular on IMDb": "Phổ biến trên IMDb",
+  "Popular on TMDB": "Phổ biến trên TMDB",
+  "You're offline. Only titles from your library and this computer show up.":
+    "Bạn đang ngoại tuyến. Chỉ hiện các tựa phim trong thư viện và trên máy tính này.",
+  "Nothing called “{query}” in {name}.": "Không có gì tên “{query}” trong {name}.",
+  "Nothing called “{query}” here.": "Không có gì tên “{query}” ở đây.",
+  "Nothing called “{query}”": "Không có gì tên “{query}”",
+  "Did you mean one of these?": "Có phải bạn muốn tìm một trong số này?",
+  "Search for {name}": "Tìm {name}",
+  "Open collection": "Mở bộ sưu tập",
+};
+
+export default studioDiscover;

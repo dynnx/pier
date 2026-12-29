@@ -1,0 +1,1129 @@
+import { ArtworkButton } from "@/components/artwork-button";
+import { NavGlyph } from "@/components/icons/nav-glyph";
+import { UiIcon } from "@/components/ui-icon";
+import { PopIcon } from "@/components/pop-icon";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CoverImg } from "@/components/cover-img";
+import {
+  Award,
+  BookOpen,
+  CheckCircle2,
+  ChevronLeft,
+  Flame,
+  Repeat2,
+  RotateCcw,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Star,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
+const COLLECTION_ICON: Record<string, LucideIcon> = {
+  popular: Flame,
+  acclaimed: Star,
+  "anime-expo": Sparkles,
+  eisner: Award,
+};
+import { requestShareToDm } from "@/lib/social/share-dm";
+import { hasAnyMangaSource, isComicTitle } from "@/lib/manga/sources";
+import { isPortableMangaId } from "@/lib/manga/portable-title";
+import { useT } from "@/lib/i18n";
+import { setPrivateReading, usePrivateReading } from "@/lib/manga/private-reading";
+import { Poster } from "@/components/poster";
+import { useLaidOut, usePageLight } from "@/lib/page-light";
+import { mangaBackdrop } from "@/lib/manga/backdrop";
+import { ownServer } from "@/lib/own-servers/store";
+import { collectionsForTitle } from "@/lib/manga/collections";
+import {
+  mangaFavoriteFailureMessage,
+  useIsMangaFavorite,
+  useMangaFavorites,
+} from "@/lib/manga-favorites";
+import { emitListToast } from "@/components/lists/list-toast";
+import {
+  setMangaTitleStatus,
+  updateMangaTitleProgress,
+  useMangaProgressList,
+  useReadMangaChapterIds,
+  type MangaProgressEntry,
+} from "@/lib/manga-progress";
+import {
+  mangaCompletionContext,
+  reconcileTitleProgress,
+  type MangaCompletionContext,
+} from "@/lib/manga/title-completion";
+import { useProfiles } from "@/lib/profiles";
+import { activeMangaSourceId } from "@/lib/manga/sources";
+import {
+  chapterGroupKey,
+  chapterNumberKey,
+  chapterSourceIdFromId,
+} from "@/lib/manga/chapter-identity";
+import { isCatalogueId, type SourceAnswer } from "@/lib/manga/catalogue-title";
+import { hasCarriedChapter, settleCarriedPlace } from "@/lib/manga/read-through";
+import { linkedListing, placesFor } from "@/lib/manga/reading-links";
+import {
+  mangaReadingLanguage,
+  setTitleLanguage,
+  useMangaReadingPrefs,
+} from "@/lib/manga/reading-prefs";
+import { titleKeyOf } from "@/lib/manga/title-layout";
+import { ALL_SOURCES } from "@/lib/manga/title-sources";
+import { carriedPage, readableChapters } from "@/lib/manga/source-match";
+import {
+  MANGA_READ_CHAPTER_EVENT,
+  setMangaChapterIntent,
+  takeMangaChapterIntent,
+} from "@/lib/manga/read-intent";
+import { setMangaDetails } from "@/lib/manga-downloads";
+import {
+  chapterLanguages,
+  chapterPages,
+  mangaDetail,
+  streamChapters,
+  type MangaChapter,
+  type MangaSummary,
+} from "@/lib/manga/api";
+import { ChapterList } from "./manga-detail/chapter-list";
+import { SourcePicker } from "./manga-detail/source-picker";
+import { sourceFailureLine } from "./source-words";
+import { useCarriedChapter } from "./manga-detail/use-carried-chapter";
+import { readingId, useSourceChoice } from "./manga-detail/use-source-choice";
+import { MangaAddToListButton } from "./manga-detail/add-to-list-button";
+import { RateButton } from "@/components/ratings/rate-button";
+import { ratingTarget } from "@/lib/ratings/types";
+import { coverageOf } from "./anime-coverage";
+import { badgeArtFor, CollectionBadges } from "./collection-badge";
+import { MangaAdaptationCard, MangaRecommendedRail } from "./manga-extras";
+import {
+  enrichManga,
+  MangaUpdatesRank,
+  MangaUpdatesSection,
+  useMangaUpdates,
+} from "./mangaupdates-info";
+import { TopMangaModal } from "./top-manga-modal";
+import { MangaMatchPicker } from "@/views/collections/manga-match-picker";
+import { decodeMangaId } from "@/lib/manga/sources/suwayomi/model";
+import { suwayomiBaseForSource } from "@/lib/manga/sources/suwayomi/auth-registry";
+import type { SuwayomiSource } from "@/lib/manga/sources/suwayomi/provider";
+import { cachedSuwayomiSources } from "./manga-browse/langs";
+import { sourceDisplayName } from "./manga-browse/all-extensions";
+import { pushActivityHint } from "@/lib/discord/activity-hint";
+import { useMangaContext } from "@/lib/use-manga-context";
+import { useTitleArt } from "@/lib/title-art";
+import { mangaArtTarget } from "@/lib/title-art-picker";
+import { ChangeCoverButton } from "@/components/change-cover-button";
+
+const GRADIENT_SIDE =
+  "bg-gradient-to-r from-[var(--color-canvas)] from-0% via-[color-mix(in_oklch,var(--color-canvas),transparent_45%)] via-55% to-[color-mix(in_oklch,var(--color-canvas),transparent_88%)] to-100%";
+const GRADIENT_BOTTOM =
+  "linear-gradient(to top, var(--color-canvas), color-mix(in oklch, var(--color-canvas), transparent 55%) 45%, transparent)";
+
+function BackButton({ onBack }: { onBack: () => void }) {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={onBack}
+      className="inline-flex items-center gap-1.5 rounded-full border border-edge-soft bg-canvas/40 px-4 py-2 text-[14px] text-ink-muted backdrop-blur-sm transition-colors hover:bg-elevated hover:text-ink"
+    >
+      <ChevronLeft size={18} />
+      {t("Back")}
+    </button>
+  );
+}
+
+function MangaDetailSkeleton({ onBack }: { onBack: () => void }) {
+  return (
+    <div className="flex flex-col gap-10 pb-4">
+      <div className="relative -mx-[var(--page-x,3rem)] -mt-24 min-h-[360px] overflow-hidden">
+        <div className="living-fade absolute inset-0 z-0">
+          <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-elevated/45 via-surface/30 to-canvas" />
+          <div aria-hidden className={`absolute inset-0 ${GRADIENT_SIDE}`} />
+          <div
+            aria-hidden
+            className="absolute inset-x-0 bottom-0 h-[70%]"
+            style={{ background: GRADIENT_BOTTOM }}
+          />
+        </div>
+        <div className="relative z-10 px-[var(--page-x,3rem)] pt-24 pb-8">
+          <BackButton onBack={onBack} />
+          <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-end">
+            <div className="aspect-[2/3] w-52 shrink-0 animate-pulse rounded-2xl bg-raised" />
+            <div className="flex flex-1 flex-col gap-4">
+              <div className="h-11 w-2/3 max-w-md animate-pulse rounded-lg bg-raised" />
+              <div className="h-4 w-40 animate-pulse rounded bg-raised" />
+              <div className="flex gap-2">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="h-7 w-20 animate-pulse rounded-full bg-raised" />
+                ))}
+              </div>
+              <div className="flex gap-3">
+                <div className="h-12 w-40 animate-pulse rounded-full bg-raised" />
+                <div className="h-12 w-48 animate-pulse rounded-full bg-raised" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="flex flex-col gap-6">
+        <div className="h-7 w-40 animate-pulse rounded bg-raised" />
+        <div
+          className="grid gap-3"
+          style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}
+        >
+          {Array.from({ length: 9 }).map((_, i) => (
+            <div key={i} className="h-16 animate-pulse rounded-xl bg-raised" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// How long the page waits for its source before it opens with the name and cover known here.
+const DETAIL_MS = 4_000;
+
+function MangaDetailError({
+  reasons,
+  onBack,
+  onRetry,
+}: {
+  reasons: string[];
+  onBack: () => void;
+  onRetry: () => void;
+}) {
+  const t = useT();
+  return (
+    <div className="flex flex-col gap-8 pb-4">
+      <div className="pt-2">
+        <BackButton onBack={onBack} />
+      </div>
+      <div className="mx-auto flex min-h-[54vh] max-w-md flex-col items-center justify-center gap-6 text-center">
+        <img
+          src="/manga-paper-boat.png"
+          alt=""
+          draggable={false}
+          className="w-60 max-w-full object-contain drop-shadow-[0_16px_36px_rgba(0,0,0,0.4)]"
+        />
+        <div className="flex flex-col gap-2">
+          <h1 className="font-display text-[26px] font-medium tracking-tight text-ink">
+            {t("This title would not open")}
+          </h1>
+          {reasons.map((reason) => (
+            <p key={reason} className="text-[15px] leading-relaxed text-ink-muted">
+              {reason}
+            </p>
+          ))}
+          {reasons.length === 0 && (
+            <p className="text-[15px] leading-relaxed text-ink-muted">
+              {t(
+                "The source returned a bad response for this manga. It may be temporary, or the title may have moved. Try another source, or head back and pick something else.",
+              )}
+            </p>
+          )}
+        </div>
+        <div className="mt-1 flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onRetry}
+            className="flex h-11 items-center gap-2 rounded-xl bg-ink px-6 text-[14px] font-semibold text-canvas transition-transform hover:scale-[1.02] active:scale-[0.97] motion-reduce:transition-none motion-reduce:hover:scale-100"
+          >
+            <RotateCcw size={16} strokeWidth={2.2} />
+            {t("Try again")}
+          </button>
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex h-11 items-center gap-2 rounded-xl border border-edge-soft bg-elevated/40 px-5 text-[14px] font-medium text-ink-muted transition-colors hover:bg-elevated/70 hover:text-ink"
+          >
+            <ChevronLeft size={18} />
+            {t("Back to browse")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The loaded page, lit by its picture. The page around it may still be waiting for the manga. */
+function LitPage({ src, children }: { src: string | null | undefined; children: ReactNode }) {
+  const page = useRef<HTMLDivElement>(null);
+  usePageLight(src, useLaidOut(page));
+  return (
+    <div ref={page} className="flex flex-col gap-10 pb-4">
+      {children}
+    </div>
+  );
+}
+
+export function MangaDetail({
+  mangaId,
+  onRead,
+  onResume,
+  onBack,
+  onOpenManga,
+  onOpenDownloads,
+  onBrowseExtension,
+  scrollRoot,
+  downloadRequest,
+}: {
+  mangaId: string;
+  onRead: (
+    chapters: MangaChapter[],
+    index: number,
+    manga?: {
+      id: string;
+      title: string;
+      cover?: string;
+      completionContext?: MangaCompletionContext;
+    },
+    startPage?: number,
+  ) => void;
+  onResume?: (entry: MangaProgressEntry) => void;
+  onBack: () => void;
+  onOpenManga: (id: string) => void;
+  onOpenDownloads?: () => void;
+  onBrowseExtension: (source: SuwayomiSource, baseUrl: string) => void;
+  scrollRoot?: React.RefObject<HTMLElement | null>;
+  downloadRequest?: number;
+}) {
+  const t = useT();
+  // Nothing that is looked up by name for a manga is right for a comic.
+  const comic = isComicTitle(mangaId);
+  const privateReading = usePrivateReading();
+  const { activeId } = useProfiles();
+  const pid = activeId ?? "default";
+  const [detail, setDetail] = useState<MangaSummary | null>(null);
+  const [chapters, setChapters] = useState<MangaChapter[]>([]);
+  const [detailPending, setDetailPending] = useState(true);
+  const [chaptersPending, setChaptersPending] = useState(true);
+  const [retryTick, setRetryTick] = useState(0);
+  const [chapterRefreshTick, setChapterRefreshTick] = useState(0);
+  const chaptersMangaId = useRef<string | null>(null);
+  const { titleLanguages } = useMangaReadingPrefs();
+  const [answers, setAnswers] = useState<ReadonlyMap<string, SourceAnswer>>(new Map());
+  const [backdrop, setBackdrop] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [topMangaOpen, setTopMangaOpen] = useState(false);
+  const [pickSourceOpen, setPickSourceOpen] = useState(false);
+  const [extInfo, setExtInfo] = useState<{
+    name: string;
+    icon?: string;
+    source: SuwayomiSource;
+    baseUrl: string;
+  } | null>(null);
+  const chaptersRef = useRef<HTMLDivElement>(null);
+  const focusedDownloadRequest = useRef<number | undefined>(undefined);
+  const focusChapters = () => {
+    chaptersRef.current?.scrollIntoView({ block: "start" });
+    chaptersRef.current?.focus({ preventScroll: true });
+  };
+  const context = useMangaContext<HTMLDivElement>(
+    { id: mangaId, title: detail?.title ?? "", cover: detail?.cover },
+    {
+      resume: onResume,
+      download: focusChapters,
+    },
+  );
+
+  useEffect(() => {
+    if (
+      downloadRequest &&
+      focusedDownloadRequest.current !== downloadRequest &&
+      chaptersRef.current
+    ) {
+      focusChapters();
+      focusedDownloadRequest.current = downloadRequest;
+    }
+  }, [downloadRequest, detailPending, detail, chapters.length, mangaId]);
+
+  const favorites = useMangaFavorites();
+  const favoriteSourceId = useMemo(() => decodeMangaId(mangaId)?.sourceId, [mangaId]);
+  const isFavorite = useIsMangaFavorite(mangaId, favoriteSourceId);
+  const langs = useMemo(() => chapterLanguages(chapters), [chapters]);
+  const reading = mangaReadingLanguage();
+  // A title can be matched to the catalogue once its chapters are in.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const titleKey = useMemo(() => titleKeyOf(mangaId), [mangaId, chapters]);
+  const pickedLang = titleLanguages[titleKey];
+  const selectedLang =
+    (langs.some((l) => l.code === pickedLang) ? pickedLang : undefined) ??
+    [reading, "en"].flatMap((code) =>
+      langs.filter((l) => l.code === code || l.code.startsWith(`${code}-`)),
+    )[0]?.code ??
+    langs[0]?.code ??
+    reading;
+  const langFiltered = useMemo(
+    () => chapters.filter((c) => c.language === selectedLang),
+    [chapters, selectedLang],
+  );
+  const places = useMangaProgressList();
+  const progress = useMemo(() => {
+    if (!isCatalogueId(mangaId)) return places.find((entry) => entry.id === mangaId);
+    const listing = detail && {
+      key: `a:${mangaId.slice(4)}`,
+      id: 0,
+      title: detail.title,
+      altTitles: detail.altTitles ?? [],
+      genres: [],
+    };
+    return listing ? placesFor(listing, places)[0] : undefined;
+  }, [mangaId, places, detail]);
+  const choice = useSourceChoice({
+    mangaId,
+    chapters: langFiltered,
+    language: selectedLang,
+    answers,
+    pending: chaptersPending,
+    progress,
+  });
+  // What the buttons read: one copy of each chapter, in order.
+  const readable = useMemo(
+    () => readableChapters(choice.chapters, selectedLang),
+    [choice.chapters, selectedLang],
+  );
+  const titleId = readingId(mangaId, progress, choice.source, choice.rows);
+  const mangaMeta = { id: titleId, title: detail?.title ?? "", cover: detail?.cover };
+  useCarriedChapter({
+    mangaId,
+    shown: readable,
+    all: chapters,
+    looking: chaptersPending,
+    ready: choice.source !== null,
+    open: (start, page) => openReader(start.chapters, start.index, page),
+  });
+  const readIds = useReadMangaChapterIds(titleId);
+  const readElsewhere = useMemo(
+    () => new Set(chapters.filter((c) => readIds.has(c.id)).map(chapterGroupKey)),
+    [chapters, readIds],
+  );
+  const muInfo = useMangaUpdates(
+    comic ? undefined : detail?.title,
+    isPortableMangaId(mangaId) ? mangaId : undefined,
+  );
+
+  useEffect(() => {
+    let alive = true;
+    setExtInfo(null);
+    const parsed = decodeMangaId(mangaId);
+    if (!parsed) return;
+    const base = suwayomiBaseForSource(parsed.sourceId);
+    if (!base) return;
+    cachedSuwayomiSources({ baseUrl: base })
+      .then((list) => {
+        if (!alive) return;
+        const source = list.find((s) => s.id === parsed.sourceId);
+        if (source)
+          setExtInfo({
+            name: sourceDisplayName(source),
+            icon: source.iconUrl,
+            source,
+            baseUrl: base,
+          });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [mangaId]);
+
+  // Where the title's own source is down, what was kept of it still opens the page and
+  // gives the other sources a name to look for.
+  const keptRef = useRef<MangaSummary | null>(null);
+  const kept =
+    places.find((entry) => entry.id === mangaId) ??
+    [...favorites.items.values()].find((entry) => entry.id === mangaId);
+  const listed = kept?.title ? null : linkedListing(mangaId);
+  const keptTitle = kept?.title || listed?.title;
+  keptRef.current = keptTitle
+    ? { id: mangaId, title: keptTitle, cover: kept?.cover ?? listed?.cover }
+    : null;
+
+  useEffect(() => {
+    let cancelled = false;
+    const useKept = () => {
+      if (!cancelled) setDetail((now) => now ?? keptRef.current);
+    };
+    const waited = window.setTimeout(useKept, DETAIL_MS);
+    setDetail(null);
+    setDetailPending(true);
+    setBackdrop(null);
+    setExpanded(false);
+
+    mangaDetail(mangaId)
+      .then((d) => {
+        if (d && !cancelled) setDetail(d);
+        else useKept();
+      })
+      .catch(useKept)
+      .finally(() => {
+        window.clearTimeout(waited);
+        if (!cancelled) setDetailPending(false);
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(waited);
+    };
+  }, [mangaId, retryTick]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let received = false;
+    if (chaptersMangaId.current !== mangaId) {
+      chaptersMangaId.current = mangaId;
+      setChapters([]);
+    }
+    setChaptersPending(true);
+    setAnswers(new Map());
+    streamChapters(
+      mangaId,
+      (chunk) => {
+        if (cancelled || chunk.length === 0) return;
+        const first = !received;
+        received = true;
+        setChapters((prev) => (first ? chunk : [...prev, ...chunk]));
+      },
+      {
+        refresh: true,
+        title: keptRef.current?.title,
+        onSource: (id, answer) => {
+          if (!cancelled) setAnswers((prev) => new Map(prev).set(id, answer));
+        },
+      },
+    )
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setChaptersPending(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mangaId, retryTick, chapterRefreshTick]);
+
+  const asking = useRef("");
+  asking.current = `${mangaId} ${retryTick} ${chapterRefreshTick}`;
+  // Asks one source again and leaves what the others gave as it is.
+  const retrySource = (id: string) => {
+    const round = asking.current;
+    const here = () => asking.current === round;
+    const answer = (next?: SourceAnswer) =>
+      setAnswers((prev) => {
+        const answers = new Map(prev);
+        if (next) answers.set(id, next);
+        else if (answers.get(id) === "looking") answers.delete(id);
+        return answers;
+      });
+    answer("looking");
+    void streamChapters(
+      mangaId,
+      (chunk) => {
+        if (!here()) return;
+        const fresh = new Set(chunk.map((c) => c.id));
+        setChapters((prev) => [...prev.filter((c) => !fresh.has(c.id)), ...chunk]);
+      },
+      {
+        refresh: true,
+        only: id,
+        title: detail?.title ?? keptRef.current?.title,
+        onSource: (_, next) => {
+          if (here()) answer(next);
+        },
+      },
+    )
+      .catch(() => {})
+      .finally(() => {
+        if (here()) answer();
+      });
+  };
+
+  useEffect(() => {
+    // The lookup takes the first title that looks alike, which is the wrong comic
+    // for files on a person's own server. Those keep their own cover.
+    // An id without a source in it belongs to the source being browsed.
+    const sourceId = favoriteSourceId ?? (isCatalogueId(mangaId) ? "" : activeMangaSourceId());
+    if (!detail?.title || comic || ownServer(sourceId)) return;
+    let cancelled = false;
+    mangaBackdrop(detail.title).then((url) => {
+      if (!cancelled) setBackdrop(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [detail?.title, mangaId, favoriteSourceId, comic]);
+
+  useEffect(() => {
+    if (privateReading || !detail?.title) return;
+    return pushActivityHint({
+      details: `Browsing ${detail.title}`,
+      state: comic ? "Comics" : "Manga",
+      kind: "manga",
+      id: mangaId,
+      largeImage: detail.cover,
+      largeText: detail.title,
+    });
+  }, [detail?.title, detail?.cover, privateReading]);
+
+  useEffect(() => {
+    if (!detail?.title) return;
+    void setMangaDetails(titleId, detail.title, detail.cover);
+  }, [titleId, detail?.title, detail?.cover]);
+
+  useEffect(() => {
+    const openChapter = (chapterId: string) => {
+      const asked = chapters.find((c) => c.id === chapterId);
+      if (!asked) return false;
+      const list = chapters.filter(
+        (c) =>
+          c.language === asked.language &&
+          chapterSourceIdFromId(c.id) === chapterSourceIdFromId(chapterId),
+      );
+      openReader(list, list.indexOf(asked));
+      return true;
+    };
+    if (chapters.length > 0) {
+      const intent = takeMangaChapterIntent(mangaId);
+      if (intent) openChapter(intent.chapterId);
+    }
+    const onRequest = (e: Event) => {
+      const req = (e as CustomEvent<{ mangaId: string; chapterId: string }>).detail;
+      if (!req || req.mangaId !== mangaId) return;
+      if (!openChapter(req.chapterId)) setMangaChapterIntent(req);
+    };
+    window.addEventListener(MANGA_READ_CHAPTER_EVENT, onRequest);
+    return () => window.removeEventListener(MANGA_READ_CHAPTER_EVENT, onRequest);
+  }, [mangaId, titleId, chapters, detail, chaptersPending, muInfo?.completed]);
+
+  const openReader = (list: MangaChapter[], i: number, startPage?: number) => {
+    const context =
+      !chaptersPending && detail && list[i]
+        ? mangaCompletionContext(chapters, list[i].language, detail, muInfo?.completed)
+        : undefined;
+    onRead(list, i, { ...mangaMeta, completionContext: context }, startPage);
+  };
+  useEffect(() => {
+    if (
+      privateReading ||
+      chaptersPending ||
+      detailPending ||
+      !detail ||
+      !progress ||
+      !chapters.length
+    )
+      return;
+    const label = (c: MangaChapter) =>
+      c.chapter == null ? (c.title ?? t("Oneshot")) : t("Chapter {n}", { n: c.chapter });
+    if (settleCarriedPlace(pid, progress, readable, chapters, label)) return;
+    const next = reconcileTitleProgress(progress, chapters, detail, muInfo?.completed, label);
+    if (next) updateMangaTitleProgress(pid, next);
+  }, [
+    privateReading,
+    chaptersPending,
+    detailPending,
+    detail,
+    progress,
+    readable,
+    chapters,
+    muInfo?.completed,
+    pid,
+  ]);
+  const titleStatus = progress?.titleStatus;
+  const canResume =
+    !!progress &&
+    !progress.completed &&
+    (!!progress.chapterId || hasCarriedChapter(progress, readable)) &&
+    titleStatus !== "completed" &&
+    titleStatus !== "caught-up";
+  const coverage = useMemo(
+    () => (muInfo ? coverageOf(muInfo, readable) : null),
+    [muInfo, readable],
+  );
+
+  const chosenCover = useTitleArt(titleId, "poster");
+  const chosenWide = useTitleArt(titleId, "backdrop");
+
+  const retry = () => setRetryTick((n) => n + 1);
+  const noContent = !detail && chapters.length === 0;
+  if (noContent && (detailPending || chaptersPending))
+    return <MangaDetailSkeleton onBack={onBack} />;
+  if (noContent)
+    return (
+      <MangaDetailError
+        reasons={choice.rows.flatMap((row) =>
+          row.state.kind === "failed" ? [sourceFailureLine(t, row.name, row.state.why)] : [],
+        )}
+        onBack={onBack}
+        onRetry={retry}
+      />
+    );
+  const unanswered = choice.rows.some((row) => row.state.kind === "failed");
+
+  const enriched = enrichManga(detail, muInfo);
+  const collections = comic ? [] : collectionsForTitle(detail?.title);
+  const chipCollections = collections.filter((c) => !badgeArtFor(c.id));
+  const awardArtCount = collections.length - chipCollections.length;
+  const descMaxWidth = awardArtCount
+    ? `min(48rem, calc(100% - ${awardArtCount * 84 + (awardArtCount - 1) * 8 + 24}px))`
+    : "48rem";
+  const resumeLabel = progress
+    ? (progress.chapterNumber
+        ? t("Resume Ch. {n}", { n: progress.chapterNumber })
+        : t("Resume reading")) + (progress.page > 1 ? ` · p${progress.page}` : "")
+    : "";
+  const wideSrc = chosenWide || backdrop;
+  const bannerSrc = wideSrc || chosenCover || detail?.cover;
+  const canRead = readable.length > 0;
+  const handleResume = async (entry: MangaProgressEntry) => {
+    const pool = canRead ? readable : langFiltered.length > 0 ? langFiltered : chapters;
+    let i = pool.findIndex((c) => c.id === entry.chapterId);
+    if (i < 0) {
+      const want = chapterNumberKey(entry.chapterNumber) ?? chapterNumberKey(entry.chapterLabel);
+      if (want != null) {
+        i = pool.findIndex((c) => chapterNumberKey(c.chapter ?? c.title ?? "") === want);
+      }
+    }
+    if (i < 0 && entry.chapterNumber != null) {
+      i = pool.findIndex((c) => c.chapter != null && c.chapter === entry.chapterNumber);
+    }
+    if (i < 0) {
+      onResume?.(entry);
+      return;
+    }
+    const copy = pool[i];
+    if (copy.id === entry.chapterId) {
+      openReader(pool, i);
+      return;
+    }
+    // Another source's copy may be cut into a different number of pages.
+    const pages = await chapterPages(copy.id).catch(() => [] as string[]);
+    openReader(
+      pool,
+      i,
+      entry.upNext ? 0 : carriedPage(Math.max(0, entry.page - 1), entry.totalPages, pages.length),
+    );
+  };
+  const longDesc = (enriched.description?.length ?? 0) > 280;
+
+  const pills: string[] = [];
+  if (enriched.year) pills.push(enriched.year);
+  if (enriched.statusLabel) pills.push(enriched.statusLabel);
+  // "0 chapters" would be untrue while the sources are still looking, or when none of them answered.
+  if (readable.length > 0) {
+    pills.push(
+      readable.length === 1
+        ? t("{n} chapter", { n: readable.length })
+        : t("{n} chapters", { n: readable.length }),
+    );
+  }
+
+  return (
+    <LitPage src={bannerSrc}>
+      <div
+        ref={context.ref}
+        className="relative -mx-[var(--page-x,3rem)] -mt-24 min-h-[360px] overflow-hidden"
+      >
+        <div className="living-fade absolute inset-0 z-0">
+          {bannerSrc && (
+            <CoverImg
+              src={bannerSrc}
+              alt=""
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover"
+              style={
+                wideSrc
+                  ? { objectPosition: "50% 22%" }
+                  : { filter: "blur(28px)", transform: "scale(1.18)", objectPosition: "50% 25%" }
+              }
+            />
+          )}
+          <div aria-hidden className={`absolute inset-0 ${GRADIENT_SIDE}`} />
+          <div
+            aria-hidden
+            className="absolute inset-x-0 bottom-0 h-[70%]"
+            style={{ background: GRADIENT_BOTTOM }}
+          />
+        </div>
+
+        <div className="absolute bottom-6 end-12 z-20">
+          {!comic && <CollectionBadges title={detail?.title} size={84} />}
+        </div>
+
+        <div className="relative z-10 px-[var(--page-x,3rem)] pt-24 pb-8">
+          <BackButton onBack={onBack} />
+          <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-end">
+            <div className="group/cover relative w-52 shrink-0">
+              <ArtworkButton src={chosenCover ?? detail?.cover} title={detail?.title ?? ""}>
+                <Poster
+                  src={detail?.cover}
+                  seed={titleId}
+                  className="rounded-2xl shadow-xl ring-1 ring-edge"
+                />
+              </ArtworkButton>
+              {detail && <ChangeCoverButton target={mangaArtTarget(detail, titleId, mangaId)} />}
+            </div>
+            <div className="flex flex-1 flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <h1
+                  className="text-[40px] font-medium leading-[1.05] tracking-tight text-ink drop-shadow-[0_2px_18px_rgba(0,0,0,0.5)]"
+                  style={{ fontFamily: '"QR Ames Beta", var(--font-display), serif' }}
+                >
+                  {detail?.title ?? t("Untitled")}
+                </h1>
+                {detail?.altTitle && (
+                  <p className="text-[16px] text-ink-muted">{detail.altTitle}</p>
+                )}
+                {muInfo && enriched.author && (
+                  <p className="text-[14px] text-ink-muted">
+                    {t("by {author}", { author: enriched.author })}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {extInfo && (
+                  <button
+                    type="button"
+                    title={t("Source extension")}
+                    onClick={() => onBrowseExtension(extInfo.source, extInfo.baseUrl)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-elevated/60 px-3 py-1 text-[13px] font-medium text-ink ring-1 ring-edge-soft backdrop-blur-sm transition-colors hover:bg-elevated hover:ring-edge active:scale-[0.98] motion-reduce:active:scale-100"
+                  >
+                    {extInfo.icon && (
+                      <img
+                        src={extInfo.icon}
+                        alt=""
+                        className="h-3.5 w-3.5 rounded-[3px] object-contain"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    )}
+                    {extInfo.name}
+                  </button>
+                )}
+                {pills.map((p) => (
+                  <span
+                    key={p}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-elevated/60 px-3 py-1 text-[13px] text-ink-muted ring-1 ring-edge-soft backdrop-blur-sm"
+                  >
+                    {p === enriched.statusLabel && (
+                      <span
+                        aria-hidden
+                        className={`h-2 w-2 rounded-full ${
+                          /ongoing/i.test(p) ? "bg-success" : "bg-ink-subtle/60"
+                        }`}
+                      />
+                    )}
+                    {p}
+                  </span>
+                ))}
+                {progress && (
+                  <span
+                    data-manga-reading-status={titleStatus ?? "reading"}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-[13px] font-medium text-accent ring-1 ring-accent/30"
+                  >
+                    {t("Reading status")}:{" "}
+                    {titleStatus === "completed"
+                      ? t("Completed")
+                      : titleStatus === "caught-up"
+                        ? t("Caught up")
+                        : t("Reading")}
+                  </span>
+                )}
+                {muInfo?.rankYear != null && (
+                  <MangaUpdatesRank rank={muInfo.rankYear} onClick={() => setTopMangaOpen(true)} />
+                )}
+              </div>
+
+              {chipCollections.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {chipCollections.map((c) => {
+                    const Icon = COLLECTION_ICON[c.id] ?? Award;
+                    return (
+                      <span
+                        key={c.id}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-elevated/60 py-1 ps-2 pe-2.5 text-[12px] font-medium text-accent ring-1 ring-edge-soft backdrop-blur-sm"
+                      >
+                        <Icon size={12.5} strokeWidth={2.4} />
+                        {t(c.badge)}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={!canRead}
+                  onClick={() => canRead && openReader(readable, readable.length - 1)}
+                  className="inline-flex h-12 items-center gap-2.5 rounded-full bg-ink px-7 text-[15px] font-semibold text-canvas transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+                >
+                  <BookOpen size={19} />
+                  {t("Read latest")}
+                </button>
+                {canResume && progress && onResume ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleResume(progress)}
+                    className="inline-flex h-12 items-center gap-2 rounded-full bg-white/[0.06] px-6 text-[15px] font-semibold text-ink ring-1 ring-inset ring-edge-soft transition-colors duration-150 hover:bg-white/[0.10] active:scale-[0.98]"
+                  >
+                    <RotateCcw size={17} strokeWidth={2.2} />
+                    {resumeLabel}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={!canRead}
+                    onClick={() => canRead && openReader(readable, 0, 0)}
+                    className="inline-flex h-12 items-center rounded-full bg-white/[0.06] px-6 text-[15px] font-semibold text-ink ring-1 ring-inset ring-edge-soft transition-colors duration-150 hover:bg-white/[0.10] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    {t("Start from beginning")}
+                  </button>
+                )}
+                {detail && (
+                  <button
+                    type="button"
+                    data-manga-completion-toggle
+                    disabled={privateReading}
+                    aria-pressed={titleStatus === "completed"}
+                    onClick={() =>
+                      setMangaTitleStatus(
+                        pid,
+                        { ...mangaMeta, sourceId: progress?.sourceId ?? activeMangaSourceId() },
+                        titleStatus === "completed" ? "reading" : "completed",
+                      )
+                    }
+                    className="inline-flex h-12 items-center gap-2 rounded-full bg-white/[0.06] px-5 text-[15px] font-semibold text-ink ring-1 ring-inset ring-edge-soft transition-colors hover:bg-white/[0.10]"
+                  >
+                    <CheckCircle2 size={18} />{" "}
+                    {titleStatus === "completed" ? t("Mark as reading") : t("Mark as completed")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={!privateReading && !canRead && !(progress && onResume)}
+                  aria-pressed={privateReading}
+                  title={t(
+                    "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.",
+                  )}
+                  onClick={() => {
+                    if (privateReading) {
+                      setPrivateReading(false);
+                      return;
+                    }
+                    setPrivateReading(true);
+                    if (canResume && progress && onResume) void handleResume(progress);
+                    else if (canRead) openReader(readable, 0);
+                  }}
+                  className={`inline-flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-semibold ring-1 ring-inset transition-colors active:scale-[0.98] disabled:opacity-50 ${privateReading ? "bg-accent/15 text-accent ring-accent/40" : "bg-white/[0.06] text-ink ring-edge-soft hover:bg-white/[0.10]"}`}
+                >
+                  <ShieldCheck size={18} />
+                  {privateReading ? t("Private reading") : t("Read privately")}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={isFavorite}
+                  aria-label={isFavorite ? t("Remove favorite") : t("Add favorite")}
+                  onClick={() => {
+                    if (!detail) return;
+                    const result = favorites.toggle({
+                      id: mangaId,
+                      title: detail.title,
+                      altTitle: detail.altTitle,
+                      cover: detail.cover,
+                      sourceId: favoriteSourceId,
+                    });
+                    const message = mangaFavoriteFailureMessage(result, t);
+                    if (message) emitListToast(message, "error");
+                  }}
+                  className={`group flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-[transform,background-color] duration-200 active:scale-[0.94] ${
+                    isFavorite
+                      ? "bg-accent/20 text-accent hover:bg-accent/22"
+                      : "bg-white/[0.06] text-ink hover:bg-white/[0.10]"
+                  }`}
+                >
+                  <PopIcon
+                    active={isFavorite}
+                    activeIcon={<UiIcon name="unfavorite" className="h-5 w-5" />}
+                    inactiveIcon={<UiIcon name="favorite" className="h-5 w-5" />}
+                  />
+                </button>
+                {detail && (
+                  <RateButton
+                    tone="lift"
+                    target={ratingTarget(
+                      { id: mangaId, name: detail.title, poster: detail.cover },
+                      "manga",
+                    )}
+                  />
+                )}
+                {detail && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      requestShareToDm({
+                        type: "title",
+                        mediaType: "manga",
+                        id: mangaId,
+                        title: detail.title,
+                        poster: detail.cover,
+                      })
+                    }
+                    title={t("Send to a friend")}
+                    aria-label={t("Send to a friend")}
+                    className="inline-flex h-12 items-center gap-2 rounded-full bg-white/[0.06] px-5 text-[14px] font-medium text-ink ring-1 ring-inset ring-edge-soft transition-colors hover:bg-white/[0.10]"
+                  >
+                    <Send size={17} /> {t("Send to a friend")}
+                  </button>
+                )}
+                <MangaAddToListButton
+                  mangaId={mangaId}
+                  title={detail?.title ?? ""}
+                  altTitle={detail?.altTitle}
+                  cover={detail?.cover}
+                />
+                {detail && !comic && (
+                  <button
+                    type="button"
+                    aria-label={t("Find on your sources")}
+                    title={t("Find on your sources")}
+                    onClick={() => setPickSourceOpen(true)}
+                    className="group flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-ink transition-[transform,background-color] duration-200 hover:bg-white/[0.10] active:scale-[0.94]"
+                  >
+                    <Repeat2 size={19} strokeWidth={2.2} />
+                  </button>
+                )}
+                {onOpenDownloads && (
+                  <button
+                    type="button"
+                    aria-label={t("Downloads")}
+                    title={t("Downloads")}
+                    onClick={onOpenDownloads}
+                    className="group flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-ink transition-[transform,background-color] duration-200 hover:bg-white/[0.10] active:scale-[0.94]"
+                  >
+                    <NavGlyph name="download" className="h-5 w-5" />
+                  </button>
+                )}
+              </div>
+
+              {(isPortableMangaId(mangaId) || isCatalogueId(mangaId)) &&
+                !chaptersPending &&
+                chapters.length === 0 && (
+                  <p role="status" className="text-sm text-ink-muted">
+                    {t(
+                      hasAnyMangaSource()
+                        ? "No matching chapters are available on your sources."
+                        : "Add a manga source to read chapters.",
+                    )}
+                  </p>
+                )}
+              {enriched.description && (
+                <div style={{ maxWidth: descMaxWidth }}>
+                  <p
+                    className={`whitespace-pre-line text-[15px] leading-relaxed text-ink-muted ${
+                      expanded ? "" : "line-clamp-4"
+                    }`}
+                  >
+                    {enriched.description}
+                  </p>
+                  {longDesc && (
+                    <button
+                      type="button"
+                      onClick={() => setExpanded((v) => !v)}
+                      className="mt-1.5 text-[14px] font-medium text-accent transition-colors hover:text-ink"
+                    >
+                      {expanded ? t("Show less") : t("Show more")}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {detail?.title && !comic && (
+        <MangaAdaptationCard
+          mangaId={mangaId}
+          title={detail.title}
+          info={muInfo}
+          chapters={readable}
+          onReadChapter={(index) => openReader(readable, index)}
+          heroBg={backdrop}
+        />
+      )}
+
+      {muInfo && (
+        <MangaUpdatesSection
+          info={muInfo}
+          title={detail?.title}
+          altTitle={detail?.altTitle}
+          onOpenManga={onOpenManga}
+        />
+      )}
+
+      <div
+        ref={chaptersRef}
+        tabIndex={-1}
+        aria-label={t("Chapters")}
+        className="scroll-mt-24 outline-none"
+      >
+        <ChapterList
+          chapters={choice.chapters}
+          langs={langs}
+          selectedLang={selectedLang}
+          onSelectLang={(code) => setTitleLanguage(titleKey, code)}
+          readElsewhere={readElsewhere}
+          everyCopy={choice.rows.length > 1 && choice.source === ALL_SOURCES}
+          sources={
+            (choice.rows.length > 1 || unanswered) && (
+              <SourcePicker
+                rows={choice.rows}
+                selected={choice.source}
+                language={selectedLang}
+                onSelect={choice.choose}
+                onRetry={retrySource}
+              />
+            )
+          }
+          onRead={(chs, i) => openReader(chs, i)}
+          mangaId={titleId}
+          mangaTitle={detail?.title}
+          mangaCover={detail?.cover}
+          animeEndChapter={coverage?.endChapter}
+          pending={chaptersPending}
+          unanswered={unanswered}
+          onRefresh={() => setChapterRefreshTick((n) => n + 1)}
+          scrollRoot={scrollRoot}
+        />
+      </div>
+
+      {detail?.title && !comic && (
+        <MangaRecommendedRail mangaId={mangaId} title={detail.title} onOpen={onOpenManga} />
+      )}
+
+      <TopMangaModal
+        open={topMangaOpen}
+        onClose={() => setTopMangaOpen(false)}
+        onOpenManga={(id) => {
+          setTopMangaOpen(false);
+          onOpenManga(id);
+        }}
+      />
+
+      {pickSourceOpen && detail && (
+        <MangaMatchPicker
+          name={detail.title}
+          onSelect={(id) => {
+            setPickSourceOpen(false);
+            onOpenManga(id);
+          }}
+          onClose={() => setPickSourceOpen(false)}
+        />
+      )}
+    </LitPage>
+  );
+}

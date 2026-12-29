@@ -1,0 +1,510 @@
+/* The first page of setup: hello and the languages (components/first-run/welcome). */
+
+/* From the app itself, not from the web, so the word looks the same without internet. */
+@font-face {
+  font-family: "Pier Welcome";
+  font-weight: 400;
+  src: url("/spooktober/assets/fonts/switzer-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Pier Welcome";
+  font-weight: 500;
+  src: url("/spooktober/assets/fonts/switzer-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Pier Welcome";
+  font-weight: 600;
+  src: url("/spooktober/assets/fonts/switzer-600.woff2") format("woff2");
+}
+
+.pw {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0b1626;
+  color: #fff;
+  font-family: "Pier Welcome", system-ui, sans-serif;
+  font-weight: 400;
+  line-height: normal;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+.pw[data-time="day"] {
+  background: #14505c;
+}
+/* Not in the font above. Same families as in word.ts. */
+.pw :is([lang="vi"], [lang="ru"], [lang="hi"], [lang="ar"]) {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Nirmala UI", system-ui, sans-serif;
+}
+.pw [lang="ja"] {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Yu Gothic UI", "Segoe UI", system-ui, sans-serif;
+}
+.pw [lang="zh"] {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+}
+.pw [lang="ko"] {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Segoe UI", system-ui, sans-serif;
+}
+.pw-page {
+  position: absolute;
+  inset: 0;
+}
+
+/* The picture */
+
+.pw-scene,
+.pw-scene > :is(svg, canvas),
+.pw-echo,
+.pw-shade {
+  position: absolute;
+  inset: 0;
+}
+.pw-scene {
+  overflow: hidden;
+  pointer-events: none;
+}
+.pw-scene img {
+  max-width: none;
+}
+.pw-base {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pw-base-tall {
+  top: -4.35%;
+  height: 104.35%;
+}
+[data-time="day"] .pw-base {
+  object-position: right;
+}
+.pw-shade {
+  background: linear-gradient(90deg, rgba(0, 24, 36, 0.42), transparent 58%);
+  mask-image: linear-gradient(0deg, #000 25%, transparent);
+}
+.pw-cut {
+  position: absolute;
+}
+.pw-water {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+[data-live] .pw-water {
+  opacity: 1;
+}
+.pw-echo {
+  mask-image: linear-gradient(transparent 48%, rgba(0, 0, 0, 0.6) 56%, transparent 88%);
+}
+.pw-echo .pw-word {
+  filter: url("#pw-waves");
+}
+.pw-lamp {
+  position: absolute;
+  width: 0.17em;
+  height: 0.17em;
+  margin: -0.085em;
+  border-radius: 50%;
+  background: #fff3dd;
+  box-shadow: 0 0 0.1em rgba(255, 214, 160, 0.9);
+  opacity: 0;
+  transition: opacity 0.31s ease;
+}
+.pw-lamp::after {
+  content: "";
+  position: absolute;
+  inset: -0.75em;
+  border-radius: 50%;
+  background: radial-gradient(rgba(255, 200, 135, 0.34), rgba(255, 190, 120, 0.09) 40%, transparent 70%);
+}
+[data-begun] .pw-lamp {
+  opacity: 1;
+}
+[data-quick] .pw-lamp {
+  transition: none;
+}
+
+/* The word */
+
+.pw-word {
+  margin: 0;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.pw-word:is([lang="vi"], [lang="ru"], [lang="hi"], [lang="ar"], [lang="ja"], [lang="zh"], [lang="ko"]) {
+  letter-spacing: 0;
+}
+[data-time="night"] .pw-word {
+  position: absolute;
+  color: #faf2e2;
+  text-shadow:
+    0 0 0.1em rgba(255, 214, 160, 0.34),
+    0 0 0.42em rgba(255, 205, 150, 0.3);
+}
+[data-time="night"] [data-live] .pw-word {
+  text-shadow: none;
+}
+[data-time="day"] .pw-word {
+  margin-block-end: 26px;
+  margin-inline: 50px 56px;
+  color: #f7f8f9;
+  line-height: 1.1;
+}
+
+/* The question after it. */
+
+.pw-low[data-out] {
+  visibility: hidden;
+  opacity: 0 !important;
+  transition:
+    opacity 0.3s ease,
+    visibility 0s 0.3s;
+}
+.pw-ask {
+  animation: pw-in 0.4s ease 0.25s both;
+}
+.pw-line {
+  margin: 0 0 clamp(22px, 3.6vh, 34px);
+  color: #faf2e2;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.pw-line:is([lang="vi"], [lang="ru"], [lang="hi"], [lang="ar"], [lang="ja"], [lang="zh"], [lang="ko"]) {
+  letter-spacing: 0;
+}
+[data-time="day"] .pw-line {
+  margin-inline: 53px 56px;
+  color: #f7f8f9;
+}
+.pw-choices {
+  display: flex;
+  gap: 12px;
+}
+
+/* Everything that can be pressed */
+
+.pw-drag {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 32px;
+}
+.pw-brand {
+  position: absolute;
+  inset-inline-start: 44px;
+  top: 36px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  pointer-events: none;
+}
+.pw-brand svg {
+  width: 23px;
+  height: 23px;
+}
+.pw button {
+  line-height: normal;
+  white-space: nowrap;
+}
+/* No ring before a key is pressed: Enter works from the start, but nothing shows it. */
+.pw .pw-page:not([data-keys]) button:focus-visible {
+  outline: none !important;
+}
+.pw .pw-page[data-keys] button:focus-visible {
+  outline: 2px solid #fff !important;
+  outline-offset: 3px;
+}
+.pw-skip {
+  position: absolute;
+  inset-inline-end: 44px;
+  top: 32px;
+  height: 40px;
+  border-radius: 99px;
+  color: #c9d2d6;
+  font-size: 15px;
+}
+.pw-skip:hover {
+  color: #fff;
+}
+.pw-low {
+  position: absolute;
+  inset: auto 0 clamp(30px, 5.2vh, 60px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.pw-start {
+  height: 52px;
+  padding: 0 30px;
+  border-radius: 99px;
+  background: #fbf6ec;
+  color: #0b0d10;
+  font-size: 17px;
+  font-weight: 600;
+  transition: transform 0.15s ease;
+}
+.pw-start:hover {
+  background: #fff;
+}
+.pw .pw-choices .pw-start:not([data-first-run-start]) {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.pw .pw-choices .pw-start:not([data-first-run-start]):hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+.pw[data-time="day"] .pw-choices .pw-start:not([data-first-run-start]) {
+  background: rgba(2, 38, 46, 0.62);
+}
+.pw[data-time="day"] .pw-choices .pw-start:not([data-first-run-start]):hover {
+  background: rgba(2, 38, 46, 0.82);
+}
+.pw-start:active {
+  transform: scale(0.98);
+}
+.pw-row {
+  position: relative;
+  width: 100%;
+  height: 48px;
+  margin-top: clamp(18px, 3vh, 30px);
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+}
+.pw-row > div {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  width: max-content;
+}
+.pw-row button {
+  height: 48px;
+  padding: 0 19px;
+  color: #a9b6bb;
+  font-size: 18px;
+}
+.pw-row button:hover {
+  color: #fff;
+}
+.pw-row [aria-checked="true"] {
+  color: #fff;
+  font-weight: 600;
+}
+.pw .pw-page[data-keys] .pw-row button:focus-visible {
+  outline-offset: -5px;
+  border-radius: 12px;
+}
+.pw-all {
+  height: 36px;
+  margin-top: 4px;
+  border-radius: 8px;
+  color: #a9b6bb;
+  font-size: 14.5px;
+}
+.pw-all:hover {
+  color: #fff;
+}
+
+.pw-list {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 270px));
+  gap: 14px 30px;
+  place-content: safe center;
+  overflow: hidden auto;
+  padding: 80px 44px;
+  background: rgba(4, 8, 20, 0.8);
+  animation: pw-in 0.25s ease both;
+}
+.pw-list button {
+  height: 78px;
+  border-radius: 12px;
+  color: #c3cdd1;
+  font-size: 29px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.pw-list small {
+  display: block;
+  color: #9aa8ad;
+  font-family: "Pier Welcome", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.pw-list button:hover,
+.pw-list [aria-checked="true"] {
+  color: #fff;
+}
+.pw-list [aria-checked="true"] {
+  font-weight: 600;
+}
+[data-open] :is(.pw-low, .pw-skip) {
+  visibility: hidden;
+}
+
+/* By day everything stands at the start of the line, and the pier has the other side. */
+
+[data-time="day"] .pw-brand {
+  inset-inline-start: 56px;
+  top: 44px;
+  font-size: 24px;
+}
+[data-time="day"] .pw-brand svg {
+  width: 24px;
+  height: 24px;
+}
+[data-time="day"] .pw-skip {
+  top: 40px;
+  padding: 0 16px;
+  background: rgba(2, 38, 46, 0.62);
+  color: #fff;
+}
+[data-time="day"] .pw-skip:hover {
+  background: rgba(2, 38, 46, 0.82);
+}
+[data-time="day"] .pw-low {
+  align-items: flex-start;
+}
+[data-time="day"] .pw-start {
+  margin-inline-start: 56px;
+  background: #fff;
+}
+[data-time="day"] .pw-choices {
+  margin-inline-start: 56px;
+}
+[data-time="day"] .pw-choices .pw-start {
+  margin: 0;
+}
+[data-time="day"] .pw-row {
+  mask-image: linear-gradient(90deg, #000 84%, transparent);
+}
+[dir="rtl"] [data-time="day"] .pw-row {
+  mask-image: linear-gradient(270deg, #000 84%, transparent);
+}
+[data-time="day"] .pw-row > div {
+  left: auto;
+  inset-inline-start: 37px;
+}
+[data-time="day"] .pw-row button:not([aria-checked="true"], :hover),
+[data-time="day"] .pw-all:not(:hover) {
+  color: #d5e6e6;
+}
+[data-time="day"] .pw-all {
+  margin-inline-start: 56px;
+}
+[data-time="day"] .pw-list {
+  background: rgba(3, 30, 38, 0.86);
+}
+[data-time="day"] .pw-list button:not([aria-checked="true"], :hover) {
+  color: #cfdfe0;
+}
+[data-time="day"] .pw-list small {
+  color: #a5bfc1;
+}
+
+/* At night the buttons come after the first look at the water. They work before that. */
+[data-time="night"] .pw-page:not([data-quick]) :is(.pw-low, .pw-skip, .pw-brand) {
+  opacity: 0;
+}
+[data-time="night"] [data-begun]:not([data-quick]) :is(.pw-low, .pw-skip, .pw-brand) {
+  opacity: 1;
+  transition: opacity 0.7s ease 0.6s;
+}
+
+/* The way out: the words go, then the next step opens over the picture (`fr-open`). */
+.pw[data-leaving] :is(.pw-low, .pw-skip, .pw-brand, .pw-page > .pw-word, .pw-list) {
+  opacity: 0 !important;
+  transition: opacity 0.35s ease;
+}
+
+@keyframes pw-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .pw-brand,
+  [data-time="day"] .pw-brand {
+    inset-inline-start: 24px;
+  }
+  .pw-skip,
+  [data-time="day"] .pw-skip {
+    inset-inline-end: 24px;
+  }
+  [data-time="day"] .pw-word {
+    margin-inline: 22px 0;
+  }
+  .pw-start,
+  [data-time="day"] .pw-start {
+    width: calc(100% - 48px);
+    margin-inline: 24px;
+  }
+  .pw-choices,
+  [data-time="day"] .pw-choices {
+    flex-direction: column;
+    width: calc(100% - 48px);
+    margin-inline: 24px;
+  }
+  .pw-choices .pw-start,
+  [data-time="day"] .pw-choices .pw-start {
+    width: 100%;
+    margin: 0;
+  }
+  [data-time="day"] .pw-line {
+    margin-inline: 24px 0;
+  }
+  [data-time="day"] .pw-row > div {
+    inset-inline-start: 5px;
+  }
+  [data-time="day"] .pw-all {
+    margin-inline-start: 24px;
+  }
+  .pw-list {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 20px;
+    padding: 90px 24px 30px;
+  }
+  .pw-list button {
+    height: 70px;
+    font-size: 21px;
+  }
+}
+/* The pier stands behind the word in an upright window. */
+@media (max-aspect-ratio: 6/5) {
+  [data-time="day"] .pw-word {
+    text-shadow: 0 0 0.24em rgba(2, 38, 46, 0.75);
+  }
+}
+/* Very low windows: "All languages" has the same names. */
+@media (max-height: 460px) {
+  .pw-row {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pw *,
+  .pw *::after {
+    /* None at all: even a very short one keeps a returning button hidden when it gets focus. */
+    transition: none !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,195 @@
+/* The two large boxes on top of For you. Always dark: the cover behind them sets the colour. */
+.music-doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 20px;
+}
+.music-door {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  height: 236px;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: 22px 24px;
+  border-radius: 16px;
+  background: #26272b;
+  color: #fff;
+  container-type: inline-size;
+}
+.music-door::after {
+  position: absolute;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  content: "";
+  inset: 0;
+  pointer-events: none;
+}
+.music-door[data-state="ready"]::before {
+  position: absolute;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    rgb(22 20 19 / 0.78),
+    rgb(22 20 19 / 0.6) 52%,
+    rgb(22 20 19 / 0.26)
+  );
+  content: "";
+  inset: 0;
+}
+[dir="rtl"] .music-door[data-state="ready"]::before {
+  transform: scaleX(-1);
+}
+.music-door-glow {
+  position: absolute;
+  z-index: -2;
+  width: calc(100% + 120px);
+  max-width: none;
+  height: calc(100% + 120px);
+  filter: blur(46px) saturate(1.15);
+  inset: -60px;
+  object-fit: cover;
+}
+.music-door-service {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.music-door > h3 {
+  max-width: min(250px, 46cqw);
+  margin: 26px 0 4px;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 32px;
+}
+.music-door > h3 > button {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  font: inherit;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.music-door > h3 > button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.music-door > p {
+  display: -webkit-box;
+  max-width: min(236px, 44cqw);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: rgb(255 255 255 / 0.74);
+  font-size: 13.5px;
+  line-height: 19px;
+}
+.music-door:not([data-state="ready"]) > :is(h3, p) {
+  max-width: 340px;
+}
+.music-door-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.music-door-play {
+  display: inline-flex;
+  height: 38px;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 14px 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: #171615;
+  font-weight: 650;
+  transition: background-color var(--studio-dur-fast, 150ms) ease;
+}
+.music-door-play[data-plain] {
+  padding-inline: 18px;
+}
+.music-door-play:hover {
+  background: #e6e5e3;
+}
+.music-door-all {
+  height: 38px;
+  padding-inline: 10px;
+  border-radius: 999px;
+}
+.music-door-all:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+.music-door :is(.music-door-play, .music-door-all, h3 > button):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.music-door-cover,
+.music-door-behind {
+  position: absolute;
+  border-radius: 10px;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.42);
+  transition: transform 350ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.music-door-cover {
+  z-index: 1;
+  width: 188px;
+  inset-block-start: 24px;
+  inset-inline-end: 24px;
+}
+.music-door-behind {
+  width: 150px;
+  inset-block-start: 43px;
+  inset-inline-end: 106px;
+}
+.music-door:hover .music-door-behind {
+  transform: translateX(-10px);
+}
+[dir="rtl"] .music-door:hover .music-door-behind {
+  transform: translateX(10px);
+}
+@container (max-width: 480px) {
+  .music-door-behind {
+    display: none;
+  }
+  .music-door-cover {
+    width: 168px;
+    inset-block-start: 34px;
+  }
+}
+@container (max-width: 390px) {
+  .music-door-cover {
+    width: 120px;
+    inset-block-start: 58px;
+  }
+}
+.music-door-bar {
+  width: 210px;
+  height: 14px;
+  margin-top: 36px;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 0.08);
+}
+.music-door-bar + .music-door-bar {
+  width: 140px;
+  margin-top: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .music-door-behind {
+    transition: none;
+  }
+  .music-door:hover .music-door-behind {
+    transform: none;
+  }
+}

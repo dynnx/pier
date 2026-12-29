@@ -1,0 +1,335 @@
+import { originOf } from "@/lib/streams/source-origin";
+import { leavesNoTrace } from "@/lib/own-channels/tune";
+import { selectionContextForMetaType } from "@/lib/streams/selection";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
+import { getPlaybackPosition, usePlaybackFlag } from "@/lib/player/playback-clock";
+import { isLivePlaybackSrc } from "@/lib/player/live-src";
+import { pinPickerCache, unpinPickerCache } from "@/lib/picker-cache";
+import { readResumeMs } from "@/lib/resume";
+import { SHORT_PLAYBACK_SEC } from "@/lib/dead-streams";
+import { savePlayback } from "@/lib/playback-history";
+import { resolveStream } from "@/lib/streams/resolve";
+import { offerAfterFailure } from "@/lib/debrid/stop-flow";
+import { videoKey } from "@/lib/torrent/direct-gate";
+import type { ScoredStream } from "@/lib/streams/types";
+import { proxyLink, unregisterStreamProxy } from "@/lib/stream-proxy";
+import { playbackStartupProfile } from "@/lib/player/startup-profile";
+import { resolvePlaybackRedirect } from "@/lib/streams/playback-redirect";
+import type { PlayerSrc } from "@/lib/view";
+import { childIsOpen, useChildOpen, useOnSomebodyElse } from "@/lib/child-open";
+import { isAdultSource } from "@/lib/streams/for-adults";
+import type { DebridStore } from "@/lib/debrid/types";
+import type { CastHandoff } from "./use-cast-handoff";
+
+let checkShownThisSession = false;
+
+export function useStreamSwitcher(params: {
+  bridgeRef: RefObject<PlayerBridge | null>;
+  src: PlayerSrc;
+  snap: PlayerSnapshot;
+  debrids: DebridStore[];
+  castHandoffRef?: RefObject<CastHandoff | null>;
+  leave?: () => void;
+}) {
+  const { bridgeRef, src, snap, debrids, castHandoffRef, leave } = params;
+  const snapRef = useRef(snap);
+  snapRef.current = snap;
+  // An in-place episode change keeps this hook mounted, so a swap reads the current episode, not the first one.
+  const srcRef = useRef(src);
+  srcRef.current = src;
+
+  const checkShownRef = useRef(false);
+  const [streamCheckOpen, setStreamCheckOpen] = useState(false);
+  const isLive = src.meta.id?.startsWith("iptv:") ?? false;
+  // A video from a site has no other streams to pick from.
+  const isSiteVideo = src.meta.id?.startsWith("vod:site:") ?? false;
+  const isBook = !!src.ownServer;
+  const startedEnough = usePlaybackFlag(() => getPlaybackPosition() >= 1.5);
+  useEffect(() => {
+    checkShownRef.current = false;
+    setStreamCheckOpen(false);
+  }, [src.url]);
+  useEffect(() => {
+    if (checkShownRef.current) return;
+    if (checkShownThisSession) return;
+    if (isLive || isSiteVideo || isBook) return;
+    if (snap.status !== "playing" || !startedEnough) return;
+    checkShownRef.current = true;
+    checkShownThisSession = true;
+    setStreamCheckOpen(true);
+  }, [snap.status, startedEnough, src.url, isLive, isSiteVideo, isBook]);
+  useEffect(() => {
+    if (!streamCheckOpen) return;
+    const t = window.setTimeout(() => setStreamCheckOpen(false), 5500);
+    return () => window.clearTimeout(t);
+  }, [streamCheckOpen]);
+
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [swapResolvingKey, setSwapResolvingKey] = useState<string | null>(null);
+  const [liveUrl, setLiveUrl] = useState(src.url);
+  const [liveHistoryUrl, setLiveHistoryUrl] = useState(src.historyUrl ?? src.url);
+  const [liveStreamRef, setLiveStreamRef] = useState(src.streamRef);
+  const swapAcRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    setLiveUrl(src.url);
+    setLiveHistoryUrl(src.historyUrl ?? src.url);
+    setLiveStreamRef(src.streamRef);
+    swapAcRef.current?.abort();
+    setSwapResolvingKey(null);
+  }, [src.url, src.historyUrl, src.streamRef]);
+
+  useOnSomebodyElse(() => {
+    swapAcRef.current?.abort();
+    setSwapResolvingKey(null);
+  });
+  // The page under the player knows the file it opened, not the one chosen here since.
+  const child = useChildOpen();
+  const notForThem = child && !!liveStreamRef && isAdultSource(liveStreamRef);
+  useEffect(() => {
+    if (notForThem) leave?.();
+  }, [notForThem, leave]);
+
+  const switchProxySessionRef = useRef<string | null>(null);
+
+  // Pin this item's streams in the picker cache for the whole playback session
+  // so they survive the 30-min stale sweep. Without this, opening the switcher
+  // after watching a while found a cold cache and fell back to the full picker.
+  useEffect(() => {
+    pinPickerCache(src.meta, src.episode);
+    return () => unpinPickerCache(src.meta, src.episode);
+  }, [src.meta, src.episode]);
+
+  // Always open the in-place switcher overlay. NEVER navigate to the full
+  // picker from here: that unmounts the player and stops the movie, which is
+  // the "switching stream kicked me out of the movie" bug. The pinned cache
+  // above keeps this item's streams available for the overlay.
+  const pickAnother = useCallback(() => {
+    setSwitcherOpen(true);
+  }, []);
+
+  /** A change that is in the player already but does not play yet, and the second it goes on from. */
+  const loadingRef = useRef<{ ac: AbortController; at: number } | null>(null);
+  const onSwitchStream = useCallback(
+    async function swap(stream: ScoredStream, direct = false): Promise<void> {
+      if (childIsOpen() && isAdultSource(stream)) return;
+      const src = srcRef.current;
+      const key = stream.infoHash ?? stream.url ?? `${stream.addonId}:${stream.title ?? ""}`;
+      setSwapResolvingKey(key);
+      swapAcRef.current?.abort();
+      const ac = new AbortController();
+      swapAcRef.current = ac;
+      const hint = src.episode
+        ? { season: src.episode.season ?? null, episode: src.episode.episode ?? null }
+        : undefined;
+      const selection = selectionContextForMetaType(src.meta.type, stream, hint);
+      const r = await resolveStream(
+        stream,
+        debrids,
+        ac.signal,
+        true,
+        direct,
+        hint,
+        undefined,
+        true,
+        selection,
+      );
+      if (ac.signal.aborted) {
+        if (swapAcRef.current === ac) setSwapResolvingKey(null);
+        return;
+      }
+      if (!r.ok) {
+        console.warn(`[player] stream swap failed: ${r.code}`);
+        setSwapResolvingKey(null);
+        if (direct) return;
+        // What is playing now plays on behind the dialog.
+        const next = await offerAfterFailure({
+          failure: r,
+          stream,
+          debrids,
+          video: videoKey(src.meta, src.episode),
+          signal: ac.signal,
+        });
+        if (next === "again" || next === "direct") return swap(stream, next === "direct");
+        return;
+      }
+      let playUrl = r.data.url;
+      if (r.via === "direct") {
+        playUrl = await resolvePlaybackRedirect({
+          url: playUrl,
+          headers: r.data.headers,
+          signal: ac.signal,
+        });
+        if (ac.signal.aborted) {
+          if (swapAcRef.current === ac) setSwapResolvingKey(null);
+          return;
+        }
+      }
+      let nextProxySessionId: string | null = null;
+      const hasProxyHeaders = !!r.data.headers && Object.keys(r.data.headers).length > 0;
+      if (hasProxyHeaders || r.data.audioUrl) {
+        try {
+          const proxied = await proxyLink(r.data);
+          playUrl = proxied.url;
+          nextProxySessionId = proxied.sessionId;
+        } catch {
+          setSwapResolvingKey(null);
+          return;
+        }
+      }
+      const b = bridgeRef.current;
+      if (!b) {
+        if (nextProxySessionId) void unregisterStreamProxy(nextProxySessionId).catch(() => {});
+        setSwapResolvingKey(null);
+        return;
+      }
+      let toTv = false;
+      let startSec = 0;
+      try {
+        const current = Math.max(getPlaybackPosition(), loadingRef.current?.at ?? 0);
+        const savedSec =
+          readResumeMs(src.meta.id, src.episode?.season, src.episode?.episode) / 1000;
+        const curDur = snapRef.current.durationSec;
+        const currentIsStub = curDur > 0 && curDur < SHORT_PLAYBACK_SEC;
+        const resumeAt = !currentIsStub && current > 5 ? current : savedSec;
+        startSec = resumeAt > 5 ? resumeAt : 0;
+        toTv = castHandoffRef?.current?.begin() ?? false;
+        loadingRef.current = { ac, at: startSec };
+        await b.load({
+          url: playUrl,
+          subtitles: r.data.subtitles,
+          notWebReady: r.data.notWebReady,
+          // The bridge no longer infers liveness from notWebReady, so the swap has
+          // to classify the stream it is about to load the same way the picker does.
+          isLive: isLivePlaybackSrc({ meta: src.meta, streamRef: { addonId: stream.addonId } }),
+          startAtSec: resumeAt > 5 ? resumeAt : undefined,
+          startupProfile: playbackStartupProfile(stream),
+          ...(toTv ? { startPaused: true } : {}),
+        });
+        if (toTv) b.pause("cast");
+        else await b.play({ reason: "stream-switch" }).catch(() => {});
+        if (loadingRef.current?.ac === ac) loadingRef.current = null;
+      } catch (e) {
+        if (loadingRef.current?.ac === ac) loadingRef.current = null;
+        if (nextProxySessionId) void unregisterStreamProxy(nextProxySessionId).catch(() => {});
+        console.warn("[player] stream swap failed", e);
+        if (toTv) castHandoffRef?.current?.drop();
+        if (swapAcRef.current === ac) setSwapResolvingKey(null);
+        return;
+      }
+      // Another change took over while this one loaded: that one says what plays.
+      if (swapAcRef.current !== ac) {
+        if (nextProxySessionId) void unregisterStreamProxy(nextProxySessionId).catch(() => {});
+        return;
+      }
+      const previousProxySessionId = switchProxySessionRef.current;
+      switchProxySessionRef.current = nextProxySessionId;
+      if (previousProxySessionId) {
+        void unregisterStreamProxy(previousProxySessionId).catch(() => {});
+      }
+      if (toTv) castHandoffRef?.current?.ready(startSec);
+      setLiveUrl(playUrl);
+      setLiveHistoryUrl(r.data.url);
+      setLiveStreamRef({
+        selection,
+        fileIdentity: r.data.fileIdentity,
+        resolvedFilename:
+          r.data.filename ??
+          stream.behaviorHints?.filename ??
+          stream.behaviorHints?.fileName ??
+          null,
+        infoHash: stream.infoHash ?? null,
+        fileIdx: r.data.fileIdx ?? stream.fileIdx ?? null,
+        addonId: stream.addonId ?? null,
+        origin: originOf(stream),
+        name: stream.name ?? null,
+        addonName: stream.addonName ?? null,
+        title: stream.title ?? null,
+        parsedTitle: stream.parsedTitle ?? null,
+        resolution: stream.resolution ?? null,
+        releaseGroup: stream.releaseGroupNormalized ?? null,
+        source: stream.source ?? null,
+        audioLanguages: stream.audioLanguages ?? null,
+        size: stream.size ?? null,
+        bingeGroup: stream.behaviorHints?.bingeGroup ?? null,
+        cachedSlugs: Object.entries(stream.cached ?? {})
+          .filter(([, v]) => v === true)
+          .map(([k]) => k),
+      });
+      if (src.meta.id && !src.meta.id.startsWith("iptv:") && !leavesNoTrace(src)) {
+        savePlayback(
+          src.meta.id,
+          {
+            infoHash: stream.infoHash ?? null,
+            fileIdx: r.data.fileIdx ?? stream.fileIdx ?? null,
+            addonId: stream.addonId ?? null,
+            url: r.data.url,
+            title: src.meta.name,
+            parsedTitle: stream.parsedTitle ?? null,
+            resolution: stream.resolution ?? null,
+            releaseGroup: stream.releaseGroupNormalized ?? null,
+            source: stream.source ?? null,
+            audioLanguages: stream.audioLanguages ?? null,
+            size: stream.size ?? null,
+            bingeGroup: stream.behaviorHints?.bingeGroup ?? null,
+            cachedSlugs: Object.entries(stream.cached ?? {})
+              .filter(([, v]) => v === true)
+              .map(([k]) => k),
+          },
+          src.episode?.season,
+          src.episode?.episode,
+        );
+      }
+      setSwapResolvingKey(null);
+      setSwitcherOpen(false);
+      checkShownRef.current = false;
+      setStreamCheckOpen(false);
+    },
+    [debrids],
+  );
+
+  /** What plays now was wanted after all. */
+  const cancelSwitch = useCallback(
+    (back: ScoredStream | null) => {
+      // The other one is in the player already, so what played has to be loaded again.
+      if (loadingRef.current) {
+        if (back) void onSwitchStream(back);
+        return;
+      }
+      swapAcRef.current?.abort();
+      setSwapResolvingKey(null);
+    },
+    [onSwitchStream],
+  );
+
+  useEffect(
+    () => () => {
+      swapAcRef.current?.abort();
+      if (switchProxySessionRef.current) {
+        void unregisterStreamProxy(switchProxySessionRef.current).catch(() => {});
+      }
+    },
+    [],
+  );
+
+  /** The same source plays on from a fresh address. */
+  const onReopened = useCallback((playUrl: string, historyUrl: string) => {
+    setLiveUrl(playUrl);
+    setLiveHistoryUrl(historyUrl);
+  }, []);
+
+  return {
+    onReopened,
+    streamCheckOpen,
+    setStreamCheckOpen,
+    switcherOpen,
+    setSwitcherOpen,
+    swapResolvingKey,
+    liveUrl,
+    liveHistoryUrl,
+    liveStreamRef,
+    pickAnother,
+    onSwitchStream,
+    cancelSwitch,
+  };
+}

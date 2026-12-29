@@ -1,0 +1,6 @@
+build/
+DerivedData/
+xcuserdata/
+
+# Personal signing settings (see */Config/Local.xcconfig.example).
+*/Config/Local.xcconfig

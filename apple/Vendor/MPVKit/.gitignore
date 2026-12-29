@@ -1,0 +1,7 @@
+Frameworks/
+tvos/
+zips/
+seg/
+*.log
+.swiftpm/
+.build/

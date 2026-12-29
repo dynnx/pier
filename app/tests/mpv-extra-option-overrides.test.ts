@@ -1,0 +1,151 @@
+// @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
+import assert from "node:assert/strict";
+// @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
+import test from "node:test";
+import { hasCustomMpvSubtitleStyle, mpvExtraOptionKeys } from "../src/lib/player/mpv-tuning.ts";
+
+import { subStyleProperties } from "../src/lib/player/sub-style.ts";
+import { DEFAULT } from "../src/lib/settings/defaults.ts";
+import type { Settings } from "../src/lib/settings/types.ts";
+import { flushBridge, mpvBridgeHarness } from "./helpers/mpv-bridge-harness.ts";
+
+const context = { assNativeActive: false, imageNativeActive: false };
+
+test("visual mpv subtitle overrides request native subtitles", () => {
+  assert.equal(hasCustomMpvSubtitleStyle("sub-font=Arial\nsub-pos=100"), true);
+  assert.equal(hasCustomMpvSubtitleStyle("sub-line-spacing=-6"), true);
+  assert.equal(hasCustomMpvSubtitleStyle("# sub-font=Arial\nbrightness=5"), false);
+  assert.equal(hasCustomMpvSubtitleStyle("sub-visibility=no\nosd-font=Arial"), false);
+});
+
+test("Advanced options parse like mpv.conf lines", () => {
+  assert.deepEqual(
+    [
+      ...mpvExtraOptionKeys(
+        "--sub-spacing=2\n sub-border-size = 3\nsub-scale 1.2\n# note\n// note\nterminal=yes\n\nSUB-BOLD=yes\n--  sub-italic\n",
+      ),
+    ],
+    ["sub-spacing", "sub-border-size", "sub-scale", "sub-bold", "sub-italic"],
+  );
+});
+
+test("subtitle style writes every property Pier owns by default", () => {
+  const settings: Settings = { ...DEFAULT, mpvExtraOptions: "" };
+  const props = new Map(subStyleProperties(settings, context));
+  assert.equal(props.get("sub-spacing"), 0);
+  assert.equal(props.get("sub-border-size"), 0);
+  assert.equal(props.get("sub-scale"), 1);
+  assert.equal(props.get("sub-color"), "#FFFFFFFF");
+});
+
+test("explicit mpv.conf subtitle options survive Pier's style pass", () => {
+  const settings: Settings = {
+    ...DEFAULT,
+    mpvExtraOptions: "sub-spacing=2\nsub-border-size=3\n--sub-scale=1.2",
+  };
+  const props = new Map(subStyleProperties(settings, context));
+  assert.equal(props.has("sub-spacing"), false);
+  assert.equal(props.has("sub-border-size"), false);
+  assert.equal(props.has("sub-scale"), false);
+  // Everything the user did not pin is still applied from Harbor's settings.
+  assert.equal(props.get("sub-color"), "#FFFFFFFF");
+  assert.equal(props.get("sub-margin-y"), 12);
+  assert.equal(props.get("sub-ass-override"), "no");
+});
+
+test("mpv aliases count as the same subtitle property", () => {
+  const shadow = new Map(
+    subStyleProperties({ ...DEFAULT, mpvExtraOptions: "sub-shadow-color=#000000" }, context),
+  );
+  assert.equal(shadow.has("sub-shadow-color"), false);
+  assert.equal(shadow.has("sub-back-color"), false);
+
+  const outline = new Map(
+    subStyleProperties(
+      { ...DEFAULT, mpvExtraOptions: "sub-outline-color=#ff0000\nsub-outline-size=3" },
+      context,
+    ),
+  );
+  assert.equal(outline.has("sub-border-color"), false);
+  assert.equal(outline.has("sub-border-size"), false);
+});
+
+test("non-subtitle options do not disturb the subtitle style pass", () => {
+  const settings: Settings = { ...DEFAULT, mpvExtraOptions: "brightness=5\nhwdec=auto" };
+  const props = new Map(subStyleProperties(settings, context));
+  assert.equal(props.get("sub-spacing"), 0);
+  assert.equal(props.get("sub-border-size"), 0);
+});
+
+test("explicit mpv.conf HDR options survive Pier's HDR pass", async () => {
+  const h = mpvBridgeHarness(
+    undefined,
+    { anime4k: false, hdrToSdr: true, advancedOptions: "tone-mapping=hable\n# target-trc=pq" },
+    "windows",
+  );
+  h.bridge.setHdrToSdr?.(true, false);
+  await flushBridge();
+  const sent = new Map(
+    h.commands
+      .filter((c) => c.command === "mpv_set_property")
+      .map((c) => [c.args.name, c.args.value]),
+  );
+  assert.equal(sent.has("tone-mapping"), false);
+  assert.equal(sent.get("target-trc"), "bt.1886");
+  assert.equal(sent.get("gamut-mapping-mode"), "perceptual");
+  assert.equal(sent.get("target-colorspace-hint"), "yes");
+});
+
+test("mpv_start receives the Advanced text apart from Pier's merged options", async () => {
+  const advancedOptions = "hdr-compute-peak=yes\ntarget-peak=400";
+  const h = mpvBridgeHarness(undefined, {
+    anime4k: false,
+    hdrToSdr: false,
+    extraOptions: `${advancedOptions}\ndither-depth=auto`,
+    advancedOptions,
+  });
+  await h.bridge.load({ url: "https://example.com/live.m3u8", isLive: true });
+  const args = h.commands.find((c) => c.command === "mpv_start")?.args.args as {
+    advancedOptions?: string;
+  };
+  assert.equal(args.advancedOptions, advancedOptions);
+  h.bridge.destroy();
+  await flushBridge();
+});
+
+test("requested subtitle preset keeps every supported style property", () => {
+  const options = [
+    "sub-use-margins=yes",
+    "sub-pos=100",
+    "sub-margin-y=2",
+    "sub-font=Arial",
+    "sub-font-size=43",
+    "sub-color=#ffffff",
+    "sub-border-color=#000000",
+    "sub-border-size=2",
+    "sub-shadow-offset=1",
+    "sub-shadow-color=#000000",
+    "sub-spacing=0",
+    "sub-line-spacing=-6",
+    "sub-ass-override=force",
+    "osd-font=Arial",
+    "osd-font-size=43",
+    "osd-margin-y=50",
+  ].join("\n");
+  assert.equal(hasCustomMpvSubtitleStyle(options), true);
+  const keys = mpvExtraOptionKeys(options);
+  const props = new Map(subStyleProperties({ ...DEFAULT, mpvExtraOptions: options }, context));
+  for (const key of keys) {
+    if (!key.startsWith("sub-")) continue;
+    assert.equal(props.has(key), false, `${key} was overwritten by Pier`);
+  }
+  assert.equal(props.has("sub-back-color"), false, "shadow alias must be preserved");
+});
+
+test("the user's own ASS options keep mpv from getting another ASS mode", () => {
+  const styled = { assNativeActive: true, imageNativeActive: false };
+  const mode = (mpvExtraOptions: string) =>
+    new Map(subStyleProperties({ ...DEFAULT, mpvExtraOptions }, styled)).get("sub-ass-override");
+  assert.equal(mode("sub-ass-style-overrides=Bold=1"), "no");
+  assert.equal(mode("sub-spacing=2"), "yes");
+});

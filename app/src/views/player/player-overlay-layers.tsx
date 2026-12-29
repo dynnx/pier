@@ -1,0 +1,682 @@
+import { playerReleaseName, playerSubtitle } from "@/lib/player/child-lines";
+import { memo, type ComponentProps, type RefObject } from "react";
+import { DrawCanvas, StrokesLayer, type Stroke } from "@/components/player/draw-canvas";
+import { cropTransform } from "./hooks/use-video-fill";
+import type { BpSourceErrorProps } from "@/views/big-picture/player/bp-source-error";
+import type { HomeQuestion } from "./hooks/use-auto-retry";
+import type { HoldSpeed } from "./hooks/use-hold-speed";
+import type { TouchSurface } from "./hooks/use-touch-gestures";
+import { StreamSwitcher } from "@/components/player/stream-switcher";
+import { StreamCheckPill } from "@/components/player/stream-check-pill";
+import { cannotDecode } from "@/lib/player/exo-video";
+import { youtubeFrameId } from "@/lib/player/youtube-frame";
+import { AdReportButton } from "@/components/player/ad-report-button";
+import { NotesLayer } from "@/components/player/notes-layer";
+import type { TitledPlace } from "./hooks/use-friend-notes";
+import { XrayOverlay } from "@/components/player/xray/xray-overlay";
+import { BufferingIndicator } from "@/components/player/buffering-indicator";
+import { P2pStatusChip } from "@/components/player/p2p-status-chip";
+import type { VolumeHudPosition, VolumeIndicatorState } from "@/components/player/volume-indicator";
+import type { ActionIndicatorState } from "@/components/player/action-indicator";
+import type { SpeedIndicatorState } from "@/components/player/speed-indicator";
+import type { ParentalCategory } from "@/lib/providers/harbor-imdb";
+import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
+import { writePlayerPrefs } from "@/lib/player-prefs";
+import type { PlayerSrc, PlayEpisode } from "@/lib/view";
+import { isLivePlaybackSrc } from "@/lib/player/live-src";
+import { BpTenFootLayer } from "./bp-ten-foot";
+import { CastLayer } from "./cast-layer";
+import { DragClickStage } from "./drag-click-stage";
+import { MatchMomentsPanel } from "@/components/player/match-moments-panel";
+import type { MatchMomentsControl } from "./hooks/use-match-moments";
+import { LiveLayer } from "./live-layer";
+import { LoaderLayer } from "./loader-layer";
+import { PanelsLayer } from "./panels-layer";
+import { RoomLayer } from "./room-layer";
+import { BpTogetherPlayer } from "@/views/big-picture/together/bp-together-player";
+import { ShellLayer } from "./shell-layer";
+import { StageOverlays } from "./stage-overlays";
+import { SublingLayer } from "@/components/player/subling-layer";
+import { ToolsLayer } from "./tools-layer";
+import { TextSyncOverlay } from "./text-sync-overlay";
+import { SceneSearch, type SceneSearchProps } from "./scene-search";
+import { Toaster } from "@/views/addons/toaster";
+import type { ToastInfo } from "@/views/addons/addons-types";
+import type { usePlayerCast } from "./hooks/use-player-cast";
+import type { useTextSync } from "./hooks/use-text-sync";
+import type { PlayerExtras } from "@/components/player/transport/player-extras";
+
+type Room = ComponentProps<typeof RoomLayer>;
+type Shell = ComponentProps<typeof ShellLayer>;
+type Tools = ComponentProps<typeof ToolsLayer>;
+type Panels = ComponentProps<typeof PanelsLayer>;
+type Live = ComponentProps<typeof LiveLayer>;
+type Switcher = ComponentProps<typeof StreamSwitcher>;
+type Pill = ComponentProps<typeof StreamCheckPill>;
+type Loader = ComponentProps<typeof LoaderLayer>;
+
+export type PlayerOverlayLayersProps = {
+  subling: boolean;
+  reloadSource: () => void;
+  child: boolean;
+  /** A question of the player covers it. */
+  questionOpen: boolean;
+  // Big Picture is driving: every mouse-era surface with a ten-foot replacement
+  // is suppressed and BpTenFootLayer renders the replacement. Never both. Two
+  // transports on two independent timers shipped that way once.
+  tenFoot: boolean;
+  playerExtras: PlayerExtras;
+  notesPlace: TitledPlace | null;
+  snap: PlayerSnapshot;
+  engine: "html5" | "mpv";
+  src: PlayerSrc;
+  adStreamRef: PlayerSrc["streamRef"];
+  adUrl: string;
+  subShowInPip: boolean;
+  subAssNative: boolean;
+  showStats: boolean;
+  mpvDetailedStats?: boolean;
+  statsPage?: 0 | 1 | 2 | 3 | 4 | 5;
+  onStatsPageChange?: (page: 0 | 1 | 2 | 3 | 4 | 5) => void;
+  onCloseStats?: () => void;
+  showConsole?: boolean;
+  onCloseConsole?: () => void;
+  showShortcuts: boolean;
+  closeShortcuts: () => void;
+  holdSpeedActive: boolean;
+  subtitleOffsetSec: number | null;
+  volumeIndicator: VolumeIndicatorState;
+  volumeHudPosition: VolumeHudPosition;
+  speedIndicator: SpeedIndicatorState;
+  speedHudPosition: VolumeHudPosition;
+  actionIndicator: ActionIndicatorState;
+  subDropToast: string | null;
+  pipMode: boolean;
+  drawMode: boolean;
+  cast: ReturnType<typeof usePlayerCast>;
+  pickAnother: () => void;
+  pickAnotherOrGuide: () => void;
+  playPauseToggle: () => void;
+  toggleFullscreen: () => void;
+  onVolumeWheel: (deltaY: number) => void;
+  onVolumeFeedback: (volume: number, muted: boolean) => void;
+  onSpeedFeedback: (rate: number) => void;
+  holdSpeed: HoldSpeed;
+  touch: TouchSurface;
+  isLocalSrc: boolean;
+  sourceFailed: boolean;
+  /** The failed source with its two ways on, for the television's own card. */
+  failure?: BpSourceErrorProps | null;
+  homeQuestion?: HomeQuestion | null;
+  swappingEp: boolean;
+  swapResolvingKey: string | null;
+  closePlayer: () => void;
+  onBack: () => void;
+  cancelToPicker: () => void;
+  engineStats: Loader["engineStats"];
+  isP2pEngine: boolean;
+  setLoaderShowing: (v: boolean) => void;
+  onLoaderRetry: () => void;
+  bridgeRef: RefObject<PlayerBridge | null>;
+  strokes: Stroke[];
+  hideOthersDrawings: boolean;
+  clientId: string;
+  selfName: string;
+  selfColor: string;
+  onDrawStart: (stroke: Stroke) => void;
+  onDrawPoint: (id: string, x: number, y: number) => void;
+  onDrawEnd: (id: string) => void;
+  clearStrokes: () => void;
+  showWaiting: boolean;
+  pendingResumeSec: number | null;
+  pendingSeekSec: number | null;
+  skipSegments: Tools["skipSegments"];
+  hasNextEpisode: boolean;
+  hasNextEpDisplay: boolean;
+  nextEp: PlayEpisode | null;
+  nextEpMask: Tools["nextEpMask"];
+  nextEpFiller?: Tools["nextEpFiller"];
+  pillsVisible: boolean;
+  allowAutoSkip: boolean;
+  seekTo: (sec: number) => void;
+  goToEpisode: (ep: PlayEpisode | null) => void;
+  playNext: () => void;
+  playPrev: () => void;
+  hasPrevEpisodeNow: boolean;
+  setAutoNextCancelled: (v: boolean) => void;
+  showChrome: boolean;
+  ab: Tools["ab"];
+  frameGrabToast: Tools["frameGrabToast"];
+  onScreenshot: () => void;
+  gif: Tools["gif"];
+  clip: Tools["clip"];
+  loaderActive: boolean;
+  playerShellId: string;
+  shellSnap: PlayerSnapshot;
+  matchMoments: MatchMomentsControl | null;
+  snapRef: Shell["snapRef"];
+  fullscreen: boolean;
+  showDraw: boolean;
+  metaId: string;
+  setAnyMenuOpen: (v: boolean) => void;
+  onSeekStep: (delta: number) => void;
+  rememberSubChoice: Shell["rememberSubChoice"];
+  cropMode: Shell["cropMode"];
+  onCropMode: Shell["onCropMode"];
+  anime4kMode: Shell["anime4kMode"];
+  onAnime4kMode: Shell["onAnime4kMode"];
+  anime4kAvailable: Shell["anime4kAvailable"];
+  togglePipMode: () => void;
+  setDrawMode: (fn: (d: boolean) => boolean) => void;
+  wakeChrome: () => void;
+  setHideOthersDrawings: (fn: (h: boolean) => boolean) => void;
+  canPickAnother: boolean;
+  resolvedImdbId: string | null;
+  resolvedImdbVerified: boolean;
+  contentAdvisory: { categories: ParentalCategory[]; playKey: string; imdbId: string | null };
+  tmdbKey: string | null;
+  download: Shell["download"];
+  liveOverlay: Live["liveOverlay"];
+  setDvrOpen: (fn: (v: boolean) => boolean) => void;
+  openDvr: (() => void) | undefined;
+  sleep: Shell["sleep"];
+  adjacentPrev: PlayEpisode | null;
+  adjacentNext: PlayEpisode | null;
+  canChangeEpisode: boolean;
+  inRoom: boolean;
+  participants: Room["participants"];
+  hostClientId: Room["hostClientId"];
+  syncState: Room["syncState"];
+  participantStatus: Room["participantStatus"];
+  participantOffset: Room["participantOffset"];
+  avatarsVisible: boolean;
+  presenceMap: Room["presenceMap"];
+  participantLocations: Room["participantLocations"];
+  now: number;
+  avatarsCorner: Room["avatarsCorner"];
+  avatarsHidden: boolean;
+  chat: Room["chat"];
+  sendChat: Room["sendChat"];
+  onReact: Room["onReact"];
+  reactions: Room["reactions"];
+  chromeVisible: boolean;
+  chatCorner: Room["chatCorner"];
+  chatHidden: boolean;
+  isHost: boolean;
+  staleIds: Room["staleIds"];
+  guestEscapeReady: boolean;
+  onStart: () => void;
+  onPlayWithoutSync: () => void;
+  guestHostSource: Room["guestHostSource"];
+  liveUrl: string;
+  currentInfoHash?: string | null;
+  currentFileIdx?: number | null;
+  currentRef?: Switcher["currentRef"];
+  switcherOpen: boolean;
+  foreignNotice: Room["foreignNotice"];
+  onDismissForeign: () => void;
+  syncNotice: Room["syncNotice"];
+  onKeepWatching?: () => void;
+  activityNotice: Room["activityNotice"];
+  autoStartAt: Room["autoStartAt"];
+  onCancelAutoStart: () => void;
+  streamPillVariant: Pill["variant"] | null;
+  mpvEmbedWindowsActive: boolean;
+  setStreamCheckOpen: (v: boolean) => void;
+  dismissStreamPill: () => void;
+  dvrOpen: boolean;
+  setSwitcherOpen: (fn: (v: boolean) => boolean) => void;
+  onSwitchStream: Switcher["onPick"];
+  debridSlugs: string[];
+  isSeriesPlayback: boolean;
+  queueSessionAvailable: boolean;
+  queuePlaybackEnabled: boolean;
+  episodePanelOpen: boolean;
+  setEpisodePanelOpen: (v: boolean) => void;
+  upNextButtonVisible: boolean;
+  episodesCorner: Panels["episodesCorner"];
+  episodesHidden: boolean;
+  roomGuest: boolean;
+  onHostAdvance: Panels["onHostAdvance"];
+  watchedFor: Panels["watchedFor"];
+  acknowledgeResume: (mode: "resume" | "start-over") => void;
+  showHeaderWarning: boolean;
+  showNoAudioWarning: boolean;
+  onUseMpv?: () => void;
+  onDismissNoAudio: () => void;
+  // Text-sync feature
+  onEnterSync?: () => void;
+  syncMode: ReturnType<typeof useTextSync>["syncMode"];
+  syncApi: ReturnType<typeof useTextSync>;
+  syncToast: ToastInfo | null;
+  onSyncPlayPause: () => void;
+  sceneSearch: SceneSearchProps | null;
+  homeServerQualityControl?: Shell["homeServerQualityControl"];
+  // Push top-centered HUD cards below the lock control only when that control is showing.
+  avoidTopLock?: boolean;
+};
+
+export const PlayerOverlayLayers = memo(function PlayerOverlayLayers(p: PlayerOverlayLayersProps) {
+  const RoomUi = p.tenFoot ? BpTogetherPlayer : RoomLayer;
+  const roomAvatarTopLeft =
+    p.inRoom && !p.avatarsHidden && p.participants.length > 0 && p.avatarsCorner === "top-left";
+  const roomAvatarTopRight =
+    p.inRoom && !p.avatarsHidden && p.participants.length > 0 && p.avatarsCorner === "top-right";
+  const roomChatTopLeft = p.inRoom && !p.chatHidden && p.chatCorner === "top-left";
+  const roomChatTopRight = p.inRoom && !p.chatHidden && p.chatCorner === "top-right";
+  const topLeftOccupied = p.showStats || roomAvatarTopLeft || roomChatTopLeft;
+  const topRightOccupied = roomAvatarTopRight || roomChatTopRight;
+  const contentAdvisoryPosition = topLeftOccupied
+    ? topRightOccupied
+      ? "top-center"
+      : "top-end"
+    : "top-start";
+
+  const tenFootFailed =
+    p.tenFoot &&
+    (!!p.failure || !!p.homeQuestion || (p.snap.errorCode != null && isLivePlaybackSrc(p.src)));
+
+  return (
+    <>
+      <StageOverlays
+        snap={p.snap}
+        engine={p.engine}
+        pipMode={p.pipMode}
+        subShowInPip={p.subShowInPip}
+        subAssNative={p.subAssNative}
+        showStats={p.showStats}
+        mpvDetailedStats={p.mpvDetailedStats}
+        statsPage={p.statsPage}
+        onStatsPageChange={p.onStatsPageChange}
+        onCloseStats={p.onCloseStats}
+        showConsole={p.showConsole}
+        onCloseConsole={p.onCloseConsole}
+        showShortcuts={p.showShortcuts}
+        onCloseShortcuts={p.closeShortcuts}
+        holdSpeedActive={p.holdSpeedActive}
+        subtitleOffsetSec={p.subtitleOffsetSec}
+        volumeIndicator={p.volumeIndicator}
+        volumeHudPosition={p.volumeHudPosition}
+        speedIndicator={p.speedIndicator}
+        speedHudPosition={p.speedHudPosition}
+        actionIndicator={p.actionIndicator}
+        subDropToast={p.subDropToast}
+        contentAdvisory={p.contentAdvisory}
+        contentAdvisoryPosition={contentAdvisoryPosition}
+        onSubDelay={(s) => {
+          p.bridgeRef.current?.setSubDelay(s);
+          writePlayerPrefs(p.metaId, { subDelaySec: s });
+        }}
+        onEnterSync={p.onEnterSync}
+        chromeVisible={p.showChrome}
+        avoidTopLock={p.avoidTopLock}
+      />
+      <CastLayer
+        chromeVisible={p.showChrome}
+        cast={p.cast}
+        src={p.src}
+        durationSec={p.snap.durationSec}
+        hasActiveSub={p.snap.subtitleTracks.some((t) => t.selected)}
+        audioTracks={p.snap.audioTracks}
+        subtitleTracks={p.snap.subtitleTracks}
+        onPickAnother={p.pickAnother}
+        bridgeRef={p.bridgeRef}
+        onSentToHarbor={() => void p.closePlayer()}
+      />
+      <DragClickStage
+        drawMode={p.drawMode}
+        pipMode={p.pipMode}
+        onClick={p.playPauseToggle}
+        onDoubleClick={p.toggleFullscreen}
+        onWheelVolume={p.onVolumeWheel}
+        holdSpeed={p.holdSpeed}
+        touch={p.touch}
+      />
+      {p.subling && (
+        <SublingLayer
+          bridgeRef={p.bridgeRef}
+          src={p.src}
+          showChrome={p.showChrome}
+          seekTo={p.seekTo}
+          playPauseToggle={p.playPauseToggle}
+          reload={p.reloadSource}
+          child={p.child}
+          together={p.inRoom}
+          questionOpen={p.questionOpen}
+        />
+      )}
+
+      {p.tenFoot ? (
+        <BpTenFootLayer p={p} />
+      ) : (
+        <LoaderLayer
+          src={p.src}
+          snap={p.snap}
+          isLocalSrc={p.isLocalSrc}
+          forceShow={p.swappingEp || p.swapResolvingKey != null}
+          sourceFailed={p.sourceFailed}
+          onCancel={p.cancelToPicker}
+          onExit={p.onBack}
+          engineStats={p.engineStats}
+          onShowingChange={p.setLoaderShowing}
+          onRetry={p.onLoaderRetry}
+          onBrowseChannels={p.liveOverlay.isLive ? () => p.liveOverlay.setOpen(true) : undefined}
+        />
+      )}
+
+      {!p.tenFoot && !p.pipMode && (
+        <BufferingIndicator
+          show={p.snap.buffering && (p.snap.status === "playing" || p.snap.status === "paused")}
+        />
+      )}
+
+      {!p.pipMode && !p.cast.castDevice && (
+        <StrokesLayer
+          strokes={p.strokes}
+          hideOthers={p.hideOthersDrawings}
+          selfId={p.clientId}
+          videoWidth={p.snap.videoWidth}
+          videoHeight={p.snap.videoHeight}
+          transform={cropTransform(p.cropMode ?? "fit")}
+        />
+      )}
+      {p.drawMode && !p.pipMode && !p.cast.castDevice && p.bridgeRef.current && (
+        <DrawCanvas
+          enabled={p.drawMode}
+          selfId={p.clientId}
+          selfName={p.selfName}
+          selfColor={p.selfColor}
+          hideOthers={p.hideOthersDrawings}
+          strokes={p.strokes}
+          videoWidth={p.snap.videoWidth}
+          videoHeight={p.snap.videoHeight}
+          transform={cropTransform(p.cropMode ?? "fit")}
+          onStrokeStart={p.onDrawStart}
+          onStrokePoint={p.onDrawPoint}
+          onStrokeEnd={p.onDrawEnd}
+        />
+      )}
+
+      <ToolsLayer
+        tenFoot={p.tenFoot}
+        engine={p.engine}
+        pipMode={p.pipMode}
+        drawMode={p.drawMode}
+        showWaiting={p.showWaiting}
+        pendingResumeSec={p.pendingResumeSec}
+        pendingSeekSec={p.pendingSeekSec}
+        skipSegments={p.skipSegments}
+        durationSec={p.snap.durationSec}
+        hasNextEpisode={p.hasNextEpisode}
+        hasNextEpDisplay={p.hasNextEpDisplay}
+        nextEp={p.nextEp}
+        nextEpMask={p.nextEpMask}
+        nextEpFiller={p.nextEpFiller}
+        pillsVisible={p.pillsVisible}
+        allowAutoSkip={p.allowAutoSkip}
+        onSkip={p.seekTo}
+        onNextEpisode={p.playNext}
+        onCancelAutoNext={() => p.setAutoNextCancelled(true)}
+        showChrome={p.showChrome}
+        ab={p.ab}
+        frameGrabToast={p.frameGrabToast}
+        gif={p.gif}
+        clip={p.clip}
+      />
+
+      {!p.pipMode && !p.drawMode && (
+        <AdReportButton
+          meta={p.src.meta}
+          src={{ ...p.src, streamRef: p.adStreamRef, url: p.adUrl }}
+          visible={p.showChrome}
+          skipSegments={p.skipSegments}
+          durationSec={p.snap.durationSec}
+          hasNextEp={p.hasNextEpDisplay}
+        />
+      )}
+
+      {!p.pipMode && !p.drawMode && (
+        <XrayOverlay
+          meta={p.src.meta}
+          visible={p.showChrome}
+          isPaused={p.snap.status === "paused"}
+          bridgeRef={p.bridgeRef}
+        />
+      )}
+
+      {!p.loaderActive && !p.tenFoot && p.syncMode === "idle" && (
+        <ShellLayer
+          shellId={p.playerShellId}
+          shellSnap={p.shellSnap}
+          isLive={isLivePlaybackSrc(p.src)}
+          snapRef={p.snapRef}
+          bridgeRef={p.bridgeRef}
+          engine={p.engine}
+          visible={p.showChrome}
+          fullscreen={p.fullscreen}
+          drawMode={p.drawMode}
+          hideOthersDrawings={p.hideOthersDrawings}
+          pipMode={p.pipMode}
+          showDraw={p.showDraw}
+          metaId={p.metaId}
+          onMenuOpenChange={p.setAnyMenuOpen}
+          // The page around it has a Back button and the title already.
+          onBack={p.src.pageDocked ? undefined : p.onBack}
+          onPlayPause={p.playPauseToggle}
+          onSeek={p.seekTo}
+          onSeekStep={p.onSeekStep}
+          rememberSubChoice={p.rememberSubChoice}
+          onEnterSync={p.onEnterSync}
+          cropMode={p.cropMode}
+          onCropMode={p.onCropMode}
+          anime4kMode={p.anime4kMode}
+          onAnime4kMode={p.onAnime4kMode}
+          anime4kAvailable={p.anime4kAvailable}
+          onPiP={() => p.togglePipMode()}
+          onFullscreen={p.toggleFullscreen}
+          openCastMenu={p.cast.openCastMenu}
+          onToggleDraw={() => {
+            p.setDrawMode((d) => !d);
+            p.wakeChrome();
+          }}
+          onToggleHideOthers={() => p.setHideOthersDrawings((h) => !h)}
+          onClearDraw={p.clearStrokes}
+          onScreenshot={p.onScreenshot}
+          onPickAnother={p.pickAnotherOrGuide}
+          canPickAnother={p.canPickAnother}
+          title={p.src.pageDocked ? "" : p.src.title}
+          subtitle={p.src.pageDocked ? undefined : playerSubtitle(p.src)}
+          resolution={p.src.streamRef?.resolution}
+          quality={p.src.streamRef?.quality}
+          releaseName={playerReleaseName(p.src)}
+          hoverTitle={p.src.meta.name}
+          hoverSub={
+            p.src.episode
+              ? `S${p.src.episode.imdbSeason ?? p.src.episode.season} · E${String(p.src.episode.imdbEpisode ?? p.src.episode.episode).padStart(2, "0")}`
+              : undefined
+          }
+          hasPrevEp={p.hasPrevEpisodeNow}
+          hasNextEp={p.hasNextEpisode}
+          onPrevEp={p.playPrev}
+          onNextEp={p.playNext}
+          metaImdbId={p.resolvedImdbId}
+          metaTitle={p.src.meta.name ?? null}
+          metaReleaseDate={p.src.meta.releaseDate ?? null}
+          meta={p.src.meta}
+          tmdbKey={p.tmdbKey}
+          season={p.src.episode?.season ?? null}
+          episode={p.src.episode?.episode ?? null}
+          download={p.download}
+          onOpenDvr={p.openDvr}
+          sleep={p.sleep}
+          onVolumeFeedback={p.onVolumeFeedback}
+          onSpeedFeedback={p.onSpeedFeedback}
+          homeServerQualityControl={p.homeServerQualityControl}
+          extras={p.playerExtras}
+        />
+      )}
+
+      {!p.loaderActive && p.syncMode !== "idle" && (
+        <TextSyncOverlay
+          api={p.syncApi}
+          playing={p.snap.status === "playing"}
+          onPlayPause={p.onSyncPlayPause}
+        />
+      )}
+
+      {p.sceneSearch && <SceneSearch {...p.sceneSearch} />}
+
+      <Toaster toast={p.syncToast} />
+
+      <RoomUi
+        inRoom={p.inRoom}
+        pipMode={p.pipMode}
+        drawMode={p.drawMode}
+        participants={p.participants}
+        clientId={p.clientId}
+        hostClientId={p.hostClientId}
+        syncState={p.syncState}
+        participantStatus={p.participantStatus}
+        participantOffset={p.participantOffset}
+        avatarsVisible={p.avatarsVisible}
+        presenceMap={p.presenceMap}
+        participantLocations={p.participantLocations}
+        now={p.now}
+        avatarsCorner={p.avatarsCorner}
+        avatarsHidden={p.avatarsHidden}
+        chat={p.chat}
+        sendChat={p.sendChat}
+        onReact={p.onReact}
+        onNote={p.playerExtras.onNotes}
+        reactions={p.reactions}
+        chromeVisible={p.chromeVisible}
+        chatCorner={p.chatCorner}
+        chatHidden={p.chatHidden}
+        showWaiting={p.showWaiting}
+        isHost={p.isHost}
+        staleIds={p.staleIds}
+        guestEscapeReady={p.guestEscapeReady}
+        onStart={p.onStart}
+        onPlayWithoutSync={p.onPlayWithoutSync}
+        onLeave={p.closePlayer}
+        guestHostSource={p.guestHostSource}
+        guestDurationSec={p.snap.durationSec}
+        casting={!!p.cast.castDevice}
+        currentUrl={p.liveUrl}
+        switcherOpen={p.switcherOpen}
+        onFindCloser={p.pickAnother}
+        foreignNotice={p.foreignNotice}
+        onDismissForeign={p.onDismissForeign}
+        syncNotice={p.syncNotice}
+        onKeepWatching={p.onKeepWatching}
+        activityNotice={p.activityNotice}
+        belowStreamCheck={!!p.streamPillVariant && !p.switcherOpen}
+        autoStartAt={p.autoStartAt}
+        onCancelAutoStart={p.onCancelAutoStart}
+      />
+
+      {p.notesPlace && (
+        <NotesLayer
+          place={p.notesPlace}
+          playing={p.snap.firstFrameReady && !p.loaderActive && !p.sourceFailed}
+          hidden={p.pipMode || p.drawMode}
+          readOnly={p.tenFoot}
+          right={roomAvatarTopLeft}
+        />
+      )}
+
+      {/* The television's own card says it, and a remote can't reach this one. */}
+      {p.streamPillVariant && !p.switcherOpen && !tenFootFailed && (
+        <StreamCheckPill
+          variant={p.streamPillVariant}
+          visible
+          compact={p.mpvEmbedWindowsActive}
+          underBar={p.subling && p.src.pageDocked === true}
+          live={p.liveOverlay.isLive}
+          unplayable={cannotDecode(p.snap.errorMessage)}
+          reason={youtubeFrameId(p.liveUrl) ? p.snap.errorMessage : null}
+          onDismiss={
+            p.streamPillVariant === "check"
+              ? () => p.setStreamCheckOpen(false)
+              : p.dismissStreamPill
+          }
+          onPickAnother={p.pickAnotherOrGuide}
+        />
+      )}
+
+      <P2pStatusChip
+        stats={p.engineStats}
+        visible={p.isP2pEngine && p.showChrome && !p.pipMode && !p.drawMode}
+      />
+
+      {p.matchMoments && !p.pipMode && !p.drawMode && !p.tenFoot && (
+        <MatchMomentsPanel
+          control={p.matchMoments}
+          visible={p.showChrome}
+          loading={p.loaderActive}
+          onOpenChange={p.setAnyMenuOpen}
+        />
+      )}
+
+      <LiveLayer
+        liveOverlay={p.liveOverlay}
+        dvrOpen={p.dvrOpen}
+        onCloseDvr={() => p.setDvrOpen(() => false)}
+        srcUrl={p.src.url}
+        channelName={p.src.meta.name ?? p.src.title}
+      />
+      <StreamSwitcher
+        open={p.switcherOpen && !p.tenFoot}
+        onClose={() => p.setSwitcherOpen(() => false)}
+        onPick={p.onSwitchStream}
+        resolvingKey={p.swapResolvingKey}
+        currentUrl={p.liveUrl}
+        currentInfoHash={p.currentInfoHash ?? null}
+        currentFileIdx={p.currentFileIdx ?? null}
+        currentRef={p.currentRef ?? null}
+        debridSlugs={p.debridSlugs}
+        meta={p.src.meta}
+        episode={p.src.episode}
+        imdbId={p.resolvedImdbId}
+        imdbIdVerified={p.resolvedImdbVerified}
+        hostSource={p.guestHostSource}
+      />
+
+      <PanelsLayer
+        tenFoot={p.tenFoot}
+        engine={p.engine}
+        isSeriesPlayback={p.isSeriesPlayback}
+        queueSessionAvailable={p.queueSessionAvailable}
+        queuePlaybackEnabled={p.queuePlaybackEnabled}
+        meta={p.src.meta}
+        currentEpisode={p.src.episode}
+        currentStreamUrl={p.liveUrl}
+        currentStreamRef={p.currentRef ?? p.src.streamRef ?? null}
+        currentImdbId={p.src.imdbId}
+        currentIsAnime={p.src.isAnime}
+        episodePanelOpen={p.episodePanelOpen}
+        onOpenEpisodePanel={() => p.setEpisodePanelOpen(true)}
+        onCloseEpisodePanel={() => p.setEpisodePanelOpen(false)}
+        upNextButtonVisible={p.upNextButtonVisible}
+        episodesCorner={p.episodesCorner}
+        episodesHidden={p.episodesHidden}
+        roomGuest={p.roomGuest}
+        inRoom={p.inRoom}
+        onHostAdvance={p.onHostAdvance}
+        watchedFor={p.watchedFor}
+        nextEp={p.adjacentNext}
+        onRestart={() => p.seekTo(0)}
+        pendingResumeSec={p.pendingResumeSec}
+        durationSec={p.snap.durationSec}
+        resumeTitle={p.src.meta.name ?? p.src.title}
+        onResume={() => p.acknowledgeResume("resume")}
+        onStartOver={() => p.acknowledgeResume("start-over")}
+        showHeaderWarning={p.showHeaderWarning}
+        showNoAudioWarning={p.showNoAudioWarning}
+        onUseMpv={p.onUseMpv}
+        onDismissNoAudio={p.onDismissNoAudio}
+        onPickAnother={p.pickAnotherOrGuide}
+      />
+    </>
+  );
+});

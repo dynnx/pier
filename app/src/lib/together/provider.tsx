@@ -1,0 +1,720 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { emitListToast } from "@/components/lists/list-toast";
+import { useT } from "@/lib/i18n";
+import { useActiveKid } from "@/lib/profiles";
+import { useSettings } from "@/lib/settings";
+import { randomUuid } from "@/lib/uuid";
+import { TogetherClient, type RoomEvent, type RoomSnapshot } from "./client";
+import { useSelfIdentity } from "./use-self-identity";
+import { isPublicRelay, RELAY_CHANGED, relayOutdated } from "./relay-version";
+import {
+  deriveHostSource,
+  deriveRoomGuestPick,
+  type HostSourceInfo,
+  type LastInviteMeta,
+} from "./room-derive";
+import { applyRoomEvent } from "./provider-events";
+import type {
+  ChatMessage,
+  IncomingDraw,
+  IncomingHostLeaving,
+  IncomingInvite,
+  IncomingParticipantLeft,
+  IncomingReaction,
+  IncomingSummon,
+  PartialSyncState,
+  RemoteCursor,
+} from "./provider-types";
+import { createCommandSender } from "./seek-coalesce";
+import { clearSavedRoom, type SavedRoom } from "./rejoin";
+import { useRejoinOffer } from "./use-rejoin-offer";
+import { generateSimpleCode, isSimpleCode } from "./simple";
+import { smallAvatar } from "./simple/avatar";
+import {
+  clearInviteParams,
+  emitTogetherInvite,
+  onTogetherInvite,
+  parseInviteFromLocation,
+  type ParsedInvite,
+} from "./invite";
+import {
+  WT_PROTO,
+  generateRoomCode,
+  normalizeRoomCode,
+  type ParticipantLocation,
+  type ParticipantSyncPhase,
+  type PlayInvite,
+  type ReactionEmoji,
+  type RoomCommand,
+  type SummonTarget,
+  type SyncState,
+} from "./protocol";
+
+const CLIENT_ID_KEY = "harbor.together.clientId";
+const NAME_KEY = "harbor.together.name";
+const USE_RELAY_KEY = "harbor.together.useRelay";
+
+export type {
+  ChatMessage,
+  IncomingDraw,
+  IncomingHostLeaving,
+  IncomingInvite,
+  IncomingParticipantLeft,
+  IncomingReaction,
+  IncomingSummon,
+  PartialSyncState,
+  RemoteCursor,
+} from "./provider-types";
+
+type TogetherValue = {
+  /** Rooms always work: a simple room needs nothing set up. */
+  enabled: boolean;
+  /** Whether new rooms go on the relay in Settings instead (advanced, off at first). */
+  useRelay: boolean;
+  setUseRelay: (on: boolean) => void;
+  snapshot: RoomSnapshot;
+  chat: ChatMessage[];
+  displayName: string;
+  clientId: string;
+  setDisplayName: (n: string) => void;
+  startSession: () => string;
+  joinSession: (code: string) => void;
+  leaveSession: () => void;
+  retrySession: () => void;
+  publishState: (state: PartialSyncState) => void;
+  sendCommand: (command: RoomCommand) => void;
+  onIncomingCommand: (cb: (from: string, command: RoomCommand) => void) => () => void;
+  sendChat: (text: string) => void;
+  sendInvite: (invite: PlayInvite) => void;
+  clearInvite: () => void;
+  wasInvitedTo: (key: string) => boolean;
+  markReady: (ready: boolean) => void;
+  notifyHostLeaving: () => void;
+  sendSummon: (target: SummonTarget) => void;
+  incomingSummon: IncomingSummon | null;
+  dismissSummon: () => void;
+  sendCursor: (x: number, y: number, visible: boolean, path: string) => void;
+  remoteCursors: RemoteCursor[];
+  sendDraw: (
+    strokeId: string,
+    phase: "start" | "point" | "end" | "clear",
+    path: string,
+    x?: number,
+    y?: number,
+    color?: string,
+  ) => void;
+  onIncomingDraw: (cb: (e: IncomingDraw) => void) => () => void;
+  sendPresence: (location?: ParticipantLocation) => void;
+  presenceMap: Map<string, number>;
+  participantLocations: Map<string, ParticipantLocation>;
+  hostLocation: ParticipantLocation | null;
+  suppressOutgoingFor: (ms: number) => void;
+  onIncomingState: (cb: (state: SyncState) => void) => () => void;
+  /** Reports this viewer's watch-party sync phase (relay v12+) and distance from the host (v13+). */
+  sendStatus: (phase: ParticipantSyncPhase, offset?: number) => void;
+  /** Sends a reaction to everyone else in the room (relay v13+). */
+  sendReaction: (emoji: ReactionEmoji) => void;
+  onReaction: (cb: (e: IncomingReaction) => void) => () => void;
+  /** The media key playing in this window, or null; see TogetherClient.setActivePlayback. */
+  setActivePlayback: (key: string | null) => void;
+  /** A room the previous session was in (after a crash or restart), offered once. */
+  rejoinOffer: SavedRoom | null;
+  acceptRejoin: () => void;
+  dismissRejoin: () => void;
+  modalOpen: boolean;
+  modalOwner: string | null;
+  openModal: (owner: string) => void;
+  closeModal: () => void;
+  incomingInvite: IncomingInvite | null;
+  dismissInvite: () => void;
+  incomingHostLeaving: IncomingHostLeaving | null;
+  dismissHostLeaving: () => void;
+  incomingParticipantLeft: IncomingParticipantLeft | null;
+  dismissParticipantLeft: () => void;
+  claimHost: (fresh: boolean) => void;
+  startRoom: () => void;
+  relayVersion: number | null;
+  relayOutdated: boolean;
+  hostSource: HostSourceInfo | null;
+  roomGuestPick: boolean;
+  lastInviteProto: number;
+};
+
+const Ctx = createContext<TogetherValue | null>(null);
+
+function loadOrInitClientId(): string {
+  let id = localStorage.getItem(CLIENT_ID_KEY);
+  if (!id) {
+    id = randomUuid();
+    localStorage.setItem(CLIENT_ID_KEY, id);
+  }
+  return id;
+}
+
+function loadOrInitName(): string {
+  return localStorage.getItem(NAME_KEY) ?? `Guest ${Math.floor(Math.random() * 9000 + 1000)}`;
+}
+
+function avatarIsShareable(a: string | null): boolean {
+  return !a || a.startsWith("data:") || /^https?:\/\//i.test(a);
+}
+
+async function resolveShareableAvatar(a: string | null): Promise<string | null> {
+  if (avatarIsShareable(a)) return a;
+  try {
+    const res = await fetch(a as string);
+    if (!res.ok) return a;
+    const blob = await res.blob();
+    return await new Promise<string | null>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === "string" ? reader.result : a);
+      reader.onerror = () => resolve(a);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return a;
+  }
+}
+
+export function TogetherProvider({ children }: { children: ReactNode }) {
+  const { settings, update } = useSettings();
+  const { avatar: effectiveAvatar, color: effectiveColor } = useSelfIdentity();
+  const relayUrl = settings.togetherRelayUrl;
+
+  const clientIdRef = useRef<string>(loadOrInitClientId());
+  const [displayName, setDisplayNameState] = useState<string>(loadOrInitName());
+  const displayNameRef = useRef(displayName);
+  displayNameRef.current = displayName;
+  const [shareAvatar, setShareAvatar] = useState<string | null>(effectiveAvatar);
+  const avatarRef = useRef(shareAvatar);
+  avatarRef.current = shareAvatar;
+  const colorRef = useRef(effectiveColor);
+  colorRef.current = effectiveColor;
+  const clientRef = useRef<TogetherClient | null>(null);
+  const stateListenersRef = useRef<Set<(s: SyncState) => void>>(new Set());
+  const commandListenersRef = useRef<Set<(from: string, c: RoomCommand) => void>>(new Set());
+  const drawListenersRef = useRef<Set<(e: IncomingDraw) => void>>(new Set());
+  const reactionListenersRef = useRef<Set<(e: IncomingReaction) => void>>(new Set());
+  const lastInviteRef = useRef<LastInviteMeta | null>(null);
+  const guestPickSettingRef = useRef(settings.togetherGuestsPick);
+  guestPickSettingRef.current = settings.togetherGuestsPick;
+  const commandSenderRef = useRef(createCommandSender((c) => clientRef.current?.sendCommand(c)));
+  useEffect(() => () => commandSenderRef.current.dispose(), []);
+
+  const [snapshot, setSnapshot] = useState<RoomSnapshot>({
+    state: "disconnected",
+    room: null,
+    participants: [],
+    syncState: null,
+    hostClientId: null,
+    started: false,
+    relayVersion: null,
+    lastError: null,
+    participantStatus: {},
+    participantOffset: {},
+    hostAway: false,
+  });
+  const activePlaybackRef = useRef<string | null>(null);
+  const [chat, setChat] = useState<ChatMessage[]>([]);
+  const [modalOwner, setModalOwner] = useState<string | null>(null);
+  const modalOpen = modalOwner !== null;
+  const [incomingInvite, setIncomingInvite] = useState<IncomingInvite | null>(null);
+  const [incomingHostLeaving, setIncomingHostLeaving] = useState<IncomingHostLeaving | null>(null);
+  const [incomingParticipantLeft, setIncomingParticipantLeft] =
+    useState<IncomingParticipantLeft | null>(null);
+  const [incomingSummon, setIncomingSummon] = useState<IncomingSummon | null>(null);
+  const [cursorMap, setCursorMap] = useState<Map<string, RemoteCursor>>(new Map());
+  const [presenceMap, setPresenceMap] = useState<Map<string, number>>(new Map());
+  const [participantLocations, setParticipantLocations] = useState<
+    Map<string, ParticipantLocation>
+  >(new Map());
+
+  const openModal = useCallback((owner: string) => setModalOwner(owner), []);
+  const closeModal = useCallback(() => setModalOwner(null), []);
+  const dismissInvite = useCallback(() => setIncomingInvite(null), []);
+  const dismissHostLeaving = useCallback(() => setIncomingHostLeaving(null), []);
+  const dismissParticipantLeft = useCallback(() => setIncomingParticipantLeft(null), []);
+  const dismissSummon = useCallback(() => setIncomingSummon(null), []);
+
+  useEffect(() => {
+    if (!incomingSummon) return;
+    const t = window.setTimeout(() => setIncomingSummon(null), 14000);
+    return () => window.clearTimeout(t);
+  }, [incomingSummon]);
+
+  useEffect(() => {
+    const c = new TogetherClient(
+      relayUrl,
+      clientIdRef.current,
+      displayNameRef.current,
+      avatarRef.current,
+      colorRef.current,
+    );
+    c.setActivePlayback(activePlaybackRef.current);
+    clientRef.current = c;
+    const off = c.on((e: RoomEvent) =>
+      applyRoomEvent(e, {
+        clientId: clientIdRef.current,
+        stateListenersRef,
+        commandListenersRef,
+        drawListenersRef,
+        reactionListenersRef,
+        lastInviteRef,
+        setSnapshot,
+        setCursorMap,
+        setPresenceMap,
+        setParticipantLocations,
+        setChat,
+        setIncomingInvite,
+        setIncomingHostLeaving,
+        setIncomingParticipantLeft,
+        setIncomingSummon,
+      }),
+    );
+    return () => {
+      off();
+      c.leave();
+      stateListenersRef.current.clear();
+      commandListenersRef.current.clear();
+      drawListenersRef.current.clear();
+      reactionListenersRef.current.clear();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    resolveShareableAvatar(effectiveAvatar).then((v) => {
+      if (!cancelled) setShareAvatar(v);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveAvatar]);
+
+  useEffect(() => {
+    let cancelled = false;
+    smallAvatar(shareAvatar).then((small) => {
+      if (!cancelled) clientRef.current?.setProfile(shareAvatar, effectiveColor, small);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [shareAvatar, effectiveColor, relayUrl]);
+
+  const setDisplayName = useCallback((n: string) => {
+    const trimmed = n.trim().slice(0, 32) || `Guest ${Math.floor(Math.random() * 9000 + 1000)}`;
+    displayNameRef.current = trimmed;
+    setDisplayNameState(trimmed);
+    localStorage.setItem(NAME_KEY, trimmed);
+    clientRef.current?.setName(trimmed);
+  }, []);
+
+  const [wantsRelay, setWantsRelay] = useState(() => localStorage.getItem(USE_RELAY_KEY) === "1");
+  const onRelay = wantsRelay && !!relayUrl;
+  const setUseRelay = useCallback((on: boolean) => {
+    setWantsRelay(on);
+    if (on) localStorage.setItem(USE_RELAY_KEY, "1");
+    else localStorage.removeItem(USE_RELAY_KEY);
+  }, []);
+
+  const startSession = useCallback((): string => {
+    const code = onRelay ? generateRoomCode() : generateSimpleCode();
+    setChat([]);
+    clientRef.current?.join(code, undefined, "start");
+    return code;
+  }, [onRelay]);
+
+  const joinSession = useCallback((code: string) => {
+    const norm = normalizeRoomCode(code);
+    if (norm.length === 0) return;
+    setChat([]);
+    clientRef.current?.join(norm);
+  }, []);
+
+  // Whoever sends a link may be anyone, so on a child's profile it opens no room.
+  const kid = !!useActiveKid();
+  const t = useT();
+  const [pendingInvite, setPendingInvite] = useState<ParsedInvite | null>(null);
+  useEffect(() => {
+    const acceptInvite = (invite: ParsedInvite) => {
+      if (kid) {
+        emitListToast(t("Watch parties aren't open on a kid's profile."), "error", undefined, 5000);
+        return;
+      }
+      setPendingInvite(invite);
+      if (!isSimpleCode(invite.roomCode)) update({ togetherRelayUrl: invite.relayUrl });
+      setModalOwner("auto");
+    };
+    const stop = onTogetherInvite(acceptInvite);
+    const invite = parseInviteFromLocation();
+    if (invite) {
+      clearInviteParams();
+      emitTogetherInvite(invite);
+    }
+    return stop;
+  }, [update, kid, t]);
+
+  useEffect(() => {
+    // Opening an invite to another relay is leaving on purpose.
+    if (clientRef.current?.setRelay(relayUrl) && !pendingInvite)
+      emitListToast(t(RELAY_CHANGED), "error", undefined, 5000);
+  }, [relayUrl, pendingInvite, t]);
+
+  useEffect(() => {
+    const pending = pendingInvite;
+    if (!pending) return;
+    if (relayUrl !== pending.relayUrl && !isSimpleCode(pending.roomCode)) return;
+    if (!clientRef.current) return;
+    setPendingInvite(null);
+    setChat([]);
+    clientRef.current.join(pending.roomCode);
+  }, [pendingInvite, relayUrl]);
+
+  const leaveSession = useCallback(() => {
+    setChat([]);
+    clearSavedRoom();
+    clientRef.current?.leave();
+  }, []);
+
+  const retrySession = useCallback(() => {
+    clientRef.current?.retry();
+  }, []);
+
+  const publishState = useCallback((state: PartialSyncState) => {
+    clientRef.current?.publishState({
+      ...state,
+      updatedAt: Date.now(),
+      updatedBy: clientIdRef.current,
+      hostClientId: null,
+    });
+  }, []);
+
+  const sendCommand = useCallback((command: RoomCommand) => {
+    commandSenderRef.current.send(command);
+  }, []);
+
+  const onIncomingCommand = useCallback((cb: (from: string, command: RoomCommand) => void) => {
+    commandListenersRef.current.add(cb);
+    return () => {
+      commandListenersRef.current.delete(cb);
+    };
+  }, []);
+
+  const sendChat = useCallback((text: string) => {
+    clientRef.current?.sendChat(text);
+  }, []);
+
+  const sendInvite = useCallback((invite: PlayInvite) => {
+    clientRef.current?.sendInvite({
+      ...invite,
+      proto: WT_PROTO,
+      guestPick: guestPickSettingRef.current || undefined,
+    });
+  }, []);
+
+  const clearInvite = useCallback(() => {
+    clientRef.current?.clearInvite();
+  }, []);
+
+  const markReady = useCallback((ready: boolean) => {
+    clientRef.current?.markReady(ready);
+  }, []);
+
+  const notifyHostLeaving = useCallback(() => {
+    clientRef.current?.notifyHostLeaving();
+  }, []);
+
+  const claimHost = useCallback((fresh: boolean) => {
+    clientRef.current?.claimHost(fresh);
+  }, []);
+
+  const startRoom = useCallback(() => {
+    clientRef.current?.startRoom();
+  }, []);
+
+  const sendSummon = useCallback((target: SummonTarget) => {
+    clientRef.current?.sendSummon(target);
+  }, []);
+
+  const sendCursor = useCallback((x: number, y: number, visible: boolean, path: string) => {
+    clientRef.current?.sendCursor(x, y, visible, path);
+  }, []);
+
+  const sendDraw = useCallback(
+    (
+      strokeId: string,
+      phase: "start" | "point" | "end" | "clear",
+      path: string,
+      x?: number,
+      y?: number,
+      color?: string,
+    ) => {
+      clientRef.current?.sendDraw(strokeId, phase, path, x, y, color);
+    },
+    [],
+  );
+
+  const sendPresence = useCallback((location?: ParticipantLocation) => {
+    clientRef.current?.sendPresence(location);
+  }, []);
+
+  const onIncomingDraw = useCallback((cb: (e: IncomingDraw) => void) => {
+    drawListenersRef.current.add(cb);
+    return () => {
+      drawListenersRef.current.delete(cb);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (snapshot.state === "disconnected") {
+      setCursorMap(new Map());
+      setPresenceMap(new Map());
+      setParticipantLocations(new Map());
+      setIncomingInvite(null);
+      setIncomingHostLeaving(null);
+      setIncomingSummon(null);
+      return;
+    }
+    if (snapshot.state !== "joined") return;
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      setCursorMap((cur) => {
+        let changed = false;
+        const next = new Map(cur);
+        for (const [k, v] of cur) {
+          if (now - v.updatedAt > 6000) {
+            next.delete(k);
+            changed = true;
+          }
+        }
+        return changed ? next : cur;
+      });
+    }, 1500);
+    return () => window.clearInterval(id);
+  }, [snapshot.state]);
+
+  const remoteCursors = useMemo(() => Array.from(cursorMap.values()), [cursorMap]);
+
+  const hostLocation = useMemo<ParticipantLocation | null>(() => {
+    const hostId = snapshot.hostClientId;
+    if (!hostId) return null;
+    return participantLocations.get(hostId) ?? null;
+  }, [snapshot.hostClientId, participantLocations]);
+
+  const suppressOutgoingFor = useCallback((ms: number) => {
+    clientRef.current?.suppressOutgoingFor(ms);
+  }, []);
+
+  const onIncomingState = useCallback((cb: (state: SyncState) => void) => {
+    stateListenersRef.current.add(cb);
+    return () => {
+      stateListenersRef.current.delete(cb);
+    };
+  }, []);
+
+  // Closing the app or page is leaving, not a dropped connection: say so, so a
+  // room that waits for people who drop doesn't hold for someone who quit. The
+  // saved room stays, so a restart can still offer to rejoin.
+  useEffect(() => {
+    const onPageHide = (e: PageTransitionEvent) => {
+      if (!e.persisted) clientRef.current?.leave();
+    };
+    window.addEventListener("pagehide", onPageHide);
+    return () => window.removeEventListener("pagehide", onPageHide);
+  }, []);
+  const joinFromRejoin = useCallback((room: string) => {
+    setChat([]);
+    clientRef.current?.join(room, undefined, "back");
+  }, []);
+  const { rejoinOffer, acceptRejoin, dismissRejoin } = useRejoinOffer({
+    relayUrl,
+    snapshot,
+    pendingInvite,
+    kid,
+    join: joinFromRejoin,
+  });
+
+  // The room was the grown-up's: a child has no button to leave it, and its films open by themselves.
+  const kidBefore = useRef(kid);
+  useEffect(() => {
+    if (kid && !kidBefore.current) {
+      setPendingInvite(null);
+      setModalOwner(null);
+      dismissRejoin();
+      leaveSession();
+    }
+    kidBefore.current = kid;
+  }, [kid, dismissRejoin, leaveSession]);
+
+  const sendStatus = useCallback((phase: ParticipantSyncPhase, offset?: number) => {
+    clientRef.current?.sendStatus(phase, offset);
+  }, []);
+
+  const sendReaction = useCallback((emoji: ReactionEmoji) => {
+    clientRef.current?.sendReaction(emoji);
+  }, []);
+
+  const onReaction = useCallback((cb: (e: IncomingReaction) => void) => {
+    reactionListenersRef.current.add(cb);
+    return () => {
+      reactionListenersRef.current.delete(cb);
+    };
+  }, []);
+
+  const setActivePlayback = useCallback((key: string | null) => {
+    activePlaybackRef.current = key;
+    clientRef.current?.setActivePlayback(key);
+  }, []);
+
+  const wasInvitedTo = useCallback((key: string): boolean => {
+    const r = lastInviteRef.current;
+    return !!r && r.key === key && Date.now() - r.at < 60_000;
+  }, []);
+
+  const hostSource = useMemo(() => deriveHostSource(snapshot), [snapshot]);
+  const roomGuestPick = deriveRoomGuestPick(snapshot, clientIdRef.current, lastInviteRef.current);
+  const lastInviteProto = lastInviteRef.current?.proto ?? 0;
+  const isRelayOutdated =
+    snapshot.state === "joined" &&
+    !isSimpleCode(snapshot.room) &&
+    !isPublicRelay(relayUrl ?? "") &&
+    relayOutdated(snapshot.relayVersion);
+
+  const value: TogetherValue = useMemo(
+    () => ({
+      enabled: true,
+      useRelay: onRelay,
+      setUseRelay,
+      snapshot,
+      chat,
+      displayName,
+      clientId: clientIdRef.current,
+      setDisplayName,
+      startSession,
+      joinSession,
+      leaveSession,
+      retrySession,
+      publishState,
+      sendCommand,
+      onIncomingCommand,
+      sendChat,
+      sendInvite,
+      clearInvite,
+      wasInvitedTo,
+      markReady,
+      notifyHostLeaving,
+      sendSummon,
+      incomingSummon,
+      dismissSummon,
+      sendCursor,
+      remoteCursors,
+      sendDraw,
+      onIncomingDraw,
+      sendPresence,
+      presenceMap,
+      participantLocations,
+      hostLocation,
+      suppressOutgoingFor,
+      onIncomingState,
+      sendStatus,
+      sendReaction,
+      onReaction,
+      setActivePlayback,
+      rejoinOffer,
+      acceptRejoin,
+      dismissRejoin,
+      modalOpen,
+      modalOwner,
+      openModal,
+      closeModal,
+      incomingInvite,
+      dismissInvite,
+      incomingHostLeaving,
+      dismissHostLeaving,
+      incomingParticipantLeft,
+      dismissParticipantLeft,
+      claimHost,
+      startRoom,
+      relayVersion: snapshot.relayVersion,
+      relayOutdated: isRelayOutdated,
+      hostSource,
+      roomGuestPick,
+      lastInviteProto,
+    }),
+    [
+      onRelay,
+      setUseRelay,
+      snapshot,
+      chat,
+      displayName,
+      setDisplayName,
+      startSession,
+      joinSession,
+      leaveSession,
+      retrySession,
+      publishState,
+      sendCommand,
+      onIncomingCommand,
+      sendChat,
+      sendInvite,
+      clearInvite,
+      wasInvitedTo,
+      markReady,
+      notifyHostLeaving,
+      sendSummon,
+      incomingSummon,
+      dismissSummon,
+      sendCursor,
+      remoteCursors,
+      sendDraw,
+      onIncomingDraw,
+      sendPresence,
+      presenceMap,
+      participantLocations,
+      hostLocation,
+      suppressOutgoingFor,
+      onIncomingState,
+      sendStatus,
+      sendReaction,
+      onReaction,
+      setActivePlayback,
+      rejoinOffer,
+      acceptRejoin,
+      dismissRejoin,
+      modalOpen,
+      modalOwner,
+      openModal,
+      closeModal,
+      incomingInvite,
+      dismissInvite,
+      incomingHostLeaving,
+      dismissHostLeaving,
+      incomingParticipantLeft,
+      dismissParticipantLeft,
+      claimHost,
+      startRoom,
+      isRelayOutdated,
+      hostSource,
+      roomGuestPick,
+      lastInviteProto,
+    ],
+  );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useTogether(): TogetherValue {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useTogether outside TogetherProvider");
+  return v;
+}

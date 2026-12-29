@@ -1,0 +1,35 @@
+// Studio look: Home.
+const studioHome: Record<string, string> = {
+  "studioHome.seasonEpisode": "Temporada {season}, episódio {episode}",
+  "studioHome.liveWatched": "Ao vivo, assistido {ago}",
+  "Show labels and scores on Home posters": "Mostrar etiquetas e notas nos pôsteres do Início",
+  "studioHome.newEpisodesCaption": "Das séries que você está assistindo",
+  "studioHome.becauseYouWatched": "Porque você assistiu {title}",
+  "Because you finished it": "Porque você terminou",
+  "For this time of day": "Para esta hora do dia",
+  "More for this time of day": "Mais para esta hora do dia",
+  "An easy start to the day": "Um começo de dia leve",
+  "A slow weekend morning": "Uma manhã tranquila de fim de semana",
+  "Short episodes for breakfast": "Episódios curtos para o café da manhã",
+  "For the whole family": "Para toda a família",
+  "An afternoon adventure": "Uma aventura para a tarde",
+  "Good films for tonight": "Bons filmes para hoje à noite",
+  "A series for the evening": "Uma série para a noite",
+  "Movie night": "Noite de cinema",
+  "Shorter films for late": "Filmes mais curtos para o fim da noite",
+  "Short episodes before bed": "Episódios curtos antes de dormir",
+  "Mysteries for a late night": "Mistérios para a madrugada",
+  "studioHome.becauseYouFinished": "Porque você terminou {title}",
+  "Anime This Season": "Animes da temporada",
+  "studioHome.comingUpCaption": "Nas próximas duas semanas",
+  "New Releases": "Lançamentos",
+  "Coming Up": "Em breve",
+  "studioHome.readingCaption": "Mangás, livros e light novels",
+  "studioHome.pauseSlideshow": "Pausar apresentação",
+  "studioHome.playSlideshow": "Reproduzir apresentação",
+  "studioHome.liveInContinue": "TV ao vivo em Continuar assistindo",
+  "studioHome.liveInContinueHint":
+    "Mostra os canais ao vivo que você assistiu no último dia. Desative para manter só filmes e séries.",
+};
+
+export default studioHome;

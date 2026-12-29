@@ -1,0 +1,87 @@
+import { useEffect, useRef, useState } from "react";
+import { isBundledEngineUrl } from "@/lib/stremio-server";
+import {
+  setTrickplayState,
+  trickplayPin,
+  trickplaySetUrl,
+  trickplaySpawnEager,
+  trickplayStop,
+  trickplayWarm,
+} from "@/lib/trickplay";
+import { jumpTargets } from "@/lib/player/jump-marks";
+
+import {
+  getPlaybackBuffered,
+  getPlaybackPosition,
+  getSeekHovering,
+} from "@/lib/player/playback-clock";
+
+export function useTrickplay({
+  url,
+  headers,
+  enabled,
+  opened,
+  isLive,
+  playing,
+  buffering,
+  durationSec,
+  pinJumpTargets = false,
+}: {
+  url: string;
+  headers?: Record<string, string>;
+  enabled: boolean;
+  /** The player has opened this video. Before that the previews may not ask for it either. */
+  opened: boolean;
+  isLive?: boolean;
+  playing: boolean;
+  buffering: boolean;
+  durationSec: number;
+  /** Render the 0-9 jump frames as soon as the source opens, for the jump grid. */
+  pinJumpTargets?: boolean;
+}) {
+  const [ready, setReady] = useState<string | null>(null);
+  const playback = useRef({ playing, buffering, durationSec });
+  playback.current = { playing, buffering, durationSec };
+  useEffect(() => {
+    if (!enabled || !opened || !url) {
+      setTrickplayState({ active: false, bufferedOnly: false });
+      return;
+    }
+    const isTorrent = isBundledEngineUrl(url);
+    setTrickplayState({ active: true, bufferedOnly: isTorrent });
+    let alive = true;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const warm = () => {
+      const current = playback.current;
+      // Remote previews open a second stream: wait for playback to build headroom.
+      const hasHeadroom = !/^https?:/i.test(url) || getPlaybackBuffered() >= 5;
+      const allowed = !isLive && !isTorrent && current.playing && !current.buffering && hasHeadroom;
+      if (allowed && getSeekHovering()) return;
+      void trickplayWarm(getPlaybackPosition(), current.durationSec, allowed);
+    };
+    void trickplaySetUrl(url, headers).then(() => {
+      if (!alive) return;
+      setReady(url);
+      if (!isLive) void trickplaySpawnEager();
+      warm();
+      timer = setInterval(warm, 3000);
+    });
+    return () => {
+      alive = false;
+      setReady(null);
+      clearInterval(timer);
+      setTrickplayState({ active: false, bufferedOnly: false });
+      void trickplayStop();
+    };
+  }, [url, enabled, opened, isLive]);
+
+  useEffect(() => {
+    if (!playing || buffering) void trickplayWarm(getPlaybackPosition(), durationSec, false);
+  }, [playing, buffering, durationSec]);
+
+  const dur = Math.floor(durationSec);
+  const pin = pinJumpTargets && ready === url && !isLive && dur > 0;
+  useEffect(() => {
+    if (pin) void trickplayPin(jumpTargets(dur));
+  }, [pin, dur]);
+}

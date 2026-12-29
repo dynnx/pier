@@ -1,0 +1,1667 @@
+{
+ "note": "Seeded talk: lines as written, words with the times a recognizer gave them",
+ "lines": [
+  {
+   "text": "We should leave before the storm reaches the harbor tonight.",
+   "start": 5.577,
+   "end": 12.002
+  },
+  {
+   "text": "Nobody listens to the radio anymore, they only check their phones.",
+   "start": 13.588,
+   "end": 20.423
+  },
+  {
+   "text": "My brother fixed the engine twice and it still makes that noise.",
+   "start": 22.351,
+   "end": 29.262
+  },
+  {
+   "text": "If the bridge is closed we can take the northern road instead.",
+   "start": 30.554,
+   "end": 37.35
+  },
+  {
+   "text": "Remember the bakery on the corner with the green windows?",
+   "start": 39.851,
+   "end": 46.18
+  },
+  {
+   "text": "They closed it last winter after the owner moved to the coast.",
+   "start": 48.066,
+   "end": 54.986
+  },
+  {
+   "text": "I kept the letters you wrote from the station every summer.",
+   "start": 55.946,
+   "end": 62.739
+  },
+  {
+   "text": "Bring the blankets, the lantern and whatever food is left.",
+   "start": 62.941,
+   "end": 68.89
+  },
+  {
+   "text": "The children are asleep upstairs, so please keep your voice down.",
+   "start": 72.469,
+   "end": 78.867
+  },
+  {
+   "text": "Someone painted the lighthouse yellow while we were gone.",
+   "start": 81.6,
+   "end": 87.539
+  },
+  {
+   "text": "Your grandfather always said the river remembers everything.",
+   "start": 90.181,
+   "end": 96.441
+  },
+  {
+   "text": "I counted fourteen boats leaving the port this morning.",
+   "start": 96.091,
+   "end": 101.94
+  },
+  {
+   "text": "Tell the captain we need another hour to finish loading.",
+   "start": 102.17,
+   "end": 108.377
+  },
+  {
+   "text": "The market will be crowded because of the festival tomorrow.",
+   "start": 110.907,
+   "end": 116.978
+  },
+  {
+   "text": "Did you ever finish reading that book about the mountains?",
+   "start": 119.36,
+   "end": 125.782
+  },
+  {
+   "text": "Only the first chapter, the rest was full of maps and numbers.",
+   "start": 128.208,
+   "end": 135.075
+  },
+  {
+   "text": "Turn left after the church and look for the blue door.",
+   "start": 136.629,
+   "end": 142.803
+  },
+  {
+   "text": "We have enough gasoline for maybe two hundred kilometers.",
+   "start": 145.696,
+   "end": 151.3
+  },
+  {
+   "text": "Listen, the wind is changing direction again.",
+   "start": 154.003,
+   "end": 159.242
+  },
+  {
+   "text": "Nobody believes the story about the treasure under the pier.",
+   "start": 159.857,
+   "end": 166.473
+  },
+  {
+   "text": "My mother sang that song whenever the weather turned cold.",
+   "start": 167.165,
+   "end": 173.158
+  },
+  {
+   "text": "Pack the cameras carefully, they cannot get wet again.",
+   "start": 176.345,
+   "end": 182.055
+  },
+  {
+   "text": "The train from the capital arrives later than usual today.",
+   "start": 183.268,
+   "end": 189.492
+  },
+  {
+   "text": "Promise me you will call when you reach the other side.",
+   "start": 189.908,
+   "end": 195.802
+  },
+  {
+   "text": "Keep walking, the village lights are just behind that hill.",
+   "start": 196.99,
+   "end": 203.257
+  },
+  {
+   "text": "The doctor said your shoulder needs another week of rest.",
+   "start": 206.511,
+   "end": 212.786
+  },
+  {
+   "text": "Write down everything the fisherman told you about the islands.",
+   "start": 213.874,
+   "end": 220.306
+  },
+  {
+   "text": "We forgot the keys inside the kitchen drawer again.",
+   "start": 220.803,
+   "end": 226.124
+  },
+  {
+   "text": "Somewhere beyond those clouds there is a quiet beach.",
+   "start": 226.735,
+   "end": 232.146
+  },
+  {
+   "text": "Thank you for staying with me through the whole night.",
+   "start": 233.988,
+   "end": 239.894
+  }
+ ],
+ "words": [
+  {
+   "text": "We",
+   "start": 5.69,
+   "end": 6.016
+  },
+  {
+   "text": "should",
+   "start": 6.059,
+   "end": 6.687
+  },
+  {
+   "text": "leave",
+   "start": 6.741,
+   "end": 7.26
+  },
+  {
+   "text": "before",
+   "start": 7.329,
+   "end": 7.949
+  },
+  {
+   "text": "the",
+   "start": 7.955,
+   "end": 8.42
+  },
+  {
+   "text": "storm",
+   "start": 8.437,
+   "end": 8.915
+  },
+  {
+   "text": "reaches",
+   "start": 8.994,
+   "end": 9.566
+  },
+  {
+   "text": "the",
+   "start": 9.597,
+   "end": 9.946
+  },
+  {
+   "text": "harbor",
+   "start": 9.951,
+   "end": 10.542
+  },
+  {
+   "text": "tonight",
+   "start": 10.616,
+   "end": 11.333
+  },
+  {
+   "text": "Nobody",
+   "start": 13.728,
+   "end": 14.263
+  },
+  {
+   "text": "listens",
+   "start": 14.334,
+   "end": 14.908
+  },
+  {
+   "text": "to",
+   "start": 14.972,
+   "end": 15.279
+  },
+  {
+   "text": "the",
+   "start": 15.282,
+   "end": 15.713
+  },
+  {
+   "text": "radio",
+   "start": 15.772,
+   "end": 16.33
+  },
+  {
+   "text": "anymore",
+   "start": 16.396,
+   "end": 17.116
+  },
+  {
+   "text": "they",
+   "start": 17.175,
+   "end": 17.58
+  },
+  {
+   "text": "only",
+   "start": 17.607,
+   "end": 18.025
+  },
+  {
+   "text": "check",
+   "start": 18.078,
+   "end": 18.578
+  },
+  {
+   "text": "their",
+   "start": 18.602,
+   "end": 19.152
+  },
+  {
+   "text": "phones",
+   "start": 19.177,
+   "end": 19.847
+  },
+  {
+   "text": "My",
+   "start": 22.501,
+   "end": 22.841
+  },
+  {
+   "text": "brother",
+   "start": 22.865,
+   "end": 23.531
+  },
+  {
+   "text": "fixed",
+   "start": 23.579,
+   "end": 24.076
+  },
+  {
+   "text": "the",
+   "start": 24.133,
+   "end": 24.549
+  },
+  {
+   "text": "engine",
+   "start": 24.581,
+   "end": 25.16
+  },
+  {
+   "text": "twice",
+   "start": 25.179,
+   "end": 25.644
+  },
+  {
+   "text": "and",
+   "start": 25.691,
+   "end": 26.099
+  },
+  {
+   "text": "it",
+   "start": 26.136,
+   "end": 26.461
+  },
+  {
+   "text": "still",
+   "start": 26.497,
+   "end": 26.962
+  },
+  {
+   "text": "makes",
+   "start": 27.024,
+   "end": 27.503
+  },
+  {
+   "text": "that",
+   "start": 27.512,
+   "end": 28.014
+  },
+  {
+   "text": "noise",
+   "start": 28.063,
+   "end": 28.647
+  },
+  {
+   "text": "If",
+   "start": 30.699,
+   "end": 31.065
+  },
+  {
+   "text": "the",
+   "start": 31.119,
+   "end": 31.492
+  },
+  {
+   "text": "bridge",
+   "start": 31.507,
+   "end": 32.091
+  },
+  {
+   "text": "is",
+   "start": 32.091,
+   "end": 32.415
+  },
+  {
+   "text": "closed",
+   "start": 32.477,
+   "end": 33.079
+  },
+  {
+   "text": "we",
+   "start": 33.114,
+   "end": 33.448
+  },
+  {
+   "text": "can",
+   "start": 33.489,
+   "end": 33.864
+  },
+  {
+   "text": "take",
+   "start": 33.888,
+   "end": 34.389
+  },
+  {
+   "text": "the",
+   "start": 34.411,
+   "end": 34.828
+  },
+  {
+   "text": "northern",
+   "start": 34.832,
+   "end": 35.558
+  },
+  {
+   "text": "road",
+   "start": 35.613,
+   "end": 36.066
+  },
+  {
+   "text": "instead",
+   "start": 36.08,
+   "end": 36.8
+  },
+  {
+   "text": "Remember",
+   "start": 40.134,
+   "end": 40.798
+  },
+  {
+   "text": "the",
+   "start": 40.798,
+   "end": 41.194
+  },
+  {
+   "text": "bakery",
+   "start": 41.202,
+   "end": 41.831
+  },
+  {
+   "text": "on",
+   "start": 41.853,
+   "end": 42.213
+  },
+  {
+   "text": "the",
+   "start": 42.26,
+   "end": 42.713
+  },
+  {
+   "text": "corner",
+   "start": 42.77,
+   "end": 43.397
+  },
+  {
+   "text": "with",
+   "start": 43.418,
+   "end": 43.845
+  },
+  {
+   "text": "the",
+   "start": 43.885,
+   "end": 44.277
+  },
+  {
+   "text": "green",
+   "start": 44.34,
+   "end": 44.856
+  },
+  {
+   "text": "windows",
+   "start": 44.931,
+   "end": 45.645
+  },
+  {
+   "text": "They",
+   "start": 48.33,
+   "end": 48.837
+  },
+  {
+   "text": "closed",
+   "start": 48.874,
+   "end": 49.424
+  },
+  {
+   "text": "it",
+   "start": 49.484,
+   "end": 49.882
+  },
+  {
+   "text": "last",
+   "start": 49.952,
+   "end": 50.373
+  },
+  {
+   "text": "winter",
+   "start": 50.393,
+   "end": 50.944
+  },
+  {
+   "text": "after",
+   "start": 50.948,
+   "end": 51.419
+  },
+  {
+   "text": "the",
+   "start": 51.472,
+   "end": 51.915
+  },
+  {
+   "text": "owner",
+   "start": 51.934,
+   "end": 52.455
+  },
+  {
+   "text": "moved",
+   "start": 52.478,
+   "end": 52.955
+  },
+  {
+   "text": "to",
+   "start": 53.003,
+   "end": 53.37
+  },
+  {
+   "text": "the",
+   "start": 53.444,
+   "end": 53.898
+  },
+  {
+   "text": "coast",
+   "start": 53.918,
+   "end": 54.51
+  },
+  {
+   "text": "I",
+   "start": 56.211,
+   "end": 56.529
+  },
+  {
+   "text": "kept",
+   "start": 56.538,
+   "end": 57.039
+  },
+  {
+   "text": "the",
+   "start": 57.068,
+   "end": 57.446
+  },
+  {
+   "text": "letters",
+   "start": 57.495,
+   "end": 58.116
+  },
+  {
+   "text": "you",
+   "start": 58.161,
+   "end": 58.618
+  },
+  {
+   "text": "wrote",
+   "start": 58.654,
+   "end": 59.227
+  },
+  {
+   "text": "from",
+   "start": 59.232,
+   "end": 59.703
+  },
+  {
+   "text": "the",
+   "start": 59.755,
+   "end": 60.119
+  },
+  {
+   "text": "station",
+   "start": 60.168,
+   "end": 60.825
+  },
+  {
+   "text": "every",
+   "start": 60.872,
+   "end": 61.333
+  },
+  {
+   "text": "summer",
+   "start": 61.404,
+   "end": 62.027
+  },
+  {
+   "text": "Bring",
+   "start": 63.212,
+   "end": 63.775
+  },
+  {
+   "text": "the",
+   "start": 63.801,
+   "end": 64.158
+  },
+  {
+   "text": "blankets",
+   "start": 64.175,
+   "end": 64.858
+  },
+  {
+   "text": "the",
+   "start": 64.919,
+   "end": 65.356
+  },
+  {
+   "text": "lantern",
+   "start": 65.402,
+   "end": 65.969
+  },
+  {
+   "text": "and",
+   "start": 66.001,
+   "end": 66.444
+  },
+  {
+   "text": "whatever",
+   "start": 66.48,
+   "end": 67.122
+  },
+  {
+   "text": "food",
+   "start": 67.139,
+   "end": 67.558
+  },
+  {
+   "text": "is",
+   "start": 67.606,
+   "end": 67.966
+  },
+  {
+   "text": "left",
+   "start": 67.991,
+   "end": 68.525
+  },
+  {
+   "text": "The",
+   "start": 72.6,
+   "end": 72.962
+  },
+  {
+   "text": "children",
+   "start": 72.983,
+   "end": 73.614
+  },
+  {
+   "text": "are",
+   "start": 73.669,
+   "end": 74.066
+  },
+  {
+   "text": "asleep",
+   "start": 74.121,
+   "end": 74.634
+  },
+  {
+   "text": "upstairs",
+   "start": 74.639,
+   "end": 75.314
+  },
+  {
+   "text": "so",
+   "start": 75.324,
+   "end": 75.673
+  },
+  {
+   "text": "please",
+   "start": 75.678,
+   "end": 76.306
+  },
+  {
+   "text": "keep",
+   "start": 76.332,
+   "end": 76.75
+  },
+  {
+   "text": "your",
+   "start": 76.767,
+   "end": 77.206
+  },
+  {
+   "text": "voice",
+   "start": 77.243,
+   "end": 77.76
+  },
+  {
+   "text": "down",
+   "start": 77.838,
+   "end": 78.378
+  },
+  {
+   "text": "Someone",
+   "start": 81.803,
+   "end": 82.458
+  },
+  {
+   "text": "painted",
+   "start": 82.498,
+   "end": 83.073
+  },
+  {
+   "text": "the",
+   "start": 83.131,
+   "end": 83.565
+  },
+  {
+   "text": "lighthouse",
+   "start": 83.57,
+   "end": 84.314
+  },
+  {
+   "text": "yellow",
+   "start": 84.339,
+   "end": 84.876
+  },
+  {
+   "text": "while",
+   "start": 84.897,
+   "end": 85.428
+  },
+  {
+   "text": "we",
+   "start": 85.473,
+   "end": 85.865
+  },
+  {
+   "text": "were",
+   "start": 85.909,
+   "end": 86.412
+  },
+  {
+   "text": "gone",
+   "start": 86.452,
+   "end": 86.923
+  },
+  {
+   "text": "Your",
+   "start": 90.288,
+   "end": 90.806
+  },
+  {
+   "text": "grandfather",
+   "start": 90.856,
+   "end": 91.724
+  },
+  {
+   "text": "always",
+   "start": 91.794,
+   "end": 92.343
+  },
+  {
+   "text": "said",
+   "start": 92.417,
+   "end": 92.877
+  },
+  {
+   "text": "the",
+   "start": 92.947,
+   "end": 93.407
+  },
+  {
+   "text": "river",
+   "start": 93.482,
+   "end": 94.041
+  },
+  {
+   "text": "remembers",
+   "start": 94.084,
+   "end": 94.764
+  },
+  {
+   "text": "everything",
+   "start": 94.82,
+   "end": 95.615
+  },
+  {
+   "text": "I",
+   "start": 96.306,
+   "end": 96.643
+  },
+  {
+   "text": "counted",
+   "start": 96.71,
+   "end": 97.281
+  },
+  {
+   "text": "fourteen",
+   "start": 97.316,
+   "end": 97.948
+  },
+  {
+   "text": "boats",
+   "start": 97.99,
+   "end": 98.451
+  },
+  {
+   "text": "leaving",
+   "start": 98.478,
+   "end": 99.068
+  },
+  {
+   "text": "the",
+   "start": 99.102,
+   "end": 99.541
+  },
+  {
+   "text": "port",
+   "start": 99.604,
+   "end": 100.115
+  },
+  {
+   "text": "this",
+   "start": 100.144,
+   "end": 100.642
+  },
+  {
+   "text": "morning",
+   "start": 100.685,
+   "end": 101.367
+  },
+  {
+   "text": "Tell",
+   "start": 102.309,
+   "end": 102.741
+  },
+  {
+   "text": "the",
+   "start": 102.742,
+   "end": 103.107
+  },
+  {
+   "text": "captain",
+   "start": 103.133,
+   "end": 103.734
+  },
+  {
+   "text": "we",
+   "start": 103.777,
+   "end": 104.185
+  },
+  {
+   "text": "need",
+   "start": 104.227,
+   "end": 104.697
+  },
+  {
+   "text": "another",
+   "start": 104.77,
+   "end": 105.446
+  },
+  {
+   "text": "hour",
+   "start": 105.521,
+   "end": 105.988
+  },
+  {
+   "text": "to",
+   "start": 106.048,
+   "end": 106.348
+  },
+  {
+   "text": "finish",
+   "start": 106.36,
+   "end": 106.927
+  },
+  {
+   "text": "loading",
+   "start": 107.002,
+   "end": 107.7
+  },
+  {
+   "text": "The",
+   "start": 111.048,
+   "end": 111.48
+  },
+  {
+   "text": "market",
+   "start": 111.543,
+   "end": 112.102
+  },
+  {
+   "text": "will",
+   "start": 112.106,
+   "end": 112.532
+  },
+  {
+   "text": "be",
+   "start": 112.585,
+   "end": 112.958
+  },
+  {
+   "text": "crowded",
+   "start": 112.994,
+   "end": 113.633
+  },
+  {
+   "text": "because",
+   "start": 113.652,
+   "end": 114.252
+  },
+  {
+   "text": "of",
+   "start": 114.253,
+   "end": 114.648
+  },
+  {
+   "text": "the",
+   "start": 114.723,
+   "end": 115.08
+  },
+  {
+   "text": "festival",
+   "start": 115.111,
+   "end": 115.771
+  },
+  {
+   "text": "tomorrow",
+   "start": 115.833,
+   "end": 116.614
+  },
+  {
+   "text": "Did",
+   "start": 119.592,
+   "end": 119.975
+  },
+  {
+   "text": "you",
+   "start": 120.015,
+   "end": 120.478
+  },
+  {
+   "text": "ever",
+   "start": 120.498,
+   "end": 120.98
+  },
+  {
+   "text": "finish",
+   "start": 121.059,
+   "end": 121.685
+  },
+  {
+   "text": "reading",
+   "start": 121.736,
+   "end": 122.384
+  },
+  {
+   "text": "that",
+   "start": 122.43,
+   "end": 122.93
+  },
+  {
+   "text": "book",
+   "start": 122.982,
+   "end": 123.447
+  },
+  {
+   "text": "about",
+   "start": 123.511,
+   "end": 124.027
+  },
+  {
+   "text": "the",
+   "start": 124.036,
+   "end": 124.415
+  },
+  {
+   "text": "mountains",
+   "start": 124.494,
+   "end": 125.328
+  },
+  {
+   "text": "Only",
+   "start": 128.33,
+   "end": 128.762
+  },
+  {
+   "text": "the",
+   "start": 128.842,
+   "end": 129.263
+  },
+  {
+   "text": "first",
+   "start": 129.279,
+   "end": 129.848
+  },
+  {
+   "text": "chapter",
+   "start": 129.889,
+   "end": 130.53
+  },
+  {
+   "text": "the",
+   "start": 130.591,
+   "end": 130.941
+  },
+  {
+   "text": "rest",
+   "start": 130.944,
+   "end": 131.387
+  },
+  {
+   "text": "was",
+   "start": 131.442,
+   "end": 131.884
+  },
+  {
+   "text": "full",
+   "start": 131.894,
+   "end": 132.364
+  },
+  {
+   "text": "of",
+   "start": 132.412,
+   "end": 132.768
+  },
+  {
+   "text": "maps",
+   "start": 132.781,
+   "end": 133.24
+  },
+  {
+   "text": "and",
+   "start": 133.27,
+   "end": 133.633
+  },
+  {
+   "text": "numbers",
+   "start": 133.687,
+   "end": 134.342
+  },
+  {
+   "text": "Turn",
+   "start": 136.742,
+   "end": 137.244
+  },
+  {
+   "text": "left",
+   "start": 137.314,
+   "end": 137.827
+  },
+  {
+   "text": "after",
+   "start": 137.842,
+   "end": 138.412
+  },
+  {
+   "text": "the",
+   "start": 138.428,
+   "end": 138.828
+  },
+  {
+   "text": "church",
+   "start": 138.852,
+   "end": 139.433
+  },
+  {
+   "text": "and",
+   "start": 139.441,
+   "end": 139.796
+  },
+  {
+   "text": "look",
+   "start": 139.832,
+   "end": 140.252
+  },
+  {
+   "text": "for",
+   "start": 140.329,
+   "end": 140.753
+  },
+  {
+   "text": "the",
+   "start": 140.807,
+   "end": 141.159
+  },
+  {
+   "text": "blue",
+   "start": 141.207,
+   "end": 141.662
+  },
+  {
+   "text": "door",
+   "start": 141.678,
+   "end": 142.148
+  },
+  {
+   "text": "We",
+   "start": 145.798,
+   "end": 146.167
+  },
+  {
+   "text": "have",
+   "start": 146.212,
+   "end": 146.627
+  },
+  {
+   "text": "enough",
+   "start": 146.646,
+   "end": 147.168
+  },
+  {
+   "text": "gasoline",
+   "start": 147.177,
+   "end": 147.797
+  },
+  {
+   "text": "for",
+   "start": 147.8,
+   "end": 148.213
+  },
+  {
+   "text": "maybe",
+   "start": 148.221,
+   "end": 148.731
+  },
+  {
+   "text": "two",
+   "start": 148.734,
+   "end": 149.188
+  },
+  {
+   "text": "hundred",
+   "start": 149.2,
+   "end": 149.805
+  },
+  {
+   "text": "kilometers",
+   "start": 149.814,
+   "end": 150.719
+  },
+  {
+   "text": "Listen",
+   "start": 154.299,
+   "end": 154.887
+  },
+  {
+   "text": "the",
+   "start": 154.903,
+   "end": 155.359
+  },
+  {
+   "text": "wind",
+   "start": 155.436,
+   "end": 155.894
+  },
+  {
+   "text": "is",
+   "start": 155.955,
+   "end": 156.318
+  },
+  {
+   "text": "changing",
+   "start": 156.384,
+   "end": 157.084
+  },
+  {
+   "text": "direction",
+   "start": 157.138,
+   "end": 157.856
+  },
+  {
+   "text": "again",
+   "start": 157.919,
+   "end": 158.447
+  },
+  {
+   "text": "Nobody",
+   "start": 160.086,
+   "end": 160.616
+  },
+  {
+   "text": "believes",
+   "start": 160.642,
+   "end": 161.33
+  },
+  {
+   "text": "the",
+   "start": 161.386,
+   "end": 161.776
+  },
+  {
+   "text": "story",
+   "start": 161.83,
+   "end": 162.393
+  },
+  {
+   "text": "about",
+   "start": 162.441,
+   "end": 163.001
+  },
+  {
+   "text": "the",
+   "start": 163.055,
+   "end": 163.457
+  },
+  {
+   "text": "treasure",
+   "start": 163.468,
+   "end": 164.196
+  },
+  {
+   "text": "under",
+   "start": 164.228,
+   "end": 164.722
+  },
+  {
+   "text": "the",
+   "start": 164.732,
+   "end": 165.111
+  },
+  {
+   "text": "pier",
+   "start": 165.171,
+   "end": 165.734
+  },
+  {
+   "text": "My",
+   "start": 167.298,
+   "end": 167.695
+  },
+  {
+   "text": "mother",
+   "start": 167.738,
+   "end": 168.298
+  },
+  {
+   "text": "sang",
+   "start": 168.298,
+   "end": 168.727
+  },
+  {
+   "text": "that",
+   "start": 168.768,
+   "end": 169.212
+  },
+  {
+   "text": "song",
+   "start": 169.266,
+   "end": 169.779
+  },
+  {
+   "text": "whenever",
+   "start": 169.804,
+   "end": 170.426
+  },
+  {
+   "text": "the",
+   "start": 170.458,
+   "end": 170.804
+  },
+  {
+   "text": "weather",
+   "start": 170.827,
+   "end": 171.399
+  },
+  {
+   "text": "turned",
+   "start": 171.411,
+   "end": 172.01
+  },
+  {
+   "text": "cold",
+   "start": 172.022,
+   "end": 172.496
+  },
+  {
+   "text": "Pack",
+   "start": 176.578,
+   "end": 177.088
+  },
+  {
+   "text": "the",
+   "start": 177.146,
+   "end": 177.536
+  },
+  {
+   "text": "cameras",
+   "start": 177.585,
+   "end": 178.233
+  },
+  {
+   "text": "carefully",
+   "start": 178.286,
+   "end": 179.099
+  },
+  {
+   "text": "they",
+   "start": 179.157,
+   "end": 179.56
+  },
+  {
+   "text": "cannot",
+   "start": 179.564,
+   "end": 180.077
+  },
+  {
+   "text": "get",
+   "start": 180.108,
+   "end": 180.484
+  },
+  {
+   "text": "wet",
+   "start": 180.56,
+   "end": 180.94
+  },
+  {
+   "text": "again",
+   "start": 181.013,
+   "end": 181.63
+  },
+  {
+   "text": "The",
+   "start": 183.393,
+   "end": 183.848
+  },
+  {
+   "text": "train",
+   "start": 183.906,
+   "end": 184.428
+  },
+  {
+   "text": "from",
+   "start": 184.478,
+   "end": 184.94
+  },
+  {
+   "text": "the",
+   "start": 184.971,
+   "end": 185.35
+  },
+  {
+   "text": "capital",
+   "start": 185.379,
+   "end": 186.063
+  },
+  {
+   "text": "arrives",
+   "start": 186.066,
+   "end": 186.68
+  },
+  {
+   "text": "later",
+   "start": 186.741,
+   "end": 187.2
+  },
+  {
+   "text": "than",
+   "start": 187.274,
+   "end": 187.762
+  },
+  {
+   "text": "usual",
+   "start": 187.821,
+   "end": 188.324
+  },
+  {
+   "text": "today",
+   "start": 188.33,
+   "end": 188.913
+  },
+  {
+   "text": "Promise",
+   "start": 190.074,
+   "end": 190.67
+  },
+  {
+   "text": "me",
+   "start": 190.737,
+   "end": 191.138
+  },
+  {
+   "text": "you",
+   "start": 191.162,
+   "end": 191.526
+  },
+  {
+   "text": "will",
+   "start": 191.544,
+   "end": 191.952
+  },
+  {
+   "text": "call",
+   "start": 192.009,
+   "end": 192.48
+  },
+  {
+   "text": "when",
+   "start": 192.534,
+   "end": 192.974
+  },
+  {
+   "text": "you",
+   "start": 193.018,
+   "end": 193.367
+  },
+  {
+   "text": "reach",
+   "start": 193.406,
+   "end": 193.928
+  },
+  {
+   "text": "the",
+   "start": 193.956,
+   "end": 194.302
+  },
+  {
+   "text": "other",
+   "start": 194.361,
+   "end": 194.864
+  },
+  {
+   "text": "side",
+   "start": 194.876,
+   "end": 195.377
+  },
+  {
+   "text": "Keep",
+   "start": 197.192,
+   "end": 197.636
+  },
+  {
+   "text": "walking",
+   "start": 197.695,
+   "end": 198.42
+  },
+  {
+   "text": "the",
+   "start": 198.474,
+   "end": 198.873
+  },
+  {
+   "text": "village",
+   "start": 198.898,
+   "end": 199.575
+  },
+  {
+   "text": "lights",
+   "start": 199.584,
+   "end": 200.114
+  },
+  {
+   "text": "are",
+   "start": 200.175,
+   "end": 200.586
+  },
+  {
+   "text": "just",
+   "start": 200.641,
+   "end": 201.042
+  },
+  {
+   "text": "behind",
+   "start": 201.061,
+   "end": 201.651
+  },
+  {
+   "text": "that",
+   "start": 201.676,
+   "end": 202.169
+  },
+  {
+   "text": "hill",
+   "start": 202.218,
+   "end": 202.77
+  },
+  {
+   "text": "The",
+   "start": 206.611,
+   "end": 207.053
+  },
+  {
+   "text": "doctor",
+   "start": 207.108,
+   "end": 207.73
+  },
+  {
+   "text": "said",
+   "start": 207.759,
+   "end": 208.234
+  },
+  {
+   "text": "your",
+   "start": 208.269,
+   "end": 208.676
+  },
+  {
+   "text": "shoulder",
+   "start": 208.689,
+   "end": 209.313
+  },
+  {
+   "text": "needs",
+   "start": 209.346,
+   "end": 209.889
+  },
+  {
+   "text": "another",
+   "start": 209.942,
+   "end": 210.544
+  },
+  {
+   "text": "week",
+   "start": 210.619,
+   "end": 211.113
+  },
+  {
+   "text": "of",
+   "start": 211.177,
+   "end": 211.498
+  },
+  {
+   "text": "rest",
+   "start": 211.528,
+   "end": 212.056
+  },
+  {
+   "text": "Write",
+   "start": 214.166,
+   "end": 214.654
+  },
+  {
+   "text": "down",
+   "start": 214.699,
+   "end": 215.134
+  },
+  {
+   "text": "everything",
+   "start": 215.145,
+   "end": 215.88
+  },
+  {
+   "text": "the",
+   "start": 215.905,
+   "end": 216.301
+  },
+  {
+   "text": "fisherman",
+   "start": 216.332,
+   "end": 217.027
+  },
+  {
+   "text": "told",
+   "start": 217.035,
+   "end": 217.493
+  },
+  {
+   "text": "you",
+   "start": 217.504,
+   "end": 217.887
+  },
+  {
+   "text": "about",
+   "start": 217.918,
+   "end": 218.419
+  },
+  {
+   "text": "the",
+   "start": 218.452,
+   "end": 218.88
+  },
+  {
+   "text": "islands",
+   "start": 218.913,
+   "end": 219.562
+  },
+  {
+   "text": "We",
+   "start": 220.942,
+   "end": 221.298
+  },
+  {
+   "text": "forgot",
+   "start": 221.33,
+   "end": 221.942
+  },
+  {
+   "text": "the",
+   "start": 221.993,
+   "end": 222.434
+  },
+  {
+   "text": "keys",
+   "start": 222.437,
+   "end": 222.86
+  },
+  {
+   "text": "inside",
+   "start": 222.865,
+   "end": 223.388
+  },
+  {
+   "text": "the",
+   "start": 223.425,
+   "end": 223.846
+  },
+  {
+   "text": "kitchen",
+   "start": 223.91,
+   "end": 224.569
+  },
+  {
+   "text": "drawer",
+   "start": 224.599,
+   "end": 225.169
+  },
+  {
+   "text": "again",
+   "start": 225.208,
+   "end": 225.792
+  },
+  {
+   "text": "Somewhere",
+   "start": 226.925,
+   "end": 227.691
+  },
+  {
+   "text": "beyond",
+   "start": 227.729,
+   "end": 228.335
+  },
+  {
+   "text": "those",
+   "start": 228.39,
+   "end": 228.907
+  },
+  {
+   "text": "clouds",
+   "start": 228.926,
+   "end": 229.442
+  },
+  {
+   "text": "there",
+   "start": 229.504,
+   "end": 229.991
+  },
+  {
+   "text": "is",
+   "start": 230.019,
+   "end": 230.334
+  },
+  {
+   "text": "a",
+   "start": 230.372,
+   "end": 230.654
+  },
+  {
+   "text": "quiet",
+   "start": 230.707,
+   "end": 231.205
+  },
+  {
+   "text": "beach",
+   "start": 231.238,
+   "end": 231.75
+  },
+  {
+   "text": "Thank",
+   "start": 234.259,
+   "end": 234.777
+  },
+  {
+   "text": "you",
+   "start": 234.809,
+   "end": 235.239
+  },
+  {
+   "text": "for",
+   "start": 235.29,
+   "end": 235.682
+  },
+  {
+   "text": "staying",
+   "start": 235.748,
+   "end": 236.373
+  },
+  {
+   "text": "with",
+   "start": 236.385,
+   "end": 236.856
+  },
+  {
+   "text": "me",
+   "start": 236.876,
+   "end": 237.234
+  },
+  {
+   "text": "through",
+   "start": 237.307,
+   "end": 237.936
+  },
+  {
+   "text": "the",
+   "start": 237.965,
+   "end": 238.386
+  },
+  {
+   "text": "whole",
+   "start": 238.434,
+   "end": 238.938
+  },
+  {
+   "text": "night",
+   "start": 238.979,
+   "end": 239.562
+  }
+ ]
+}

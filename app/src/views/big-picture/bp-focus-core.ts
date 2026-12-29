@@ -1,0 +1,852 @@
+import { SFX } from "@/lib/sfx";
+import { hasPanels, inSightOfPanel } from "./bp-home-panels";
+import { bpMenuLeft, bpMenuOpening, bpMenuPanel } from "./bp-menu-side";
+import { bpSafeAreaPx } from "./bp-safe-area";
+import { publishBpTarget } from "./bp-focus-meta";
+import { markBpRingMoved } from "./bp-ring-motion";
+import { readBpRowPosition } from "./bp-restore";
+import { glideBpTrack } from "./bp-track-glide";
+import { bpFirstVisible, bpStyleVisible as styleVisible } from "./bp-visible";
+import {
+  columnStep,
+  gridEscapes,
+  gridStep,
+  navigationMode,
+  rankIndicesInDirection,
+  toBpRect,
+  type BpDir as LogicDir,
+  type BpRect,
+} from "./bp-logic";
+
+export type BpDir = "up" | "down" | "left" | "right";
+export type BpRevert = () => void;
+export type Measured = { el: HTMLElement; rect: BpRect };
+
+export const NO_REVERT: BpRevert = () => {};
+
+const SEL = "[data-bp-focusable]:not([data-bp-disabled='true'])";
+const MARK = "[data-bp-focus='true']";
+const ROW = "[data-bp-row]";
+const ROW_ATTR = "data-bp-row-focus";
+const ROW_MARK = "[data-bp-row-focus]";
+const SCROLL_Y = "[data-bp-scroll-y]";
+const CHROME = "[data-bp-top-bar]";
+const HINT = "[data-bp-hint-bar]";
+const CV = "content-visibility";
+
+let interactionSeq = 0;
+
+// The column a horizontal move left off at. Vertical entry no longer reads it:
+// the nearest-centre scan that did threw the ring into whatever card happened to
+// sit below, and per-row memory replaced it. Do not restore that scan, and do
+// not delete the variable to satisfy noUnusedLocals either, because that turns
+// setBpAnchorFrom into a silent no-op. The accessor below is its only read.
+let anchorX: number | null = null;
+
+export function bpAnchorX(): number | null {
+  return anchorX;
+}
+
+export function resetBpAnchor(): void {
+  anchorX = null;
+}
+
+// The engine cannot reach React state, so the active route is pushed to it.
+let railRouteKey = "";
+
+export function setBpRailRoute(key: string): void {
+  railRouteKey = key;
+}
+
+// Read by a row that wants to seed its own remembered cell before the viewer
+// has ever entered it. bpRailStep resolves the row memory against this key, so
+// a seed written under any other key is silently ignored.
+export function bpRailRoute(): string {
+  return railRouteKey;
+}
+
+export function markBpInteracted(): void {
+  interactionSeq += 1;
+}
+
+export function bpInteractionSeq(): number {
+  return interactionSeq;
+}
+
+// A candidate that cannot accept focus must be rejected before it is chosen,
+// otherwise focus() is silently refused and the ring desyncs from the caret.
+// This is the half of that test that reads no geometry, so it runs first: a rect
+// is a forced layout. It never looks at opacity, which is why an opacity-0
+// focusable has to be taken out of the pool some other way.
+function inertBlocked(el: HTMLElement): boolean {
+  if (el.hidden) return true;
+  if (el.matches(":disabled")) return true;
+  return el.closest("[inert]") !== null;
+}
+
+function unskip(row: HTMLElement, touched: HTMLElement[]): void {
+  if (row.style.getPropertyValue(CV) === "visible") return;
+  row.style.setProperty(CV, "visible");
+  touched.push(row);
+}
+
+function revertOf(touched: HTMLElement[]): BpRevert {
+  if (touched.length === 0) return NO_REVERT;
+  return () => {
+    for (const row of touched) row.style.removeProperty(CV);
+  };
+}
+
+// content-visibility:auto rows are skipped by the browser: their descendants
+// report a 0x0 rect and refuse focus(). Lifting it for the length of one move
+// is what keeps off-screen rows reachable at all.
+export function revealBpRows(scope: HTMLElement): BpRevert {
+  const touched: HTMLElement[] = [];
+  if (scope.matches(ROW)) unskip(scope, touched);
+  for (const row of scope.querySelectorAll<HTMLElement>(ROW)) unskip(row, touched);
+  return revertOf(touched);
+}
+
+function revealAncestors(el: HTMLElement): BpRevert {
+  const touched: HTMLElement[] = [];
+  let row = el.closest<HTMLElement>(ROW);
+  while (row) {
+    unskip(row, touched);
+    row = row.parentElement?.closest<HTMLElement>(ROW) ?? null;
+  }
+  return revertOf(touched);
+}
+
+export function measureFocusables(root: HTMLElement | null): Measured[] {
+  if (!root) return [];
+  const out: Measured[] = [];
+  for (const el of root.querySelectorAll<HTMLElement>(SEL)) {
+    if (inertBlocked(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    if (!styleVisible(el)) continue;
+    out.push({ el, rect: toBpRect(r) });
+  }
+  return out;
+}
+
+export function bpFocusables(root: HTMLElement | null): HTMLElement[] {
+  return measureFocusables(root).map((m) => m.el);
+}
+
+export function isBpFocusable(el: HTMLElement): boolean {
+  return el.matches(SEL);
+}
+
+// The same test measureFocusables applies, for one element. A rail step needs
+// to know only whether its origin is still real, and answering that by
+// measuring every focusable on the page cost 240 rects and 240 computed styles
+// per arrow press on home, which a TV stick feels.
+export function isBpMeasurable(el: HTMLElement): boolean {
+  if (!el.isConnected || !el.matches(SEL)) return false;
+  if (inertBlocked(el)) return false;
+  const r = el.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return false;
+  return styleVisible(el);
+}
+
+export function rankMeasured(from: HTMLElement, pool: Measured[], dir: BpDir): HTMLElement[] {
+  const self = pool.find((m) => m.el === from);
+  const a = self ? self.rect : toBpRect(from.getBoundingClientRect());
+  const others = pool.filter((m) => m.el !== from);
+  const rects = others.map((m) => m.rect);
+  return rankIndicesInDirection(a, rects, dir as LogicDir).map((at) => others[at].el);
+}
+
+// Cached for the length of one move. bpFirstVisible walks a document-wide
+// querySelectorAll and runs a computed-style check per hit, and four call sites
+// on the move path each asked for the bar independently, so a single arrow
+// press paid for that walk four times. The cache is keyed on the interaction
+// counter, which markBpInteracted bumps once per press, so it can never serve a
+// stale bar across two moves. Playback mounts a second, hidden [data-bp-root]
+// and a second [data-bp-top-bar] earlier in document order, which is exactly
+// why the lookup has to go through bpFirstVisible rather than querySelector.
+let chromeBarSeq = -1;
+let chromeBarEl: HTMLElement | null = null;
+let chromeBarInset = 0;
+
+function bpChromeBar(): HTMLElement | null {
+  if (chromeBarSeq === interactionSeq) {
+    if (chromeBarEl === null || chromeBarEl.isConnected) return chromeBarEl;
+  }
+  chromeBarSeq = interactionSeq;
+  chromeBarEl = bpFirstVisible(CHROME);
+  chromeBarInset = 0;
+  return chromeBarEl;
+}
+
+// One press from any depth reaches the nav, so the engine has to know whether
+// the ring is already inside it and must not bounce back out.
+export function bpInChrome(el: HTMLElement | null): boolean {
+  const bar = bpChromeBar();
+  return Boolean(bar && el && bar.contains(el));
+}
+
+export function splitBpChrome(pool: Measured[]): { page: Measured[]; chrome: Measured[] } {
+  const bar = bpChromeBar();
+  if (!bar) return { page: pool, chrome: [] };
+  const page: Measured[] = [];
+  const chrome: Measured[] = [];
+  for (const m of pool) (bar.contains(m.el) ? chrome : page).push(m);
+  return { page, chrome };
+}
+
+export function belowBpChrome(pool: Measured[]): Measured[] {
+  const bar = bpChromeBar();
+  if (!bar) return pool;
+  const edge = bar.getBoundingClientRect().bottom;
+  return pool.filter((m) => m.rect.y >= edge);
+}
+
+/**
+ * The order the nav offers its cells to focus.
+ *
+ * `prefer` is the tab a row declared as its own destination, so Left out of a
+ * movies row lands on Movies rather than on whichever tab is active. It only
+ * reorders: an unknown or missing kind falls straight through to the active-tab
+ * behaviour, and focusFirstOf walks the rest, so a stale value costs the press
+ * nothing.
+ */
+export function bpChromeOrder(cells: HTMLElement[], prefer?: string): HTMLElement[] {
+  const wanted = prefer ? cells.find((el) => el.dataset.bpTab === prefer) : undefined;
+  const active = cells.find((el) => el.dataset.bpTabOn === "true");
+  const head: HTMLElement[] = [];
+  for (const el of [wanted, active]) {
+    if (el && !head.includes(el)) head.push(el);
+  }
+  return head.length > 0 ? [...head, ...cells.filter((el) => !head.includes(el))] : cells;
+}
+
+function chromeInset(): number {
+  const bar = bpChromeBar();
+  if (!bar) return 0;
+  // A left-hand menu covers nothing above the page, only the side main already clears.
+  if (bpMenuLeft()) return 16;
+  // The rect is a forced layout, so it is remembered alongside the element for
+  // the same one move rather than measured again per caller.
+  if (chromeBarInset === 0) chromeBarInset = bar.getBoundingClientRect().height + 16;
+  return chromeBarInset;
+}
+
+// The bottom twin of chromeInset, cached the same way and for the same reason.
+//
+// The bottom term used to reserve bpSafeAreaPx().y and nothing else. --bp-hint-h
+// is 65px at 1140x641 with the 2 percent default overscan while safe-y alone is
+// 13, so a focused cell settled 28px behind Harbor's own OK / Back footer and
+// well inside its 180 percent scrim. Only bp-detail and bp-person reach the line
+// that uses this: every other page returns at the self-rail guard below.
+//
+// The BAR'S TOP, never its height, because the reservation has to be per
+// scroller. A dialog list is centred at max-h-80vh and its bottom edge lands
+// within a pixel of the bar's top at 641px, so charging it the full bar height
+// would reserve 65px of a panel the bar does not cover. Overlap answers both:
+// it is the whole bar for a full-height page and zero or less for that dialog,
+// where the safe area is then the floor. --bp-hint-h already carries safe-y, so
+// the two are a max and never a sum.
+let hintTopSeq = -1;
+let hintTopPx = Number.POSITIVE_INFINITY;
+
+function hintBarTop(): number {
+  if (hintTopSeq === interactionSeq) return hintTopPx;
+  hintTopSeq = interactionSeq;
+  const bar = bpFirstVisible(HINT);
+  hintTopPx = bar ? bar.getBoundingClientRect().top : Number.POSITIVE_INFINITY;
+  return hintTopPx;
+}
+
+function bottomInset(pageBottom: number): number {
+  return Math.max(bpSafeAreaPx().y, pageBottom - hintBarTop());
+}
+
+/** Puts the ring back on screen after the page grew above it. */
+export function keepBpInView(el: HTMLElement): void {
+  const r = el.getBoundingClientRect();
+  if (r.height < 2 || r.top < 0) return;
+  if (r.bottom > window.innerHeight - bpSafeAreaPx().y) centerScroll(el);
+}
+
+/** The bottom of a card together with the name under it, when its wrapper holds both. */
+function cellBottom(el: HTMLElement, page: HTMLElement): number {
+  const own = el.getBoundingClientRect();
+  let bottom = own.bottom;
+  let cell = el.parentElement;
+  for (let i = 0; i < 3 && cell && cell !== page; i += 1) {
+    const box = cell.getBoundingClientRect();
+    if (box.width > own.width + 16 || box.bottom > own.bottom + 96) break;
+    bottom = Math.max(bottom, box.bottom);
+    cell = cell.parentElement;
+  }
+  return bottom;
+}
+
+function centerScroll(el: HTMLElement): void {
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const behavior: ScrollBehavior = reduce ? "auto" : "smooth";
+
+  // The ring's own rect, read ONCE for both axes. It used to be read twice,
+  // once for the track and once for the page. A rect is a forced layout, and
+  // this whole function was attributed at 3 to 6ms per press on a Fire TV Stick
+  // 4K Max, with the press as a whole spending 45.5ms across 16.2 rect reads.
+  // Nothing between the two reads moves the element, so the second was buying
+  // an identical answer at full price.
+  const e = el.getBoundingClientRect();
+
+  // Horizontal is handled explicitly. scrollIntoView cannot be limited to one
+  // axis, and using it here fought the surface's own row alignment.
+  //
+  // Never behavior:"smooth". That was rejected for the right reason, which is
+  // that the browser owns a duration we cannot shorten, so the row was still
+  // gliding under a ring that had already landed. What the old code then did
+  // instead was jump in one frame, and it named the correct answer for the
+  // vertical rail one line later without applying it here: it is ours to time.
+  // glideBpTrack is that, on the axis ninety percent of presses travel along.
+  // It snaps during a hold, so a held key costs exactly what it always did.
+  const track = el.closest<HTMLElement>("[data-bp-scroll-x]");
+  if (track) {
+    const t = track.getBoundingClientRect();
+    // A stale 0-width rect would compute a hugely negative left and snap the
+    // track back to card one while the ring sits far along the row.
+    if (e.width >= 2 && t.width >= 2) {
+      const left = track.scrollLeft + (e.left - t.left) - (t.width - e.width) / 2;
+      glideBpTrack(track, left, reduce === true);
+    }
+  }
+
+  const page = el.closest<HTMLElement>("[data-bp-scroll-y]");
+  if (!page) return;
+  // A rail that translates itself carries data-bp-scroll-y on the rail element,
+  // which is the direct parent of every [data-bp-rail-row] because bpRailStep
+  // resolves a rail exactly that way. Driving it would fight the transform.
+  //
+  // This used to bail for anything inside a [data-bp-rail-row] at all, which
+  // silently killed vertical scrolling on bp-detail and bp-person: they are the
+  // two pages that put rail rows deeper inside a real overflow-y-auto scroller,
+  // so the ring walked off the bottom of the screen with nothing moving. A mouse
+  // wheel still worked, so it was invisible on desktop and total on a remote.
+  if (e.height < 2) return;
+  // Opt-in keep-centred surfaces (the onboarding decision column) hold the ring
+  // in the vertical middle so the bottom row never lands under the fade.
+  // scrollTo clamps to [0, max], so the first and last rows sit as close to
+  // centre as the ends allow instead of leaving a void.
+  //
+  // Checked before the self-translating-rail guard below on purpose. A column
+  // that opts in is asking to be driven, and once the taste grid gained rail
+  // indices its rows became direct children of this scroller, which is exactly
+  // the shape that guard refuses. The opt-in has to win or the surface freezes.
+  if (page.hasAttribute("data-bp-center")) {
+    const p = page.getBoundingClientRect();
+    const mid = (p.top + chromeInset() + (p.bottom - bpSafeAreaPx().y)) / 2;
+    const delta = e.top + e.height / 2 - mid;
+    if (Math.abs(delta) > 1) page.scrollTo({ top: page.scrollTop + delta, behavior });
+    return;
+  }
+  const railRow = el.closest<HTMLElement>("[data-bp-rail-row]");
+  if (railRow && railRow.parentElement === page) return;
+  // The page rect is read HERE, and separately inside the centred branch above,
+  // rather than once before both. It used to be hoisted, and on home, anime,
+  // shows, movies and discover the guard one line up returns on EVERY press, so
+  // the rect was computed and thrown away every time. A rect is a forced layout
+  // and this one lands on the rail, a permanently promoted 2280x14328 layer.
+  // Do NOT hoist it back to save a line: the two readers are on branches that
+  // are mutually exclusive, and the guards must keep their order (the comment
+  // above records why data-bp-center has to be tested first).
+  const p = page.getBoundingClientRect();
+  // In Studio the heading over a row and the words under a card come into view with the card.
+  const studio = el.closest("[data-bp-studio]") !== null;
+  const heading = studio ? Math.min(32, p.height * 0.06) : 0;
+  const above = e.top - (p.top + chromeInset() + heading);
+  const below = (studio ? cellBottom(el, page) : e.bottom) - (p.bottom - bottomInset(p.bottom));
+  let delta = above < 0 ? above - 24 : below > 0 ? below + 24 : 0;
+  // A page that is still opening can leave its list shorter than one card. Scrolling the bottom of
+  // the card into view then pushes it off the top once the list has its real height.
+  if (delta > 0 && e.height > p.height) delta = above > p.height ? above : 0;
+  // Nothing above the first row can take the ring, so landing there brings the page's title back.
+  const rest = page.scrollTop;
+  if (studio && rest > 0 && below + rest <= 0) {
+    const first = page.querySelector<HTMLElement>(SEL);
+    if (first && first.getBoundingClientRect().bottom > e.top) delta = -rest;
+  }
+  if (studio && delta !== 0 && page.scrollTop + delta > 0) {
+    const slack = e.top - delta - (p.top + chromeInset() + heading);
+    delta += slicedBy(page, el, p.top, delta, slack);
+  }
+  if (delta !== 0) page.scrollTo({ top: page.scrollTop + delta, behavior });
+}
+
+/** How much further to scroll so a row of buttons or a title is gone instead of cut in half. */
+function slicedBy(
+  page: HTMLElement,
+  el: HTMLElement,
+  top: number,
+  delta: number,
+  slack: number,
+): number {
+  if (slack <= 0) return 0;
+  for (const row of page.querySelectorAll<HTMLElement>(
+    "[data-bp-rail-row], [data-bps-page-header]",
+  )) {
+    if (row.contains(el)) continue;
+    const r = row.getBoundingClientRect();
+    const past = r.bottom - delta - top;
+    if (r.top - delta < top && past > 0) return past + 2 <= slack ? past + 2 : 0;
+  }
+  return 0;
+}
+
+// The last ring and the rows it marked, so the common case clears them directly
+// instead of walking the document. Two document-wide querySelectorAll ran on
+// every arrow press to remove marks this module had just written itself.
+//
+// The queries are still the fallback and must stay: a portalled surface has no
+// [data-bp-root] ancestor, and anything that marks an element without coming
+// through here would otherwise leave a ring behind that makes currentBpFocus
+// answer with the wrong element.
+let lastRing: HTMLElement | null = null;
+let lastRows: HTMLElement[] = [];
+
+function clearMarks(keep: HTMLElement): void {
+  const kept = new Set(rowsOf(keep));
+  const fast =
+    lastRing !== null &&
+    lastRing !== keep &&
+    lastRing.isConnected &&
+    lastRing.getAttribute("data-bp-focus") === "true";
+  if (fast && lastRing) {
+    lastRing.removeAttribute("data-bp-focus");
+    for (const row of lastRows) {
+      if (!kept.has(row) && row.isConnected) row.removeAttribute(ROW_ATTR);
+    }
+  }
+  // Cheap enough to verify: if anything else marked an element, these find it.
+  const strays = document.querySelectorAll<HTMLElement>(MARK);
+  if (strays.length > 1 || (strays.length === 1 && strays[0] !== keep)) {
+    for (const prev of strays) if (prev !== keep) prev.removeAttribute("data-bp-focus");
+  }
+  if (!fast) {
+    for (const row of document.querySelectorAll<HTMLElement>(ROW_MARK)) {
+      if (!kept.has(row)) row.removeAttribute(ROW_ATTR);
+    }
+  }
+  lastRing = keep;
+  lastRows = [...kept];
+}
+
+/**
+ * Every [data-bp-row] ancestor of an element, nearest first.
+ *
+ * All of them, not just the nearest: rows nest, and the containment rule in
+ * bp-tokens exempts any row holding the ring, so marking only the innermost
+ * would leave an outer row skipped around a row that is not.
+ */
+function rowsOf(el: HTMLElement | null): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  let row = el?.closest<HTMLElement>(ROW) ?? null;
+  while (row) {
+    out.push(row);
+    row = row.parentElement?.closest<HTMLElement>(ROW) ?? null;
+  }
+  return out;
+}
+
+export function applyBpFocus(el: HTMLElement, opts?: { silent?: boolean; dir?: BpDir }): boolean {
+  if (!el.isConnected) return false;
+  // Rollback may only undo what this call did. A candidate that is already the
+  // ring reaches here from the seed pass and from recoverBpFocus, and stripping
+  // its mark on a refused focus() left the page with nothing marked anywhere and
+  // no replacement, which reads as a dead screen rather than a failed move.
+  const owned = el.matches(MARK);
+  // The row carries its own mark rather than the stylesheet asking
+  // :has([data-bp-focus="true"]). Chromium re-checks a :has() against every
+  // candidate subtree when the tested attribute changes anywhere, so on a rail
+  // of twenty rows and 240 tiles each focus move cost a style recalc of the
+  // whole rail, and a held direction key spent more time in style than it did
+  // moving. An attribute the ring sets itself turns that scan into a match.
+  const rows = rowsOf(el);
+  const rowsOwned = rows.map((r) => r.hasAttribute(ROW_ATTR));
+  el.setAttribute("data-bp-focus", "true");
+  for (const row of rows) row.setAttribute(ROW_ATTR, "true");
+  const revert = revealAncestors(el);
+  // Reading a box flushes the pending recalc that un-skips this row. Without
+  // the flush the element is still skipped content and focus() is a no-op.
+  void el.getBoundingClientRect();
+  el.focus({ preventScroll: true });
+  const active = document.activeElement;
+  const landed = active === el || el.contains(active);
+  revert();
+  // The old ring is only surrendered once the new one is proven, so a refused
+  // candidate cannot leave the surface with nothing focused.
+  if (!landed) {
+    if (!owned) el.removeAttribute("data-bp-focus");
+    rows.forEach((row, i) => {
+      if (!rowsOwned[i]) row.removeAttribute(ROW_ATTR);
+    });
+    return false;
+  }
+  markBpRingMoved();
+  publishBpTarget(el);
+  // Scrolled before the old row gives up its mark: without it that row counts as 340px tall
+  // until the next frame, and the page would scroll that much too far.
+  centerScroll(el);
+  clearMarks(el);
+  if (!opts?.silent) SFX.navigate(opts?.dir ?? "right", "movie");
+  return true;
+}
+
+export function focusFirstOf(
+  candidates: HTMLElement[],
+  opts?: { silent?: boolean; dir?: BpDir },
+): HTMLElement | null {
+  for (const el of candidates) {
+    if (applyBpFocus(el, opts)) return el;
+  }
+  return null;
+}
+
+export function setBpFocus(
+  el: HTMLElement | null,
+  opts?: { silent?: boolean; dir?: BpDir },
+): boolean {
+  if (!el) return false;
+  if (applyBpFocus(el, opts)) return true;
+  scheduleBpRecovery();
+  return false;
+}
+
+export function currentBpFocus(root: HTMLElement | null): HTMLElement | null {
+  if (!root) return null;
+  const marks = root.querySelectorAll<HTMLElement>(MARK);
+  // Surfaces park the ring attribute on plain wrappers. The engine has to
+  // reason from a real focusable or every move starts from the wrong rect.
+  for (const el of marks) {
+    if (el.matches(SEL)) return el;
+  }
+  return marks.length > 0 ? marks[0] : null;
+}
+
+export function bpOverlayOpen(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.querySelector("[data-bp-overlay],[data-harbor-context-layer]") !== null;
+}
+
+export function bpFocusScope(root: HTMLElement | null): HTMLElement | null {
+  if (!root) return null;
+  const dialogs = root.querySelectorAll<HTMLElement>("[data-bp-dialog]");
+  return dialogs.length > 0 ? dialogs[dialogs.length - 1] : root;
+}
+
+function bpRoot(): HTMLElement | null {
+  return bpFirstVisible("[data-bp-root]") ?? document.querySelector<HTMLElement>("[data-bp-root]");
+}
+
+// Nothing focused is a stuck screen, not a glitch. Any refused focus lands here
+// on the next frame and puts the ring back on something real.
+export function recoverBpFocus(root?: HTMLElement | null): boolean {
+  if (bpOverlayOpen()) return false;
+  const scope = bpFocusScope(root ?? bpRoot());
+  if (!scope) return false;
+  const marked = currentBpFocus(scope);
+  const active = document.activeElement;
+  if (marked && (marked === active || marked.contains(active))) return true;
+  // The reveal has to outlive the focus attempt. Reverting between the measure
+  // and the focus put every off-screen candidate back into skipped content, so
+  // the pool this pass just built was already stale by the time it was used.
+  const revert = revealBpRows(scope);
+  try {
+    const pool = bpFocusables(scope);
+    const seed = scope.querySelector<HTMLElement>("[data-bp-autofocus='true']");
+    const order: HTMLElement[] = [];
+    // The menu comes first in the page's markup. What was lost stood on the page,
+    // so the page gets the ring back and the menu only when there is nothing else.
+    // Studio's panel would slide open over the page, so it never gets it this way.
+    const page = pool.filter((el) => !bpInChrome(el));
+    for (const el of [marked, seed, ...page, ...(bpMenuPanel() ? [] : pool)]) {
+      if (el && !order.includes(el)) order.push(el);
+    }
+    return focusFirstOf(order, { silent: true }) !== null;
+  } finally {
+    revert();
+  }
+}
+
+let recoveryRaf = 0;
+
+function scheduleBpRecovery(): void {
+  if (typeof window === "undefined" || recoveryRaf) return;
+  recoveryRaf = window.requestAnimationFrame(() => {
+    recoveryRaf = 0;
+    recoverBpFocus();
+  });
+}
+
+export function focusBpTopBar(root: HTMLElement | null, prefer?: string): boolean {
+  const base = root ?? bpRoot();
+  if (!base) return false;
+  // A dialog owns navigation while it is up; jumping behind it would strand it.
+  if (bpFocusScope(base) !== base) return false;
+  const bar = base.querySelector<HTMLElement>("[data-bp-top-bar]");
+  if (!bar) return false;
+  bpMenuOpening();
+  const cells = bpFocusables(bar);
+  if (cells.length === 0) return false;
+  resetBpAnchor();
+  return focusFirstOf(bpChromeOrder(cells, prefer), { dir: "up" }) !== null;
+}
+
+// The only container a horizontal move can reach, or null when this move is not
+// a rail step. candidatesFor narrows the page pool to exactly this before it
+// ranks, so a caller that measures the track alone gets the identical candidate
+// list from 11 rects instead of 271. Keep the rail branch below its only other
+// reader: the two must never drift apart.
+export function bpTrackScope(from: HTMLElement, dir: BpDir): HTMLElement | null {
+  const rail = from.closest<HTMLElement>(ROW);
+  const inGrid = from.closest("[data-bp-grid]") !== null;
+  const mode = navigationMode({ inGrid, inRail: rail !== null, dir: dir as LogicDir });
+  if (mode !== "rail" || !rail) return null;
+  return from.closest<HTMLElement>("[data-bp-scroll-x]") ?? rail;
+}
+
+/**
+ * Ranks past a pinned header. The header sits outside the list it stands over, so a list that is
+ * scrolled has rows lying "above" the header, and its own rows hidden there are further off than it.
+ * From the header those rows do not count; from the list they come before the header.
+ */
+function rankPastPinned(from: HTMLElement, pool: Measured[], dir: BpDir): HTMLElement[] {
+  if (dir === "left" || dir === "right") return rankMeasured(from, pool, dir);
+  const own = from.closest<HTMLElement>(SCROLL_Y);
+  const origin = from.getBoundingClientRect();
+  const boxes = new Map<HTMLElement, DOMRect>();
+  const boxOf = (el: HTMLElement): DOMRect => {
+    const known = boxes.get(el);
+    if (known) return known;
+    const box = el.getBoundingClientRect();
+    boxes.set(el, box);
+    return box;
+  };
+  const up = dir === "up";
+  const ranked = rankMeasured(
+    from,
+    pool.filter((m) => {
+      const list = m.el.closest<HTMLElement>(SCROLL_Y);
+      if (!list || list === own || list.contains(from)) return true;
+      const box = boxOf(list);
+      return up ? box.top < origin.top : box.bottom > origin.bottom;
+    }),
+    dir,
+  );
+  if (!own || ranked.length === 0 || own.contains(ranked[0])) return ranked;
+  const edge = boxOf(own);
+  const hidden = ranked.find((el) => {
+    if (!own.contains(el)) return false;
+    const box = el.getBoundingClientRect();
+    return up
+      ? box.top < edge.top && box.bottom <= origin.top + 8
+      : box.bottom > edge.bottom && box.top >= origin.bottom - 8;
+  });
+  return hidden ? [hidden, ...ranked.filter((el) => el !== hidden)] : ranked;
+}
+
+// A settings row with buttons beside it marks itself data-bp-line. Left and Right walk its own
+// cells, then go only to what stands clear of the whole line. From anywhere else a line's buttons
+// are not "to the right", however near they are.
+function onLine(from: HTMLElement, pool: Measured[], dir: BpDir): Measured[] {
+  const others = pool.filter((m) => m.el.closest("[data-bp-line]") === null);
+  const line = from.closest<HTMLElement>("[data-bp-line]");
+  if (!line) return others;
+  const own = pool.filter((m) => line.contains(m.el));
+  if (rankMeasured(from, own, dir).length > 0) return own;
+  const box = line.getBoundingClientRect();
+  return others.filter(({ rect }) => rect.x >= box.right - 1 || rect.x + rect.w <= box.left + 1);
+}
+
+// The poster beside a title's buttons is reached sideways only: Up and Down pass it, and lead
+// from it to what they lead to from the buttons.
+function pastBeside(from: HTMLElement, pool: Measured[]): Measured[] {
+  const beside = from.matches("[data-bp-beside-cell]") ? from.closest("[data-bp-beside]") : null;
+  return pool.filter(
+    (m) => !(beside ? beside.contains(m.el) : m.el.matches("[data-bp-beside-cell]")),
+  );
+}
+
+export function candidatesFor(from: HTMLElement, pool: Measured[], dir: BpDir): HTMLElement[] {
+  const grid = from.closest<HTMLElement>("[data-bp-grid]");
+  if (grid) {
+    const cells = pool.filter((m) => grid.contains(m.el));
+    const at = cells.findIndex((m) => m.el === from);
+    const rtl = getComputedStyle(grid).direction === "rtl";
+    const to =
+      at < 0
+        ? -1
+        : gridStep(
+            at,
+            cells.map((m) => m.rect),
+            dir as LogicDir,
+            rtl,
+          );
+    if (to >= 0) return [cells[to].el];
+    if (!gridEscapes(dir as LogicDir, false)) return [];
+    const outside = pool.filter((m) => !grid.contains(m.el));
+    // rankMeasured measures `from` itself when the pool does not hold it, so
+    // ranking an empty remainder buys nothing and costs a forced layout.
+    return outside.length > 0 ? rankPastPinned(from, outside, dir) : [];
+  }
+
+  const panel = from.closest<HTMLElement>("[data-bp-columns]");
+  if (panel) {
+    const rows = pool.filter((m) => panel.contains(m.el));
+    const columns = [...panel.querySelectorAll("[data-bp-column]")];
+    const to = columnStep(
+      rows.findIndex((m) => m.el === from),
+      rows.map(({ el, rect }) => {
+        const column = el.closest("[data-bp-column]");
+        return { column: column ? columns.indexOf(column) : null, rect };
+      }),
+      dir as LogicDir,
+    );
+    return to >= 0 ? [rows[to].el] : [];
+  }
+
+  // Horizontal stays inside the track it started in. Without this, Left/Right
+  // in a chip strip leaks into whatever happens to sit below it.
+  const track = bpTrackScope(from, dir);
+  if (!track)
+    return rankPastPinned(
+      from,
+      dir === "left" || dir === "right" ? onLine(from, pool, dir) : pastBeside(from, pool),
+      dir,
+    );
+  return rankMeasured(
+    from,
+    pool.filter((m) => track.contains(m.el)),
+    dir,
+  );
+}
+
+// A cell that leads a row rather than being content in it. Vertical entry steps
+// over these so repeated Down reaches titles instead of stopping on an escape.
+const LEAD_KEYS = ["label:", "bp-lead:"];
+
+export function isBpLeadKey(key: string | undefined): boolean {
+  return key !== undefined && LEAD_KEYS.some((p) => key.startsWith(p));
+}
+
+export type BpRailPick = { el: HTMLElement; revert: BpRevert };
+
+/**
+ * True when the origin sits in a rail that IS its own vertical scroller, so the
+ * only way in or out of a row is a rail index.
+ *
+ * Same test centerScroll uses to refuse to drive the page: the rail row's parent
+ * is the [data-bp-scroll-y] element. It answers true on home, anime, shows,
+ * movies and discover, and false on bp-detail, bp-person and search, which put
+ * rail rows deeper inside a real overflow-y-auto scroller alongside focusables
+ * that are not rail rows. Those must keep the full page fallback, and the
+ * comment in centerScroll records what breaking that looked like.
+ *
+ * A row whose index does not parse answers false too, so a malformed
+ * data-bp-rail-row keeps the slow path rather than losing the move.
+ */
+export function bpInSelfRail(el: HTMLElement): boolean {
+  const row = el.closest<HTMLElement>("[data-bp-rail-row]");
+  const rail = row?.parentElement;
+  if (!row || !rail) return false;
+  if (!(Number(row.dataset.bpRailRow ?? -1) >= 0)) return false;
+  return rail === el.closest<HTMLElement>("[data-bp-scroll-y]");
+}
+
+const HEAD_TABS = "[data-bp-head-tabs]";
+
+/** The card Up or Down lands on: the one the row remembers, else the nearest on Studio's Home. */
+function bpRailCell(
+  cells: readonly Measured[],
+  rowKey: string,
+  from: HTMLElement,
+): Measured | undefined {
+  const wantKey = rowKey ? readBpRowPosition(railRouteKey, rowKey) : null;
+  const kept = wantKey && cells.find((c) => c.el.dataset.bpRestoreKey === wantKey);
+  if (kept) return kept;
+  // A row can say where it starts, as the watch order does at the open part.
+  const start = cells.find((c) => c.el.dataset.bpRowStart === "true");
+  if (start) return start;
+  // Landing on a lead tile every time would mean repeated Down never reaches
+  // content, so the first-card fallback steps over it. Both namespaces, from
+  // one predicate: this used to test the "label:" prefix alone, so Discover's
+  // five "bp-lead:" tiles were never skipped and every Down into a band parked
+  // on "Genres, Surprise me" rather than on a genre. Do NOT add a second
+  // string literal here when a third prefix appears; the two drifted once.
+  const own = cells.filter((c) => !isBpLeadKey(c.el.dataset.bpRestoreKey));
+  // Home mixes wide cards and posters, so the first card of the next row can be a long way
+  // from the one the ring is on.
+  if (own.length > 1 && railRouteKey === "home" && from.closest("[data-bp-studio]")) {
+    const r = from.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    return own.reduce((near, c) =>
+      Math.abs(c.rect.cx - x) < Math.abs(near.rect.cx - x) ? c : near,
+    );
+  }
+  return own[0] ?? cells[0];
+}
+
+/** Up and Down inside a row whose heading carries tabs: from a card to the chosen tab, and back. */
+function bpHeadStep(row: HTMLElement, from: HTMLElement, dir: BpDir): HTMLElement | null {
+  const tabs = row.querySelector<HTMLElement>(HEAD_TABS);
+  if (!tabs) return null;
+  if (!tabs.contains(from)) {
+    if (dir !== "up" || !from.closest("[data-bp-scroll-x]")) return null;
+    return tabs.querySelector<HTMLElement>('[aria-selected="true"]');
+  }
+  if (dir !== "down") return null;
+  const cards = measureFocusables(row).filter(
+    (c) => !tabs.contains(c.el) && !isBpLeadKey(c.el.dataset.bpRestoreKey),
+  );
+  const section = tabs.parentElement?.parentElement?.closest<HTMLElement>(ROW);
+  const card = bpRailCell(cards, section?.dataset.bpRowKey ?? "", from);
+  // The cards are still on their way: the ring waits for them on its tab.
+  return card?.el ?? (row.querySelector("[data-bp-head-wait]") ? from : null);
+}
+
+export function bpRailStep(from: HTMLElement, dir: BpDir): BpRailPick | null {
+  const row = from.closest<HTMLElement>("[data-bp-rail-row]");
+  const rail = row?.parentElement;
+  if (!row || !rail) return null;
+
+  const at = Number(row.dataset.bpRailRow ?? -1);
+  if (at < 0) return null;
+  const step = dir === "down" ? 1 : -1;
+
+  const head = bpHeadStep(row, from, dir);
+  if (head) return { el: head, revert: NO_REVERT };
+
+  for (let i = at + step; i >= 0; i += step) {
+    const target = rail.querySelector<HTMLElement>(`[data-bp-rail-row="${i}"]`);
+    if (!target) return null;
+    const revert = revealBpRows(target);
+    const panels = hasPanels(target);
+    const measured = measureFocusables(target);
+    const all = panels ? inSightOfPanel(measured) : measured;
+    if (all.length === 0) {
+      revert();
+      continue;
+    }
+    // The tabs in a heading are reached from the row's own cards, or while it has none.
+    const cards = all.filter((c) => !c.el.closest(HEAD_TABS));
+    const chosen = all.filter((c) => c.el.getAttribute("aria-selected") === "true");
+    const cells = cards.length > 0 ? cards : chosen.length > 0 ? chosen : all;
+    const section = target.matches(ROW) ? target : target.querySelector<HTMLElement>(ROW);
+    // Side by side tiles have a memory each, and only the first would be asked for its own.
+    const rowKey = panels ? "" : (section?.dataset.bpRowKey ?? "");
+    const best = bpRailCell(cells, rowKey, from) ?? cells[0];
+    anchorX = best.rect.cx;
+    return { el: best.el, revert };
+  }
+  return null;
+}
+
+export function setBpAnchorFrom(el: HTMLElement): void {
+  const r = el.getBoundingClientRect();
+  anchorX = r.left + r.width / 2;
+}

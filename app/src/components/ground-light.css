@@ -1,0 +1,36 @@
+/* What lies behind the pages (lib/theme-ground.ts). It stands still: nothing here moves or is drawn
+   again while a page scrolls over it. */
+.ground-light,
+.ground-light > * {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.ground-light {
+  z-index: -30;
+  contain: strict;
+  background: var(--color-canvas);
+}
+.ground-light > div:not([data-first]) {
+  animation: ground-light-in 900ms ease-in-out both;
+}
+@keyframes ground-light-in {
+  from {
+    opacity: 0;
+  }
+}
+/* A little grain, or the soft light would show as steps on a large screen. */
+.ground-light > i {
+  background: url("../assets/ground-grain.png") 0 0 / 128px;
+}
+:root[data-in-browser] .ground-light > i {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ground-light > div:not([data-first]) {
+    animation: none;
+  }
+}
+:root[data-in-browser] .ground-light > div:not([data-first]) {
+  animation: none;
+}

@@ -1,0 +1,94 @@
+import { useEffect, useMemo, useState } from "react";
+import { programsById } from "@/lib/iptv/epg-resolver";
+import { getCachedEpg, loadEpg, subscribeEpg } from "@/lib/iptv/epg-store";
+import { deriveEpgUrls } from "@/lib/iptv/m3u";
+import { findCurrent } from "@/lib/iptv/xmltv";
+import { guideOnlySources } from "@/lib/iptv/playlist-sources";
+import { usePlaylists } from "@/lib/iptv/playlists-store";
+import type { EpgIndex, EpgProgram, IptvPlaylistSource } from "@/lib/iptv/types";
+
+/** A playlist's guide, with the guides that stand on their own added to it. */
+export function useEpg(source: IptvPlaylistSource | null): {
+  index: EpgIndex | null;
+  loading: boolean;
+  error: string | null;
+  configured: boolean;
+} {
+  const [index, setIndex] = useState<EpgIndex | null>(() =>
+    source ? getCachedEpg(source.id) : null,
+  );
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const playlists = usePlaylists();
+  const guides = useMemo(() => guideOnlySources(playlists), [playlists]);
+  const extraKey = guides.map((guide) => `${guide.url} ${guide.userAgent ?? ""}`).join("|");
+  const configured = useMemo(() => {
+    if (!source) return false;
+    const own = source.epgUrl ? [source.epgUrl] : deriveEpgUrls(source.url);
+    return own.length > 0 || guides.length > 0;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source?.epgUrl, source?.url, extraKey]);
+
+  useEffect(() => {
+    if (!source) {
+      setIndex(null);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+    const own = source.epgUrl ? [source.epgUrl] : deriveEpgUrls(source.url);
+    const urls = [...new Set(own)];
+    const others = guides.filter((guide) => !urls.includes(guide.url));
+    if (urls.length + others.length === 0) {
+      setIndex(null);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+    let cancelled = false;
+    setError(null);
+    setLoading(true);
+    loadEpg({ playlistId: source.id, urls, userAgent: source.userAgent, guides: others })
+      .then((idx) => {
+        if (cancelled) return;
+        setIndex(idx);
+        setLoading(false);
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setError(e instanceof Error ? e.message : String(e));
+        setLoading(false);
+      });
+    const unsub = subscribeEpg(() => {
+      if (cancelled) return;
+      const next = getCachedEpg(source.id);
+      if (next) setIndex(next);
+    });
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source?.id, source?.url, source?.epgUrl, source?.userAgent, extraKey]);
+
+  return { index, loading, error, configured };
+}
+
+export function useNowTick(intervalMs = 30_000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), intervalMs);
+    return () => window.clearInterval(t);
+  }, [intervalMs]);
+  return now;
+}
+
+export function nowOn(
+  index: EpgIndex | null,
+  tvgId: string | null,
+  now: number,
+): { current: EpgProgram | null; next: EpgProgram | null } {
+  if (!index || !tvgId) return { current: null, next: null };
+  const arr = programsById(index, tvgId);
+  return findCurrent(arr, now);
+}

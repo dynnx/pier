@@ -1,0 +1,11 @@
+import Foundation
+
+@MainActor
+final class SublingOverlay {
+    private var textCache: [String: String] = [:], failedTexts: Set<String> = [], textTries: [String: Int] = [:]
+    private var trackKey = "sent", mediaId: String? = "film", tornDown = false
+    /// How often the page was given the list again.
+    private(set) var sent = 0
+    private func sendTracks() { sent += 1 }
+    func read(_ file: String) async -> String? { await text(of: file) }
+

@@ -1,0 +1,35 @@
+// Studio look: Home.
+const studioHome: Record<string, string> = {
+  "studioHome.seasonEpisode": "सीज़न {season}, एपिसोड {episode}",
+  "studioHome.liveWatched": "लाइव, {ago} देखा गया",
+  "Show labels and scores on Home posters": "होम के पोस्टर पर लेबल और स्कोर दिखाएँ",
+  "studioHome.newEpisodesCaption": "आपके देखे जा रहे शो से",
+  "studioHome.becauseYouWatched": "क्योंकि आपने {title} देखा",
+  "Because you finished it": "क्योंकि आपने इसे पूरा किया",
+  "For this time of day": "दिन के इस समय के लिए",
+  "More for this time of day": "दिन के इस समय के लिए और",
+  "An easy start to the day": "दिन की आसान शुरुआत",
+  "A slow weekend morning": "सप्ताहांत की सुकून भरी सुबह",
+  "Short episodes for breakfast": "नाश्ते के साथ छोटे एपिसोड",
+  "For the whole family": "पूरे परिवार के लिए",
+  "An afternoon adventure": "दोपहर का रोमांच",
+  "Good films for tonight": "आज रात के लिए अच्छी फ़िल्में",
+  "A series for the evening": "शाम के लिए सीरीज़",
+  "Movie night": "मूवी नाइट",
+  "Shorter films for late": "देर रात के लिए छोटी फ़िल्में",
+  "Short episodes before bed": "सोने से पहले छोटे एपिसोड",
+  "Mysteries for a late night": "देर रात के रहस्य",
+  "studioHome.becauseYouFinished": "क्योंकि आपने {title} पूरा किया",
+  "Anime This Season": "इस सीज़न के ऐनिमे",
+  "studioHome.comingUpCaption": "अगले दो हफ़्तों में",
+  "New Releases": "नई रिलीज़",
+  "Coming Up": "आगामी",
+  "studioHome.readingCaption": "मंगा, किताबें और लाइट नॉवेल",
+  "studioHome.pauseSlideshow": "स्लाइडशो रोकें",
+  "studioHome.playSlideshow": "स्लाइडशो चलाएँ",
+  "studioHome.liveInContinue": "देखना जारी रखें में लाइव टीवी",
+  "studioHome.liveInContinueHint":
+    "पिछले एक दिन में देखे गए लाइव चैनल दिखाता है। सिर्फ़ फ़िल्में और शो रखने के लिए इसे बंद करें।",
+};
+
+export default studioHome;

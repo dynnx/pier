@@ -1,0 +1,148 @@
+const plugins: Record<string, string> = {
+  Plugins: "Plugin",
+  Repositories: "Kho lưu trữ",
+  "Installed plugins": "Plugin đã cài",
+  "Plugin repositories": "Kho lưu trữ plugin",
+  "Plugins run in the desktop app. Open Pier on your computer to add and manage them.":
+    "Plugin chạy trong ứng dụng máy tính. Mở Pier trên máy tính để thêm và quản lý.",
+  "Use plugins": "Dùng plugin",
+  "Plugins are small scripts that look for streams on sites Pier does not know about. Everything here was installed by you, from repositories you chose.":
+    "Plugin là những tập lệnh nhỏ tìm luồng phát trên các trang mà Pier không biết. Mọi thứ ở đây đều do bạn tự cài từ các kho lưu trữ bạn đã chọn.",
+  "Ask every enabled plugin for streams when you press Play. Turn this off to pause them all without removing anything.":
+    "Hỏi mọi plugin đang bật để lấy luồng phát khi bạn nhấn Phát. Tắt để tạm dừng tất cả mà không gỡ gì cả.",
+  "Group by repository": "Nhóm theo kho lưu trữ",
+  "Show one source per repository in the picker instead of one per plugin. Useful when a repository ships many small providers.":
+    "Hiển thị một nguồn cho mỗi kho lưu trữ trong trình chọn luồng thay vì một nguồn cho mỗi plugin. Hữu ích khi một kho có nhiều nhà cung cấp nhỏ.",
+  "Also use plugins for background checks": "Dùng plugin cho cả các kiểm tra chạy nền",
+  "Let auto-download and the next-episode prefetch ask plugins too. Off keeps plugins to the moment you press Play.":
+    "Cho phép tải tự động và tải trước tập tiếp theo cũng hỏi plugin. Khi tắt, plugin chỉ hoạt động lúc bạn nhấn Phát.",
+  "Wait time": "Thời gian chờ",
+  "Plugins share the addon wait time, {n} seconds unless you changed it under Streaming sources.":
+    "Plugin dùng chung thời gian chờ của tiện ích bổ sung: {n} giây, trừ khi bạn đã đổi trong Nguồn phát trực tuyến.",
+  "Check safety notices": "Kiểm tra thông báo an toàn",
+  "Once a day, download a short list of plugins that were found to be harmful and turn them off. Nothing about you is sent.":
+    "Mỗi ngày một lần, tải một danh sách ngắn các plugin bị phát hiện là có hại và tắt chúng. Không gửi bất kỳ thông tin nào về bạn.",
+  "Plugins are paused. Turn on Use plugins above to run them.":
+    "Plugin đang tạm dừng. Bật Dùng plugin ở trên để chạy.",
+  "Nothing installed yet": "Chưa cài gì",
+  "Add a repository, then install the providers you want. They show up here.":
+    "Thêm một kho lưu trữ, rồi cài các nhà cung cấp bạn muốn. Chúng sẽ hiện ở đây.",
+  "Add a repository": "Thêm kho lưu trữ",
+  "Movies and series": "Phim và phim bộ",
+  Script: "Tập lệnh",
+  Verified: "Đã xác minh",
+  "v{version} available": "Có v{version}",
+  "Paused after {n} failures. Turn it back on to try again.":
+    "Tạm dừng sau {n} lần lỗi. Bật lại để thử lần nữa.",
+  "Needs Pier {version} or newer.": "Cần Pier {version} trở lên.",
+  "This file is not a stream plugin.": "Tệp này không phải plugin luồng phát.",
+  "Turned off by its repository.": "Bị kho lưu trữ tắt.",
+  "Plugin files changed on disk. Reinstall it from its repository.":
+    "Tệp plugin trên đĩa đã thay đổi. Cài lại từ kho lưu trữ của nó.",
+  "Files changed": "Tệp đã thay đổi",
+  "No longer listed by its repository.": "Kho lưu trữ không còn liệt kê plugin này.",
+  "Hidden by parental controls": "Bị ẩn bởi kiểm soát của phụ huynh",
+  "Disabled by a safety notice": "Bị tắt bởi thông báo an toàn",
+  "Timed out after {n} seconds.": "Hết thời gian chờ sau {n} giây.",
+  "Timed out on the last {count} titles.": "Hết thời gian chờ ở {count} tiêu đề gần nhất.",
+  "Stopped with: {error}": "Dừng với lỗi: {error}",
+  "Could not start: {error}": "Không thể khởi động: {error}",
+  "Needs a TMDB id for this title.": "Cần id TMDB cho tiêu đề này.",
+  "Plugin files": "Tệp plugin",
+  "v{version} from {repo}, installed {when}.": "v{version} từ {repo}, cài {when}.",
+  "Update to v{version}": "Cập nhật lên v{version}",
+  "Revert to v{version}": "Quay về v{version}",
+  Reaches: "Truy cập",
+  "Any public website. This plugin did not say which sites it uses.":
+    "Bất kỳ trang web công khai nào. Plugin này không cho biết nó dùng những trang nào.",
+  "Seen so far: {hosts}": "Đã thấy đến nay: {hosts}",
+  "Limit to these hosts": "Giới hạn ở các tên miền này",
+  "Allow any host": "Cho phép mọi tên miền",
+  "Recent activity": "Hoạt động gần đây",
+  "Found {count} streams for {title} in {seconds}s":
+    "Tìm thấy {count} luồng phát cho {title} trong {seconds} giây",
+  "No streams for {title}": "Không có luồng phát cho {title}",
+  "Nothing yet. Kept on this computer only.": "Chưa có gì. Chỉ lưu trên máy tính này.",
+  "Check it works": "Kiểm tra hoạt động",
+  "Runs this plugin on a real title and shows what came back.":
+    "Chạy plugin này với một tiêu đề thật và hiển thị kết quả trả về.",
+  "Checking…": "Đang kiểm tra…",
+  "Found {count} streams in {seconds}s.": "Tìm thấy {count} luồng phát trong {seconds} giây.",
+  "{requests} requests": "{requests} yêu cầu",
+  "No streams came back.": "Không có luồng phát nào trả về.",
+  "Failed: {error}": "Thất bại: {error}",
+  "Installed {name}.": "Đã cài {name}.",
+  "Removed {name}.": "Đã gỡ {name}.",
+  "Updated {name} to v{version}.": "Đã cập nhật {name} lên v{version}.",
+  "Reverted {name} to v{version}.": "Đã đưa {name} về v{version}.",
+  "Paste the manifest link of a repository you trust. Pier reads its own plugin repositories and provider-script repositories as they are, and installs nothing until you choose to.":
+    "Dán liên kết manifest của một kho lưu trữ bạn tin tưởng. Pier đọc nguyên trạng cả kho plugin của Pier lẫn kho tập lệnh nhà cung cấp, và không cài gì cho đến khi bạn chọn.",
+  "Repository link": "Liên kết kho lưu trữ",
+  "Any GitHub link works, raw or not. Pier adds /manifest.json when it is missing. Paste several to add them all.":
+    "Mọi liên kết GitHub đều dùng được, raw hay không. Pier tự thêm /manifest.json nếu thiếu. Dán nhiều liên kết để thêm tất cả.",
+  "Only https links are accepted.": "Chỉ chấp nhận liên kết https.",
+  "That link did not answer.": "Liên kết đó không phản hồi.",
+  "This does not look like a plugin repository. Pier expects { name, plugins } or a provider-script manifest with scrapers.":
+    "Đây có vẻ không phải kho lưu trữ plugin. Pier cần { name, plugins } hoặc một manifest tập lệnh nhà cung cấp có scrapers.",
+  "This is a manga repository. Add it from the Manga page.":
+    "Đây là kho lưu trữ manga. Hãy thêm từ trang Manga.",
+  "Already added.": "Đã thêm rồi.",
+  "Added {repo} with {count} providers.": "Đã thêm {repo} với {count} nhà cung cấp.",
+  "Your repositories": "Kho lưu trữ của bạn",
+  "No repositories yet": "Chưa có kho lưu trữ",
+  "Add one above. Nothing installs until you pick a plugin.":
+    "Thêm một kho ở trên. Không cài gì cho đến khi bạn chọn một plugin.",
+  "{count} plugins": "{count} plugin",
+  "{count} installed": "{count} đã cài",
+  "checked {when}": "đã kiểm tra {when}",
+  "{count} updates available": "{count} bản cập nhật",
+  "Update all": "Cập nhật tất cả",
+  "Remove and uninstall {count}?": "Gỡ và xóa {count} plugin?",
+  "Could not reach this repository. Installed plugins keep working.":
+    "Không thể kết nối tới kho lưu trữ này. Các plugin đã cài vẫn hoạt động.",
+  "This repository lists no plugins.": "Kho lưu trữ này không liệt kê plugin nào.",
+  "This repository is not for stream plugins.": "Kho lưu trữ này không dành cho plugin luồng phát.",
+  "Not a stream plugin: it exports no getStreams or streams function.":
+    "Không phải plugin luồng phát: không xuất hàm getStreams hay streams.",
+  "File is larger than 2 MB.": "Tệp lớn hơn 2 MB.",
+  "Checksum did not match the manifest.": "Tổng kiểm tra không khớp với manifest.",
+  "Checking for updates": "Kiểm tra cập nhật",
+  "Check repositories daily": "Kiểm tra kho lưu trữ hằng ngày",
+  "Once a day, look for newer versions and show an Update button here. Pier never installs an update by itself.":
+    "Mỗi ngày một lần, tìm phiên bản mới hơn và hiện nút Cập nhật ở đây. Pier không bao giờ tự cài bản cập nhật.",
+  "Settings this plugin asked for. Stored only in this browser and on your Pier server.":
+    "Cài đặt mà plugin này yêu cầu. Chỉ lưu trong trình duyệt này và trên máy chủ Pier của bạn.",
+  "Settings this plugin asked for. Stored on this computer only.":
+    "Cài đặt mà plugin này yêu cầu. Chỉ lưu trên máy tính này.",
+  "This plugin's settings form failed to load: {error}":
+    "Không tải được biểu mẫu cài đặt của plugin này: {error}",
+  "{n} of {m} answered, {k} failed": "{n}/{m} đã phản hồi, {k} thất bại",
+  "Install all": "Cài tất cả",
+  "Installing {done} of {total}": "Đang cài {done}/{total}",
+  "Small scripts that find streams, manga and books on sites Pier does not know about, installed from repositories you choose.":
+    "Những tập lệnh nhỏ tìm luồng phát, manga và sách trên các trang mà Pier không biết, cài từ các kho lưu trữ bạn chọn.",
+  "Remove all": "Gỡ tất cả",
+  "{count} plugin": "{count} plugin",
+  "{count} update available": "{count} bản cập nhật",
+  "Added {repo} with {count} provider.": "Đã thêm {repo} với {count} nhà cung cấp.",
+  "Found {count} stream for {title} in {seconds}s":
+    "Tìm thấy {count} luồng phát cho {title} trong {seconds} giây",
+  "Found {count} stream in {seconds}s.": "Tìm thấy {count} luồng phát trong {seconds} giây.",
+  "{requests} request": "{requests} yêu cầu",
+  "The site blocks apps and only lets web browsers in, so Pier can't use it.":
+    "Trang này chặn ứng dụng và chỉ cho trình duyệt web truy cập, nên Pier không dùng được.",
+  "The site refused Pier's request.":
+    "Trang đã từ chối yêu cầu của Pier.",
+  "The site is down or can't be reached.":
+    "Trang đang ngừng hoạt động hoặc không truy cập được.",
+  "The site has changed. This extension may need an update.":
+    "Trang đã thay đổi. Tiện ích này có thể cần cập nhật.",
+  "Try another extension you have.":
+    "Hãy thử một tiện ích khác bạn đang có.",
+  "Search for a title": "Tìm một tựa truyện",
+  "This source has no list to look through, only a search.":
+    "Nguồn này không có danh sách để duyệt, chỉ có tìm kiếm.",
+  "No titles came back.": "Không có tựa nào được trả về.",
+};
+
+export default plugins;

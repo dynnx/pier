@@ -1,0 +1,35 @@
+// Studio look: Home.
+const studioHome: Record<string, string> = {
+  "studioHome.seasonEpisode": "シーズン{season}、第{episode}話",
+  "studioHome.liveWatched": "ライブ、{ago}に視聴",
+  "Show labels and scores on Home posters": "ホームのポスターにラベルとスコアを表示",
+  "studioHome.newEpisodesCaption": "視聴中の番組から",
+  "studioHome.becauseYouWatched": "「{title}」を観たあなたに",
+  "Because you finished it": "最後まで楽しんだあなたへ",
+  "For this time of day": "この時間帯におすすめ",
+  "More for this time of day": "この時間帯におすすめ（続き）",
+  "An easy start to the day": "一日を気楽に始める",
+  "A slow weekend morning": "週末のゆったりした朝",
+  "Short episodes for breakfast": "朝食のおともに短いエピソード",
+  "For the whole family": "家族みんなで",
+  "An afternoon adventure": "午後の冒険",
+  "Good films for tonight": "今夜観たい良作映画",
+  "A series for the evening": "夜に観るシリーズ",
+  "Movie night": "映画の夜",
+  "Shorter films for late": "夜遅くに観る短めの映画",
+  "Short episodes before bed": "寝る前の短いエピソード",
+  "Mysteries for a late night": "夜更けのミステリー",
+  "studioHome.becauseYouFinished": "「{title}」を最後まで楽しんだあなたへ",
+  "Anime This Season": "今期のアニメ",
+  "studioHome.comingUpCaption": "今後2週間",
+  "New Releases": "新着作品",
+  "Coming Up": "まもなく配信",
+  "studioHome.readingCaption": "マンガ、本、ライトノベル",
+  "studioHome.pauseSlideshow": "スライドショーを一時停止",
+  "studioHome.playSlideshow": "スライドショーを再生",
+  "studioHome.liveInContinue": "「続きを見る」にライブ TV を表示",
+  "studioHome.liveInContinueHint":
+    "この 1 日に見たライブチャンネルを表示します。オフにすると映画と番組だけになります。",
+};
+
+export default studioHome;

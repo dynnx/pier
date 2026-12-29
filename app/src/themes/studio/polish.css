@@ -1,0 +1,605 @@
+/*
+ * Studio's finishing pass: one lettering for titles, one frame for pictures, quiet art, plain
+ * settings. Everything is gated behind Studio, so the other looks keep their own drawing.
+ * The player, Big Picture and the phone page are left alone.
+ */
+
+:root[data-theme-layout="studio"] {
+  --studio-frame-radius: 6px;
+  --studio-frame-edge: inset 0 0 0 1px color-mix(in srgb, #fff 10%, transparent);
+  /* Four sizes: page title, section title, text, small text. */
+  --studio-text-title: 32px;
+  --studio-text-section: 20px;
+  --studio-text-label: 15px;
+  --studio-text-meta: 13.5px;
+  --studio-text-micro: 13.5px;
+  /* Every page starts at the same line, pictures and text alike. */
+  --page-x: var(--studio-page-x);
+  --page-hero-x: var(--studio-page-x);
+}
+
+/* Titles in the same clean sans as the text, a step heavier, unless someone chose a font of their
+ * own. Pier classic keeps the lettering it always had: that and its colours are all it changes. */
+:root[data-theme-layout="studio"]:not([data-own-font]):not([data-theme-preset="cool-grey"]) {
+  --studio-font-title: var(--font-sans);
+  --studio-title-weight: 600;
+}
+/* The big names on a banner and a title page are drawn in the text's font; in Pier classic they are titles too. */
+:root[data-theme-layout="studio"][data-theme-preset="cool-grey"]:not([data-own-font])
+  :is([data-studio-hero] h2, [data-banner-title], .studio-full-name-big):not([data-bp-root] *) {
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+:root[data-theme-layout="studio"]
+  :is([data-studio-heading], [data-row-head] h3, [data-studio-hero] h1):not([data-bp-root] *) {
+  font-family: var(--studio-font-title, var(--font-display));
+  font-weight: var(--studio-title-weight, 500);
+  letter-spacing: -0.01em;
+}
+:root[data-theme-layout="studio"] [data-row-head] h3 {
+  font-size: var(--studio-text-section);
+  line-height: 28px;
+}
+
+/* In a light theme a banner's picture washes out to a light page, so its words are dark there and
+ * the wash reaches as far as they do. White on it, or dark on the bare picture, can't be read. */
+:root[data-theme-layout="studio"][data-theme-mode="light"] [data-banner-words] {
+  --color-white: var(--color-ink);
+}
+:root[data-theme-layout="studio"][data-theme-mode="light"]
+  [data-studio-hero]
+  [data-hero-shadow]
+  > :first-child {
+  background-image: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-canvas) 92%, transparent) 30%,
+    color-mix(in srgb, var(--color-canvas) 72%, transparent) 52%,
+    transparent 85%
+  );
+}
+
+/* The same for the picture a title's page opens with. */
+:root[data-theme-layout="studio"][data-theme-mode="light"]:not([data-living-color])
+  .studio-title-page
+  .studio-full-shade {
+  background:
+    linear-gradient(
+      0deg,
+      var(--shade) 3%,
+      color-mix(in srgb, var(--shade) 92%, transparent) 26%,
+      color-mix(in srgb, var(--shade) 50%, transparent) 50%,
+      transparent 76%
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--shade) 90%, transparent) 35%,
+      color-mix(in srgb, var(--shade) 66%, transparent) 55%,
+      transparent 86%
+    );
+}
+[dir="rtl"]:root[data-theme-layout="studio"][data-theme-mode="light"]:not([data-living-color])
+  .studio-title-page
+  .studio-full-shade {
+  background:
+    linear-gradient(
+      0deg,
+      var(--shade) 3%,
+      color-mix(in srgb, var(--shade) 92%, transparent) 26%,
+      color-mix(in srgb, var(--shade) 50%, transparent) 50%,
+      transparent 76%
+    ),
+    linear-gradient(
+      -90deg,
+      color-mix(in srgb, var(--shade) 90%, transparent) 35%,
+      color-mix(in srgb, var(--shade) 66%, transparent) 55%,
+      transparent 86%
+    );
+}
+:root[data-theme-layout="studio"][data-theme-mode="light"]:not([data-living-color])
+  .studio-title-page
+  :is(.studio-full-name-big, .studio-full-name-big *) {
+  text-shadow: none;
+}
+
+/* A theme with a see-through page (Academy, Aero, Cyanotype) still gets a solid bar where the page
+ * slides under it. For every other theme this is the colour it already had. */
+:root[data-theme-layout="studio"]:not([data-theme-preset="studio"], [data-living-color])
+  .harbor-layer-active
+  main
+  :is(
+    .studio-sticky-bar[data-stuck],
+    .sticky[class~="bg-canvas"]:not(.rounded-full, [role="dialog"] *)
+  ) {
+  background-color: rgb(from var(--color-canvas) r g b / 1);
+}
+:root[data-theme-layout="studio"]:is(
+    [data-theme-preset="studio-academy"],
+    [data-theme-preset="studio-aero"],
+    [data-theme-preset="studio-cyanotype"]
+  ):not([data-living-color])
+  [data-studio-topbar-fill] {
+  background-color: rgb(from var(--color-canvas) r g b / 0.94);
+}
+
+/* A theme with a ground of its own (lib/theme-ground.ts): every page shows it, and a bar that stays
+ * in view carries the same piece of it, so it is solid without looking like a block. The pages that
+ * step aside for it are listed with Transparency's in studio.css. */
+:root[data-ground][data-theme-layout="studio"]
+  :is(
+    .harbor-layer-active main .studio-sticky-bar[data-stuck],
+    .harbor-layer-active .studio-title-page[data-short] .anime-source-line[data-stuck],
+    .harbor-layer-active main .sticky[class~="bg-canvas"]:not(.rounded-full, [role="dialog"] *),
+    .living-behind
+  ) {
+  background: var(--ground-page);
+  background-attachment: fixed;
+}
+:root[data-ground] .studio-title-page .anime-source-line:not([data-stuck]) {
+  background: none;
+}
+/* The top bar and the shade behind the menu are the same piece of it too, going out softly. */
+:root[data-ground] [data-studio-topbar][data-studio-topbar] [data-studio-topbar-fill] {
+  bottom: -20px;
+  background: var(--ground-page);
+  background-position: 0 0;
+  background-size: 100vw 100vh;
+  mask-image: linear-gradient(#000 45%, rgb(0 0 0 / 0.78) 70%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-ground]:is([data-classic-side="open"], [data-classic-side="icons"])[data-theme-layout="studio"]
+  [data-studio-rail]::before {
+  background: var(--ground-page);
+  background-position: 0 0;
+  background-size: 100vw 100vh;
+  mask-image: linear-gradient(
+    to right,
+    rgb(0 0 0 / 0.84),
+    rgb(0 0 0 / 0.72) 45%,
+    rgb(0 0 0 / 0.5) 72%,
+    rgb(0 0 0 / 0.18) 90%,
+    transparent
+  );
+}
+[dir="rtl"]:root[data-ground]:is([data-classic-side="open"], [data-classic-side="icons"])[data-theme-layout="studio"]
+  [data-studio-rail]::before {
+  mask-image: linear-gradient(
+    to left,
+    rgb(0 0 0 / 0.84),
+    rgb(0 0 0 / 0.72) 45%,
+    rgb(0 0 0 / 0.5) 72%,
+    rgb(0 0 0 / 0.18) 90%,
+    transparent
+  );
+}
+/* The soft shade at the top of a page fades what scrolls under it into the light, not into a band. */
+:root[data-ground] [data-page-top-shade] {
+  background: var(--ground-page);
+  background-position: 100% 0;
+  background-size: 100vw 100vh;
+  mask-image: linear-gradient(rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.4) 50%, transparent);
+}
+/* The picture itself lights the whole page now. */
+:root[data-ground] [data-page-lit] {
+  display: none;
+}
+:root[data-ground] .studio-title-page .studio-full-art {
+  mask-image: linear-gradient(#000 45%, transparent 96%);
+}
+:root[data-ground] .studio-title-page .studio-full-shade {
+  mask-image: linear-gradient(#000 60%, transparent);
+}
+/* On a light theme what is dark in a picture would lie grey under the lines below it. */
+:root[data-ground][data-theme-mode="light"] .studio-title-page .studio-full-art {
+  mask-image: linear-gradient(#000 38%, transparent 74%);
+}
+/* Under the title's bar the page goes out into the same light; a mask over a page that scrolls would
+   cost far more, and would fade the line of sources that stays there too. */
+:root[data-ground] .studio-title-page .studio-full-bar::before {
+  background: var(--ground-page);
+  background-position: 100% 0;
+  background-size: 100vw 100vh;
+  mask-image: linear-gradient(#000 72%, transparent);
+}
+/* These two end where the window does, so they need no fixed attachment, which slows scrolling. */
+[dir="rtl"]:root[data-ground] [data-page-top-shade],
+[dir="rtl"]:root[data-ground] .studio-title-page .studio-full-bar::before {
+  background-position: 0 0;
+}
+:root[data-ground] .studio-title-page[data-short] .studio-full-bar::before {
+  inset-block-end: -6px;
+  mask-image: linear-gradient(#000 90%, transparent);
+}
+:root[data-ground] :is(.sports-hub.sports-hub, .ab-room) {
+  background: transparent;
+}
+
+/* Posters and stills share one corner and one thin edge, so a dark picture never melts away. */
+:root[data-theme-layout="studio"] .harbor-layer-active .harbor-card-ring {
+  box-shadow: none;
+}
+:root[data-theme-layout="studio"] .harbor-layer-active .harbor-card-ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  box-shadow: var(--studio-frame-edge);
+  pointer-events: none;
+}
+:root[data-theme-layout="studio"]
+  .harbor-layer-active
+  button.group:is(:hover, :focus-visible)
+  .harbor-card-ring::after {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 34%, transparent);
+}
+
+/* Ratings, ribbons and awards wait until a poster is pointed at or reached by keyboard. */
+:root[data-theme-layout="studio"] .harbor-layer-active [data-card-badges] {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+:root[data-theme-layout="studio"]
+  .harbor-layer-active
+  :is([data-media-card], .group):is(:hover, :focus-visible, :focus-within)
+  [data-card-badges] {
+  opacity: 1;
+}
+
+/* Names stand right under their poster, and every name has room for two lines, so rows are the same
+   distance apart. "Hide titles under posters" is the only thing that takes them away. What friends
+   gave is in the hover preview and the title page; here it stays for screen readers. */
+:root[data-theme-layout="studio"] .harbor-row-track [data-poster-card-caption] > div {
+  justify-content: flex-start;
+  min-height: 36px;
+}
+:root[data-theme-layout="studio"]
+  .harbor-row-track
+  :is(
+    [data-poster-card-caption]:not([data-names]),
+    [data-poster-card-caption] > [data-poster-friend-ratings]
+  ) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A row that goes on fades out at that end. */
+:root[data-theme-layout="studio"] .harbor-row-track[data-more="end"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+}
+:root[data-theme-layout="studio"] .harbor-row-track[data-more="start"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent);
+}
+:root[data-theme-layout="studio"] .harbor-row-track[data-more="both"] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 56px,
+    #000 calc(100% - 56px),
+    transparent
+  );
+}
+[dir="rtl"]:root[data-theme-layout="studio"] .harbor-row-track[data-more="end"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent);
+}
+[dir="rtl"]:root[data-theme-layout="studio"] .harbor-row-track[data-more="start"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+}
+
+/* The page's scroll bar shows while the pointer is over the page. */
+:root[data-theme-layout="studio"] .harbor-layer-active main:not(:hover) {
+  scrollbar-color: transparent transparent;
+}
+
+/* Settings: thin lines between rows, no panel around them. */
+:root[data-theme-layout="studio"]
+  .harbor-settings-shell
+  .harbor-settings-section
+  > .harbor-settings-group {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+}
+:root[data-theme-layout="studio"] .harbor-settings-shell .harbor-settings-section .hset-row {
+  margin-inline: 0;
+  inline-size: 100%;
+  padding-inline: 0;
+}
+:root[data-theme-layout="studio"]
+  .harbor-settings-shell
+  .harbor-settings-section
+  .hset-row::before {
+  inset-inline: 0;
+  background: color-mix(in srgb, var(--color-ink) 9%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme-layout="studio"] :is([data-card-badges], [data-poster-card-caption]) {
+    transition: none !important;
+  }
+}
+
+/*
+ * Headings that set their own size are brought to the same two sizes. They all come out in the
+ * title lettering, so a page never mixes 19, 20, 22 and 24.
+ */
+:root[data-theme-layout="studio"]
+  .harbor-layer-active
+  main
+  :is(h1, h2, h3):is(
+    [class*="text-[19px]"],
+    [class*="text-[20px]"],
+    [class*="text-[21px]"],
+    [class*="text-[22px]"],
+    [class*="text-[24px]"],
+    [class*="text-[26px]"],
+    [class*="--studio-text-section"]
+  ) {
+  font-family: var(--studio-font-title, var(--font-display));
+  font-size: var(--studio-text-section);
+  font-weight: var(--studio-title-weight, 500);
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+:root[data-theme-layout="studio"]
+  .harbor-layer-active
+  main
+  :is(h1, h2, h3):is(
+    [class*="text-[28px]"],
+    [class*="text-[30px]"],
+    [class*="text-[32px]"],
+    [class*="text-[34px]"],
+    [class*="text-[36px]"],
+    [class*="text-[44px]"],
+    [class*="--studio-text-title"]
+  ):not([data-studio-hero] *) {
+  font-family: var(--studio-font-title, var(--font-display));
+  font-size: var(--studio-text-title);
+  font-weight: var(--studio-title-weight, 500);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+/* A title page has one solid button, Play. The rest are plain until pointed at. */
+:root[data-theme-layout="studio"]
+  [data-title-actions]
+  :is(button, div).rounded-full:not(
+    .bg-ink,
+    .bg-ink *,
+    [class*="studio-primary"],
+    [class*="studio-primary"] *
+  ) {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+:root[data-theme-layout="studio"]
+  [data-title-actions]
+  button.rounded-full:not(
+    .bg-ink,
+    .bg-ink *,
+    [class*="studio-primary"],
+    [class*="studio-primary"] *
+  ):hover {
+  background-color: var(--studio-hover);
+}
+
+/* Top 10: an outlined white number tucked behind its poster's edge, so the posters sit close. */
+:root[data-theme-layout="studio"] button:has(> [data-rank-number]) {
+  aspect-ratio: 228 / 214 !important;
+}
+:root[data-theme-layout="studio"] button:has(> [data-rank-number]) > [data-preview-anchor] {
+  width: 70%;
+}
+:root[data-theme-layout="studio"] button:has(> [data-rank-number]) > p {
+  display: none;
+}
+:root[data-theme-layout="studio"] [data-rank-number] {
+  inset-inline-start: auto !important;
+  inset-inline-end: 58%;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding-bottom: 2cqw;
+  font-family: var(--studio-font-title, var(--font-display)) !important;
+  font-size: 84cqw !important;
+  font-weight: 700 !important;
+  line-height: 0.74 !important;
+  letter-spacing: -0.06em !important;
+  color: var(--color-canvas) !important;
+  -webkit-text-stroke: 2px color-mix(in srgb, var(--color-ink) 82%, transparent) !important;
+  paint-order: stroke fill;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+:root[data-theme-layout="studio"] [data-rank-number] span {
+  -webkit-text-stroke: inherit !important;
+  color: inherit !important;
+  margin-inline-start: 0 !important;
+}
+:root[data-theme-layout="studio"] [data-title-actions] button.px-5:not(.bg-ink, .bg-ink *) {
+  padding-inline: 12px;
+}
+
+/* Pages led by art keep it to the very edge, with no strip for a scroll bar. */
+:root[data-theme-layout="studio"] main:is([data-art-page], [style*="--studio-home-x"]) {
+  scrollbar-width: none;
+}
+:root[data-theme-layout="studio"]
+  main:is([data-art-page], [style*="--studio-home-x"])::-webkit-scrollbar {
+  display: none;
+}
+:root[data-theme-layout="studio"] [data-title-actions] button.rounded-full.w-12 {
+  width: 42px;
+}
+/* The picture and its shade fade out together, so the page shows no line where they stop. */
+:root[data-theme-layout="studio"] .studio-title-art {
+  mask-image: linear-gradient(to bottom, #000 45%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent);
+}
+
+:root[data-theme-layout="studio"] .mix-rank {
+  font-family: var(--studio-font-title, var(--font-display)) !important;
+  font-weight: 500;
+  letter-spacing: -0.07em;
+  color: color-mix(in srgb, var(--color-ink) 40%, transparent);
+}
+
+/* Rows are 36px apart, and follow a picture without a hole between them. */
+:root[data-theme-layout="studio"] [data-page-rows] {
+  gap: 36px;
+}
+:root[data-theme-layout="studio"] [data-page-rows="under-art"] {
+  margin-top: -40px;
+  padding-top: 0;
+}
+
+/* Small labels are plain words, not wide-set capitals. */
+:root[data-theme-layout="studio"] .harbor-layer-active main .uppercase[class*="tracking-"] {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+/* Every page starts at the same height and the same left edge. */
+:root[data-theme-layout="studio"]
+  .harbor-layer-active
+  main:is(.pt-24, .pt-28):not([data-art-page]):not([data-live-page]):not([data-rail-flush]) {
+  padding-top: var(--studio-page-top);
+}
+:root[data-theme-layout="studio"] .harbor-hero-bleed {
+  margin-inline: calc(var(--page-x) * -1);
+}
+:root[data-theme-layout="studio"] .media-start-scroll [data-media-start] {
+  padding: 0 var(--page-x) 40px !important;
+}
+:root[data-theme-layout="studio"] .media-start-scroll [data-media-start] > .media-start-inner {
+  margin: 0;
+}
+:root[data-theme-layout="studio"] .media-start-copy h1 {
+  font-family: var(--studio-font-title, var(--font-display));
+  font-weight: var(--studio-title-weight, 500);
+}
+:root[data-theme-layout="studio"] .media-start-copy h1 > span {
+  display: none;
+}
+:root[data-theme-layout="studio"] .media-start-aside {
+  padding-inline: var(--page-x);
+}
+:root[data-theme-layout="studio"] .media-start-aside > div {
+  margin: 0;
+}
+/* Live TV already has its name at the top of the page. */
+:root[data-theme-layout="studio"] .media-start-page[data-media-start="live"] h1 {
+  display: none;
+}
+
+/* Settings: the same two title sizes. */
+:root[data-theme-layout="studio"] .harbor-settings-shell :is(h1, h2, .sset-brand):not(.hset-row *) {
+  font-family: var(--studio-font-title, var(--font-display));
+  font-weight: var(--studio-title-weight, 500);
+  letter-spacing: -0.01em;
+}
+:root[data-theme-layout="studio"] .harbor-settings-shell h1 {
+  font-size: 32px;
+  line-height: 1.2;
+}
+:root[data-theme-layout="studio"] .harbor-settings-shell h2:not(.hset-row *) {
+  font-size: 21px;
+  line-height: 28px;
+}
+
+/* Part titles on a page match the row titles. */
+:root[data-theme-layout="studio"]
+  .harbor-layer-active
+  main
+  h2:is(
+    [class*="text-[15px]"],
+    [class*="text-[15.5px]"],
+    [class*="text-[16px]"],
+    [class*="text-[17px]"],
+    [class*="text-[18px]"]
+  ):not([data-studio-hero] *):not([data-media-card] *) {
+  font-family: var(--studio-font-title, var(--font-display));
+  font-size: 21px;
+  font-weight: var(--studio-title-weight, 500);
+  letter-spacing: -0.005em;
+}
+
+/* Empty pages are words on the page, not a dashed box. */
+:root[data-theme-layout="studio"] .harbor-layer-active main .border-dashed.text-center {
+  border-color: transparent;
+  background: none;
+}
+
+/* Music uses the same title lettering. */
+:root[data-theme-layout="studio"] .studio-music-title h1 {
+  font-family: var(--studio-font-title, var(--font-display));
+  font-weight: var(--studio-title-weight, 500);
+  letter-spacing: -0.01em;
+}
+
+/* The page title says where you are; no second label above it. */
+:root[data-theme-layout="studio"] [data-page-eyebrow] {
+  display: none;
+}
+
+/* The Media heading on a title page starts on the same line as the headings around it. */
+:root[data-theme-layout="studio"] [data-media-gallery] {
+  padding-inline-start: 0;
+}
+:root[data-theme-layout="studio"] [data-media-gallery] > div > h3 {
+  font-size: var(--studio-text-section);
+}
+
+/* Settings: a row's arrow is one size, centred, and ends at the same right edge on every row. */
+:root[data-theme-layout="studio"]
+  .harbor-settings-shell
+  .hset-row-control
+  > :is(svg, span):last-child:has(path[d^="m8.5 3.5"]) {
+  inline-size: 20px !important;
+  block-size: 20px !important;
+  align-self: center;
+  margin-inline-end: 0;
+}
+:root[data-theme-layout="studio"]
+  .harbor-settings-shell
+  .hset-row-control
+  > :is(svg, span):last-child
+  svg:has(> path[d^="m8.5 3.5"]) {
+  inline-size: 20px;
+  block-size: 20px;
+}
+/* The page's colour runs on behind its Save bar, as it does behind every other studio page. */
+:root[data-living-color][data-theme-layout="studio"] .harbor-settings-shell .hset-footer {
+  background: color-mix(in srgb, var(--color-canvas) 72%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+/* One page entrance: a fade and an 8px rise. Page headers play it; a parked page plays it again
+   each time it is shown, since display:none restarts CSS animations. */
+@keyframes studio-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.studio-page-enter {
+  animation: studio-page-enter var(--studio-dur-base, 220ms) var(--studio-ease, ease-out) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-page-enter {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,1 @@
+import{r as l}from"./context-EqFKcJeb.js";let r=null;function u(e,t){r=t&&{page:e,src:t}}function s(e){const[t]=l.useState(()=>r?.page===e?r.src:null);return l.useEffect(()=>u("",null),[]),t}export{u as h,s as u};

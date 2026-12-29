@@ -1,0 +1,643 @@
+import { useEffect, useState } from "react";
+import { Check, CloudRain, Maximize, Minus, Moon, Plus, RotateCcw, Sparkles } from "lucide-react";
+import type { ReactNode } from "react";
+import { useT } from "@/lib/i18n";
+import { useSettings } from "@/lib/settings";
+import { mangaUpscaleStatus } from "@/lib/manga/upscale";
+import { bestModelStatus } from "@/lib/manga/upscale/best";
+import type { ReaderNavPos, ReaderPrefs } from "./reader-types";
+import {
+  ReaderSettingsFrame,
+  type ReaderSettingsCategory,
+  ON_LIGHT,
+} from "./reader-settings-frame";
+import { NightReadingSettings } from "./night-reading-settings";
+import { ReadingSoundSettings } from "./reading-sound-settings";
+import type { NightReadingState } from "@/lib/manga/use-night-reading";
+
+const ICON = "/reader-icons";
+
+type Cat = "mode" | "direction" | "fit" | "nav" | "background" | "zoom" | "night" | "sounds";
+
+const CATS: ReaderSettingsCategory<Cat>[] = [
+  { id: "mode", label: "Reading mode", icon: "reading-mode" },
+  { id: "direction", label: "Direction", icon: "flip-direction" },
+  { id: "fit", label: "Fit", icon: "image-position" },
+  { id: "nav", label: "Arrows", icon: "arrows" },
+  { id: "background", label: "Background", icon: "brightness" },
+  { id: "zoom", label: "Zoom & sharpness", icon: "zoom" },
+  { id: "night", label: "Night reading", glyph: <Moon size={24} /> },
+  { id: "sounds", label: "Reading sounds", glyph: <CloudRain size={24} /> },
+];
+
+const NAV_POS: Array<{ v: ReaderNavPos; label: string }> = [
+  { v: "stack-br", label: "Bottom right" },
+  { v: "stack-bl", label: "Bottom left" },
+  { v: "bottom", label: "Bottom center" },
+  { v: "sides", label: "Sides" },
+];
+
+const MODES: Array<{ v: ReaderPrefs["mode"]; label: string; icon?: string; glyph?: ReactNode }> = [
+  { v: "long", label: "Long strip", icon: "layout-long" },
+  {
+    v: "long-h",
+    label: "Horizontal",
+    glyph: (
+      <img
+        src={`${ICON}/layout-long.png`}
+        alt=""
+        className={`h-12 w-12 rotate-90 object-contain ${ON_LIGHT}`}
+      />
+    ),
+  },
+  { v: "paged", label: "Single", icon: "layout-single" },
+  { v: "double", label: "Double", icon: "layout-double" },
+  { v: "book", label: "Book", icon: "layout-book" },
+];
+
+const DIRECTIONS: Array<{ v: boolean; label: string; icon: string }> = [
+  { v: false, label: "Left to right", icon: "book-ltr" },
+  { v: true, label: "Right to left", icon: "book-rtl" },
+];
+
+const BGS: Array<{ v: ReaderPrefs["bg"]; label: string; color: string }> = [
+  { v: "dark", label: "Dark", color: "#0b0b0d" },
+  { v: "gray", label: "Dim", color: "#262626" },
+  { v: "light", label: "Light", color: "#f5f5f5" },
+];
+
+/** What is picked for the title being read, apart from the reader's usual choices. */
+export type TitleChoices = {
+  /** Harbor chooses the layout of titles nothing was picked for. */
+  automatic: boolean;
+  modePicked: boolean;
+  directionPicked: boolean;
+  stripGap: boolean;
+  onChooseForMe: () => void;
+  onModeForAll: () => void;
+  onDirectionForAll: () => void;
+  onStripGap: () => void;
+};
+
+export function ReaderSettings({
+  prefs,
+  title,
+  onChange,
+  onClose,
+  backgroundControls,
+  backgroundError,
+  night,
+}: {
+  prefs: ReaderPrefs;
+  title?: TitleChoices;
+  onChange: (patch: Partial<ReaderPrefs>) => void;
+  onClose: () => void;
+  backgroundControls?: ReactNode;
+  backgroundError?: ReactNode;
+  night: NightReadingState;
+}) {
+  const t = useT();
+  const { settings, update } = useSettings();
+  const [cat, setCat] = useState<Cat>("mode");
+  const automatic = !!title && title.automatic && !title.modePicked;
+  const [upscaleInstalled, setUpscaleInstalled] = useState(false);
+  const [bestAvailable, setBestAvailable] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void mangaUpscaleStatus()
+      .then((status) => {
+        if (alive) setUpscaleInstalled(status.installed);
+      })
+      .catch(() => {});
+    void bestModelStatus()
+      .then((status) => {
+        if (alive) setBestAvailable(status.heights.length > 0);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return (
+    <ReaderSettingsFrame
+      categories={CATS.map((category) => ({ ...category, label: t(category.label) }))}
+      category={cat}
+      onCategory={setCat}
+      onClose={onClose}
+    >
+      {cat === "mode" && (
+        <div className="flex flex-col gap-4">
+          <CardRow>
+            {title && (
+              <IconCard
+                glyph={<Sparkles size={30} strokeWidth={1.6} />}
+                label={t("Choose for me")}
+                selected={automatic}
+                onClick={title.onChooseForMe}
+              />
+            )}
+            {MODES.map((m) => (
+              <IconCard
+                key={m.v}
+                icon={m.icon}
+                glyph={m.glyph}
+                label={t(m.label)}
+                selected={!automatic && prefs.mode === m.v && !prefs.panels}
+                onClick={() => onChange({ mode: m.v, panels: false })}
+              />
+            ))}
+            <IconCard
+              glyph={<PanelGlyph />}
+              label={t("Panel by panel")}
+              selected={!automatic && prefs.panels}
+              onClick={() => onChange({ mode: "paged", panels: true })}
+            />
+          </CardRow>
+          {title && (
+            <TitleNote
+              note={
+                title.modePicked
+                  ? t("Remembered for this title.")
+                  : automatic
+                    ? t("Webtoons scroll and manga turns pages. Now: {layout}.", {
+                        layout: t(MODES.find((m) => m.v === prefs.mode)?.label ?? ""),
+                      })
+                    : t("Your usual layout.")
+              }
+              onForAll={title.modePicked ? title.onModeForAll : undefined}
+            />
+          )}
+          {title && prefs.mode === "long" && (
+            <ToggleRow
+              label={t("Gap between pages")}
+              on={title.stripGap}
+              onToggle={title.onStripGap}
+            />
+          )}
+          {(prefs.mode === "double" || prefs.mode === "book") && (
+            <>
+              {prefs.mode === "double" && (
+                <GapRow value={prefs.doubleGap} onChange={(g) => onChange({ doubleGap: g })} />
+              )}
+              <ToggleRow
+                label={t("Intelligent double-page detection")}
+                on={prefs.smartSpreads}
+                onToggle={() => onChange({ smartSpreads: !prefs.smartSpreads })}
+              />
+              <ToggleRow
+                label={t("Show first page alone")}
+                on={prefs.singleCover}
+                onToggle={() => onChange({ singleCover: !prefs.singleCover })}
+              />
+            </>
+          )}
+        </div>
+      )}
+      {cat === "direction" && (
+        <div className="flex flex-col gap-4">
+          <CardRow>
+            {DIRECTIONS.map((d) => (
+              <IconCard
+                key={String(d.v)}
+                icon={d.icon}
+                label={t(d.label)}
+                selected={prefs.rtl === d.v}
+                onClick={() => onChange({ rtl: d.v })}
+              />
+            ))}
+          </CardRow>
+          {title && (
+            <TitleNote
+              note={title.directionPicked ? t("Remembered for this title.") : undefined}
+              onForAll={title.directionPicked ? title.onDirectionForAll : undefined}
+            />
+          )}
+          <ToggleRow
+            label={t("Auto next chapter")}
+            on={prefs.autoNextChapter}
+            onToggle={() => onChange({ autoNextChapter: !prefs.autoNextChapter })}
+          />
+          <ToggleRow
+            label={t("Chapter-finished hint")}
+            on={!prefs.hideChapterEndHint}
+            onToggle={() => onChange({ hideChapterEndHint: !prefs.hideChapterEndHint })}
+          />
+          <div className="flex flex-col gap-1 border-t border-edge-soft/60 pt-3">
+            <ToggleRow
+              label={t("Private reading")}
+              on={prefs.privateReading}
+              onToggle={() => onChange({ privateReading: !prefs.privateReading })}
+            />
+            <p className="max-w-[452px] text-[11.5px] leading-snug text-ink-subtle">
+              {t(
+                "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.",
+              )}
+            </p>
+          </div>
+        </div>
+      )}
+      {cat === "fit" && (
+        <div className="flex flex-col gap-4">
+          <CardRow>
+            <IconCard
+              icon="fit-width"
+              label={t("Fit width")}
+              selected={prefs.fit === "width"}
+              onClick={() => onChange({ fit: "width" })}
+            />
+            <IconCard
+              icon="fit-height"
+              label={t("Fit height")}
+              selected={prefs.fit === "height"}
+              onClick={() => onChange({ fit: "height" })}
+            />
+            <IconCard
+              glyph={<Maximize size={30} strokeWidth={1.6} />}
+              label={t("Original")}
+              selected={prefs.fit === "original"}
+              onClick={() => onChange({ fit: "original" })}
+            />
+          </CardRow>
+          <ToggleRow
+            label={t("Crop blank borders")}
+            on={prefs.cropBorders}
+            onToggle={() => onChange({ cropBorders: !prefs.cropBorders })}
+          />
+        </div>
+      )}
+      {cat === "nav" && (
+        <div className="flex flex-col gap-4">
+          <CardRow>
+            {NAV_POS.map((n) => (
+              <IconCard
+                key={n.v}
+                glyph={<PosGlyph pos={n.v} />}
+                label={t(n.label)}
+                selected={prefs.navPos === n.v}
+                onClick={() => onChange({ navPos: n.v })}
+              />
+            ))}
+          </CardRow>
+          <div className="flex flex-col gap-1 border-t border-edge-soft/60 pt-3">
+            <ToggleRow
+              label={t("Focus mode")}
+              on={prefs.focusMode}
+              onToggle={() => onChange({ focusMode: !prefs.focusMode })}
+            />
+            <p className="max-w-[452px] text-[11.5px] leading-snug text-ink-subtle">
+              {t(
+                "Hide the top and bottom bars while reading. Arrows, page number, and bookmark stay; the bars return when your cursor reaches the screen edge.",
+              )}
+            </p>
+          </div>
+        </div>
+      )}
+      {cat === "background" && (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <span className="text-[14px] font-semibold text-ink">{t("Background image")}</span>
+            {backgroundControls}
+            {backgroundError}
+          </div>
+          <div className="flex items-center gap-3">
+            {BGS.map((b) => (
+              <button
+                key={b.v}
+                type="button"
+                onClick={() => onChange({ bg: b.v })}
+                aria-label={t(b.label)}
+                className={`flex w-24 flex-col items-center gap-2 rounded-2xl border p-3 transition duration-150 active:scale-[0.96] ${prefs.bg === b.v ? "border-accent bg-accent/10" : "border-edge-soft bg-elevated/40 hover:border-edge hover:bg-elevated"}`}
+              >
+                <span
+                  className="grid h-12 w-12 place-items-center rounded-full ring-1 ring-black/20"
+                  style={{ background: b.color }}
+                >
+                  {prefs.bg === b.v && (
+                    <Check
+                      size={18}
+                      strokeWidth={3}
+                      style={{ color: b.v === "light" ? "#0b0b0d" : "#fff" }}
+                    />
+                  )}
+                </span>
+                <span className="text-[12px] font-medium text-ink">{t(b.label)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {cat === "night" && <NightReadingSettings night={night} />}
+      {cat === "sounds" && <ReadingSoundSettings />}
+      {cat === "zoom" && (
+        <div className="flex w-full flex-col gap-4 py-1">
+          <div className="flex items-center justify-between">
+            <span className="text-[14px] font-semibold text-ink">{t("Zoom")}</span>
+            <div className="flex items-center gap-3">
+              <span className="text-[16px] font-bold tabular-nums text-ink">
+                {Math.round(prefs.zoom * 100)}%
+              </span>
+              {prefs.zoom !== 1 && (
+                <button
+                  type="button"
+                  onClick={() => onChange({ zoom: 1 })}
+                  className="flex items-center gap-1 text-[11px] font-semibold text-ink-subtle transition duration-150 hover:text-ink active:scale-95"
+                >
+                  <RotateCcw size={12} strokeWidth={2.4} />
+                  {t("Reset")}
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <ZoomStep
+              onClick={() => onChange({ zoom: Math.max(0.5, +(prefs.zoom - 0.1).toFixed(2)) })}
+            >
+              <Minus size={17} />
+            </ZoomStep>
+            <input
+              type="range"
+              min={0.5}
+              max={3}
+              step={0.1}
+              value={prefs.zoom}
+              onChange={(e) => onChange({ zoom: Number(e.target.value) })}
+              aria-label={t("Zoom")}
+              className="reader-slider flex-1"
+            />
+            <ZoomStep
+              onClick={() => onChange({ zoom: Math.min(3, +(prefs.zoom + 0.1).toFixed(2)) })}
+            >
+              <Plus size={17} />
+            </ZoomStep>
+          </div>
+          <div className="grid grid-cols-5 gap-2">
+            {[0.5, 1, 1.5, 2, 3].map((z) => (
+              <button
+                key={z}
+                type="button"
+                onClick={() => onChange({ zoom: z })}
+                className={`rounded-xl py-2 text-[12.5px] font-semibold tabular-nums transition duration-150 active:scale-95 ${
+                  Math.abs(prefs.zoom - z) < 0.001
+                    ? "bg-accent/15 text-accent ring-1 ring-accent/40"
+                    : "bg-elevated/50 text-ink-muted ring-1 ring-edge-soft hover:bg-elevated hover:text-ink"
+                }`}
+              >
+                {Math.round(z * 100)}%
+              </button>
+            ))}
+          </div>
+          {upscaleInstalled && (
+            <div className="flex flex-col gap-1 border-t border-edge-soft/60 pt-3">
+              <ToggleRow
+                label={t("Upscale pages")}
+                on={settings.mangaUpscaleEnabled}
+                onToggle={() => update({ mangaUpscaleEnabled: !settings.mangaUpscaleEnabled })}
+              />
+              <p className="max-w-[452px] text-[11.5px] leading-snug text-ink-subtle">
+                {t(
+                  "Enhances eligible pages locally and caches the result. Page color is detected automatically.",
+                )}
+              </p>
+              {settings.mangaUpscaleEnabled && (
+                <>
+                  {prefs.mode !== "book" && (
+                    <ToggleRow
+                      label={t("Adaptive enhancement")}
+                      on={settings.mangaAdaptiveEnhancement}
+                      onToggle={() =>
+                        update({ mangaAdaptiveEnhancement: !settings.mangaAdaptiveEnhancement })
+                      }
+                    />
+                  )}
+                  {prefs.mode !== "book" && settings.mangaAdaptiveEnhancement && (
+                    <p className="text-[11.5px] leading-snug text-ink-subtle">
+                      {t(
+                        "Adapts to screen pixel density and page softness. Manual models remain available for book mode and phone remote.",
+                      )}
+                    </p>
+                  )}
+                  <div
+                    className={
+                      prefs.mode !== "book" && settings.mangaAdaptiveEnhancement
+                        ? "hidden"
+                        : "flex flex-col gap-2 pt-2"
+                    }
+                  >
+                    <span className="text-xs font-semibold text-ink-subtle">
+                      {t("Black & white")}
+                    </span>
+                    <div
+                      role="group"
+                      aria-label={t("Black & white")}
+                      className="grid grid-cols-2 gap-2"
+                    >
+                      {(["fast", "best"] as const).map((quality) => (
+                        <button
+                          key={quality}
+                          type="button"
+                          aria-pressed={settings.mangaUpscaleQuality === quality}
+                          onClick={() => update({ mangaUpscaleQuality: quality })}
+                          disabled={quality === "best" && !bestAvailable}
+                          className={readerModelClass(settings.mangaUpscaleQuality === quality)}
+                        >
+                          {quality === "fast" ? t("Fast") : "MangaJaNai"}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-[11.5px] leading-snug text-ink-subtle">
+                      {t(
+                        "Color pages and smoothly shaded monochrome pages use Fast to preserve their artwork.",
+                      )}
+                    </p>
+                    {!bestAvailable && (
+                      <p className="text-[11.5px] leading-snug text-ink-subtle">
+                        {t("Download missing models in Manga Shaders settings.")}
+                      </p>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </ReaderSettingsFrame>
+  );
+}
+
+function TitleNote({ note, onForAll }: { note?: string; onForAll?: () => void }) {
+  const t = useT();
+  if (!note) return null;
+  return (
+    <div className="flex min-h-7 items-center justify-between gap-4">
+      <p className="text-[12px] leading-snug text-ink-muted">{note}</p>
+      {onForAll && (
+        <button
+          type="button"
+          onClick={onForAll}
+          className="shrink-0 rounded-lg px-2.5 py-1.5 text-[12px] font-semibold text-accent transition duration-150 hover:bg-accent/10 active:scale-95"
+        >
+          {t("Use for every title")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** A page with one panel lit, drawn to sit beside the pictures of the other modes. */
+function PanelGlyph() {
+  return (
+    <svg width="36" height="44" viewBox="0 0 36 44" fill="none" aria-hidden>
+      <rect x="1.5" y="1.5" width="33" height="41" rx="4" stroke="currentColor" strokeWidth="2.4" />
+      <rect x="6.5" y="6.5" width="10" height="13" rx="1.5" fill="currentColor" opacity="0.35" />
+      <rect x="19.5" y="6.5" width="10" height="13" rx="1.5" fill="currentColor" />
+      <rect x="6.5" y="23" width="23" height="14.5" rx="1.5" fill="currentColor" opacity="0.35" />
+    </svg>
+  );
+}
+
+function CardRow({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-stretch gap-3">{children}</div>;
+}
+
+function IconCard({
+  icon,
+  glyph,
+  label,
+  selected,
+  onClick,
+}: {
+  icon?: string;
+  glyph?: ReactNode;
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className={`relative flex w-[104px] flex-col items-center gap-2 rounded-2xl border p-3 transition duration-150 active:scale-[0.96] ${selected ? "border-accent bg-accent/10" : "border-edge-soft bg-elevated/40 hover:border-edge hover:bg-elevated"}`}
+    >
+      <span
+        className={`absolute start-2.5 top-2.5 grid h-[18px] w-[18px] place-items-center rounded-md border transition ${selected ? "border-accent bg-accent" : "border-edge"}`}
+      >
+        {selected && <Check size={12} strokeWidth={3} className="text-canvas" />}
+      </span>
+      <span className="grid h-14 w-14 place-items-center text-ink">
+        {glyph ?? (
+          <img
+            src={`${ICON}/${icon}.png`}
+            alt=""
+            className={`h-12 w-12 object-contain ${ON_LIGHT}`}
+          />
+        )}
+      </span>
+      <span className="text-[12px] font-medium text-ink">{label}</span>
+    </button>
+  );
+}
+
+function ZoomStep({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-elevated text-ink-muted transition duration-150 hover:bg-raised hover:text-ink active:scale-90"
+    >
+      {children}
+    </button>
+  );
+}
+
+function ToggleRow({
+  label,
+  on,
+  onToggle,
+  disabled,
+}: {
+  label: string;
+  on: boolean;
+  onToggle: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className={`flex items-center justify-between ${disabled ? "opacity-45" : ""}`}>
+      <span className="text-[13px] font-medium text-ink">{label}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        onClick={onToggle}
+        disabled={disabled}
+        className={`flex h-6 w-11 shrink-0 items-center rounded-full px-0.5 transition duration-200 active:scale-[0.95] disabled:cursor-default disabled:active:scale-100 ${on ? "bg-accent" : "bg-raised"}`}
+      >
+        <span
+          className={`h-5 w-5 rounded-full bg-canvas shadow-sm transition-transform duration-[280ms] ${on ? "translate-x-5 rtl:-translate-x-5" : "translate-x-0"}`}
+          style={{ transitionTimingFunction: "cubic-bezier(0.34, 1.4, 0.5, 1)" }}
+        />
+      </button>
+    </div>
+  );
+}
+
+function PosGlyph({ pos }: { pos: ReaderNavPos }) {
+  const dot = "absolute h-1.5 w-1.5 rounded-full bg-current";
+  return (
+    <span className="relative block h-[30px] w-11 rounded-md border border-current/45">
+      {pos === "stack-br" && (
+        <>
+          <i className={`${dot} bottom-3 end-1.5`} />
+          <i className={`${dot} bottom-1 end-1.5`} />
+        </>
+      )}
+      {pos === "stack-bl" && (
+        <>
+          <i className={`${dot} bottom-3 start-1.5`} />
+          <i className={`${dot} bottom-1 start-1.5`} />
+        </>
+      )}
+      {pos === "bottom" && (
+        <>
+          <i className={`${dot} bottom-1.5 left-1/2 -translate-x-2.5`} />
+          <i className={`${dot} bottom-1.5 left-1/2 translate-x-1`} />
+        </>
+      )}
+      {pos === "sides" && (
+        <>
+          <i className={`${dot} start-1 top-1/2 -translate-y-1/2`} />
+          <i className={`${dot} end-1 top-1/2 -translate-y-1/2`} />
+        </>
+      )}
+    </span>
+  );
+}
+
+function GapRow({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const t = useT();
+  return (
+    <div className="flex flex-col gap-2 border-t border-edge-soft/60 pt-3">
+      <div className="flex items-center justify-between">
+        <span className="text-[13px] font-semibold text-ink">{t("Page gap")}</span>
+        <span className="text-[12px] font-semibold tabular-nums text-ink-muted">{value}px</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={48}
+        step={2}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        aria-label={t("Double page gap")}
+        className="reader-slider w-full"
+      />
+    </div>
+  );
+}
+
+function readerModelClass(selected: boolean) {
+  return `min-w-0 rounded-xl px-2 py-2 text-[12.5px] font-semibold transition duration-150 active:scale-95 disabled:opacity-45 ${selected ? "bg-accent/15 text-accent ring-1 ring-accent/40" : "bg-elevated/50 text-ink-muted ring-1 ring-edge-soft hover:bg-elevated hover:text-ink"}`;
+}

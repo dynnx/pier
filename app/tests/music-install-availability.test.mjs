@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import ts from "typescript";
+
+function store(invoke, { tv = false } = {}) {
+  const source = readFileSync(new URL("../src/lib/features/install.ts", import.meta.url), "utf8");
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const subscriptions = [];
+  const module = { exports: {} };
+  new Function("require", "module", "exports", compiled)(
+    (id) => {
+      if (id === "@tauri-apps/api/core") return { invoke };
+      if (id === "@/lib/web/flag") return { isPierWeb: () => false };
+      if (id === "@/lib/platform") return { isAndroidTv: () => tv };
+      if (id === "react")
+        return {
+          useSyncExternalStore(subscribe, snapshot) {
+            subscriptions.push(subscribe);
+            return snapshot();
+          },
+        };
+      throw new Error(`Unexpected import: ${id}`);
+    },
+    module,
+    module.exports,
+  );
+  return { api: module.exports, subscriptions };
+}
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+test("Music availability stays pending until the native installation is read", async () => {
+  let finish;
+  let reads = 0;
+  const pending = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const { api, subscriptions } = store(() => {
+    reads++;
+    return pending;
+  });
+  assert.equal(api.useInstallFeaturesReady(), false);
+  let notifications = 0;
+  const unsubscribe = subscriptions[0](() => {
+    notifications++;
+  });
+  api.getInstallFeatures();
+  assert.equal(reads, 1);
+  assert.equal(api.useInstallFeaturesReady(), false);
+  finish({ music: false });
+  await flush();
+  assert.equal(api.useInstallFeaturesReady(), true);
+  assert.equal(api.getInstallFeatures().music, false);
+  assert.equal(api.getInstallFeatures().games, true);
+  assert.equal(notifications, 1);
+  unsubscribe();
+});
+
+test("web previews keep Music and eBooks when native installation lookup is unavailable", async () => {
+  const { api, subscriptions } = store(async () => {
+    throw new Error("no native host");
+  });
+  assert.equal(api.useInstallFeaturesReady(), false);
+  const unsubscribe = subscriptions[0](() => {});
+  await flush();
+  assert.equal(api.useInstallFeaturesReady(), true);
+  assert.equal(api.useInstallFeatures().music, true);
+  assert.equal(api.useInstallFeatures().ebook, true);
+  assert.equal(api.useInstallFeatures().games, true);
+  assert.equal(api.useInstallFeatures().manga, true);
+  unsubscribe();
+});
+
+test("on the Google TV, Music and eBooks stay off when native installation lookup is unavailable", async () => {
+  const { api, subscriptions } = store(
+    async () => {
+      throw new Error("no native host");
+    },
+    { tv: true },
+  );
+  assert.equal(api.useInstallFeaturesReady(), false);
+  const unsubscribe = subscriptions[0](() => {});
+  await flush();
+  assert.equal(api.useInstallFeaturesReady(), true);
+  assert.equal(api.useInstallFeatures().music, false);
+  assert.equal(api.useInstallFeatures().ebook, false);
+  assert.equal(api.useInstallFeatures().games, true);
+  assert.equal(api.useInstallFeatures().manga, true);
+  unsubscribe();
+});
+
+test("the desktop app is built with Music and eBooks", () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  assert.match(
+    read("src-tauri/Cargo.toml"),
+    /^default = \["games", "plugins", "ebook", "music", "music-legacy-metadata", "music-legacy-spotify-player"\]$/m,
+  );
+  const native = read("src-tauri/src/install_features.rs");
+  assert.match(native, /music: cfg!\(feature = "music"\) && on\("music"\)/);
+  assert.match(native, /ebook: cfg!\(feature = "ebook"\) && on\("ebook"\)/);
+});
+
+test("the Google TV app is built without Music and eBooks", () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  assert.match(read("android-tv/build-apk.sh"), /tauri android build[^\n]*--no-default-features/);
+});

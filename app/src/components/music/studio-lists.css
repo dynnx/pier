@@ -1,0 +1,207 @@
+/* A list's page in Pier's own look: playlists, liked songs, albums and artists alike. The top takes
+   the colour of the cover and fades into the page; under it a close table of songs. */
+[data-studio-list] {
+  position: relative;
+  isolation: isolate;
+}
+[data-studio-list]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block-start: -24px;
+  inset-inline: -20px;
+  height: 480px;
+  border-start-start-radius: 8px;
+  border-start-end-radius: 8px;
+  pointer-events: none;
+  background: linear-gradient(
+    color-mix(in srgb, var(--list-tint, transparent) 62%, transparent),
+    color-mix(in srgb, var(--list-tint, transparent) 34%, transparent) 55%,
+    transparent
+  );
+}
+.studio-list-hero,
+[data-studio-list] .music-library-playlist-hero {
+  display: grid;
+  grid-template-columns: clamp(150px, 21cqi, 232px) minmax(0, 1fr);
+  align-items: end;
+  gap: 28px;
+}
+.studio-list-art,
+[data-studio-list] .music-library-playlist-art {
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.42);
+}
+[data-studio-list].music-detail-page .music-detail-art {
+  border-radius: 6px;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.42);
+}
+[data-studio-list][data-kind="artist"].music-detail-page .music-detail-art {
+  border-radius: 50%;
+}
+.studio-list-title {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.studio-list-kind,
+[data-studio-list] .studio-detail-kind {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--color-ink);
+}
+/* The kind stands over the name, as on every other list. */
+[data-studio-list] .music-detail-title {
+  display: flex;
+  flex-direction: column;
+}
+[data-studio-list] .music-detail-title .studio-detail-kind {
+  order: -1;
+}
+.studio-list-title h2,
+[data-studio-list].music-detail-page .music-detail-title h1,
+[data-studio-list] .music-library-playlist-heading h3 {
+  margin-block: 6px 0;
+  font-size: clamp(30px, 6.4cqi, 72px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  color: var(--color-ink);
+  outline: none;
+}
+.studio-list-meta {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--color-ink) 72%, transparent);
+}
+.studio-list-meta > span + span::before {
+  content: "·";
+  margin-inline: 6px;
+}
+.studio-list-title .music-collection-controls {
+  margin-block-start: 20px;
+}
+.studio-list-action {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  color: color-mix(in srgb, var(--color-ink) 78%, transparent);
+  transition: color 150ms ease;
+}
+.studio-list-action:hover:not(:disabled) {
+  color: var(--color-ink);
+}
+.studio-list-action:disabled {
+  opacity: 0.45;
+}
+
+/* The number of songs is said under the name; here only while something is filtered. */
+[data-studio-list] .music-playlist-tools-status:not(:has(button)) {
+  visibility: hidden;
+}
+/* The list has a name of its own; "Library" over it would be a second title. */
+div:has(> .studio-music-title):has([data-studio-list]) > .studio-music-title {
+  display: none;
+}
+[data-studio-list].music-spotify-library > .music-spotify-actions[role="group"] {
+  order: -1;
+  margin-block-end: 6px;
+}
+.music-detail-page[data-studio-list] .music-track-row {
+  min-height: 56px;
+}
+
+/* The table: number, title, album, date, time. */
+.music-library-tracklist[data-studio][data-playlist-view] .music-library-track,
+.music-library-tracklist[data-studio] .music-playlist-columns {
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 0.62fr) 40px 40px 52px 40px;
+  gap: 12px;
+  padding-inline: 12px;
+}
+.music-library-tracklist[data-studio][data-dates] .music-library-track,
+.music-library-tracklist[data-studio][data-dates] .music-playlist-columns {
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 0.62fr) 120px 40px 40px 52px 40px;
+}
+.music-library-tracklist[data-studio] .music-playlist-columns {
+  margin-block-end: 6px;
+  border-block-end: 1px solid color-mix(in srgb, var(--color-ink) 10%, transparent);
+}
+.music-library-tracklist[data-studio] .music-playlist-columns > :first-child,
+.music-library-tracklist[data-studio] .music-library-track-number {
+  text-align: center;
+}
+.music-library-tracklist[data-studio] .music-playlist-columns > :nth-last-child(2) {
+  text-align: end;
+}
+.music-library-tracklist[data-studio] .music-library-track {
+  min-height: 56px;
+  padding-block: 0;
+  border-radius: 4px;
+}
+.music-library-tracklist[data-studio] .music-library-track:hover,
+.music-library-tracklist[data-studio] .music-library-track:focus-within {
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+}
+.music-library-tracklist[data-studio] .music-library-track-art {
+  width: 40px;
+}
+.music-library-tracklist[data-studio] .music-library-track-number {
+  font-size: 13px;
+}
+.music-library-tracklist[data-studio] .music-library-track-queue,
+.music-library-tracklist[data-studio] .music-library-track-save,
+.music-library-tracklist[data-studio] .music-library-track-more {
+  width: 40px;
+  height: 40px;
+}
+.music-library-tracklist[data-studio] .music-library-track-queue:hover,
+.music-library-tracklist[data-studio] .music-library-track-save:hover,
+.music-library-tracklist[data-studio] .music-library-track-more:hover {
+  background: none;
+  color: var(--color-ink);
+}
+.music-library-tracklist[data-studio] .music-library-track[data-now-playing] strong {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.music-playlist-added {
+  overflow: hidden;
+  font-size: var(--music-type-12, 12px);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-ink-muted);
+}
+@container playlist-tracks (max-width: 860px) {
+  .music-library-tracklist[data-studio][data-dates] .music-library-track,
+  .music-library-tracklist[data-studio][data-dates] .music-playlist-columns {
+    grid-template-columns: 28px minmax(0, 1fr) minmax(0, 0.62fr) 40px 40px 52px 40px;
+  }
+  .music-playlist-added {
+    display: none;
+  }
+}
+@container playlist-tracks (max-width: 620px) {
+  .music-library-tracklist[data-studio][data-playlist-view] .music-library-track,
+  .music-library-tracklist[data-studio] .music-playlist-columns {
+    grid-template-columns: 24px minmax(0, 1fr) 40px 40px 48px 40px;
+    gap: 6px;
+    padding-inline: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-list-action {
+    transition: none;
+  }
+}

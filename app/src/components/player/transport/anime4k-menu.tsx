@@ -1,0 +1,144 @@
+import { Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ANIME4K_MODES } from "@/lib/player/anime4k-modes";
+import { smartPictureOn, type Anime4kChoice } from "@/views/player/hooks/use-anime4k";
+import { useT } from "@/lib/i18n";
+import { useSettings } from "@/lib/settings";
+import { useMenuSide } from "../menu-side";
+import { SmartPictureMenu, useSmartPictureRunning } from "./smart-picture-menu";
+import { Tooltip } from "./tooltip";
+import { KeyChips, withHotkey } from "./hotkey-label";
+import { watchOutsideMouseDown } from "@/lib/player/overlay-dismiss";
+import { useMenuReport } from "@/components/player/use-menu-report";
+
+const OPTIONS: Array<{ id: Anime4kChoice; label: string }> = [
+  { id: "auto", label: "Auto" },
+  { id: "off", label: "Off" },
+  ...ANIME4K_MODES.map((m) => ({ id: m.id as Anime4kChoice, label: m.label })),
+];
+
+const POPUP =
+  "menu-card fixed end-14 bottom-[150px] max-h-[calc(100vh-174px)] w-[320px] max-w-[calc(100vw-72px)] overflow-y-auto rounded-md bg-elevated shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] animate-menu-pop";
+
+export function Anime4kMenu({
+  mode,
+  onMode,
+  onOpenChange,
+  iconUrl,
+}: {
+  mode: Anime4kChoice;
+  onMode: (m: Anime4kChoice) => void;
+  onOpenChange?: (open: boolean) => void;
+  iconUrl?: string;
+}) {
+  const t = useT();
+  const { settings } = useSettings();
+  const smartOn = smartPictureOn(settings);
+  const smartRunning = useSmartPictureRunning();
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const { measure } = useMenuSide(wrap, 320);
+  useMenuReport(open, onOpenChange);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
+    return watchOutsideMouseDown(close);
+  }, [open]);
+  const active = !smartOn && mode !== "auto" && mode !== "off";
+  const accent = open || active || (smartOn && smartRunning);
+  const title = smartOn ? t("Smart picture") : t("Anime4K upscaling");
+  const current = OPTIONS.find((o) => o.id === mode);
+  const sub = ANIME4K_MODES.find((m) => m.id === mode)?.sub;
+  return (
+    <div ref={wrap} className="relative">
+      <Tooltip label={withHotkey(title, "playerAnime4kToggle")} hidden={open}>
+        <button
+          onClick={() => {
+            if (!open) measure();
+            setOpen((o) => !o);
+          }}
+          aria-label={title}
+          className={`flex h-11 min-w-11 items-center justify-center gap-1 rounded-full px-2 transition-[background-color,color] ${
+            accent
+              ? "bg-white/22 text-white hover:bg-white/30"
+              : "text-white/85 hover:bg-white/10 hover:text-white"
+          }`}
+        >
+          {iconUrl ? (
+            <img
+              src={iconUrl}
+              alt=""
+              className="h-[22px] w-[22px] shrink-0 select-none object-contain"
+              draggable={false}
+            />
+          ) : (
+            <Sparkles size={20} strokeWidth={1.9} />
+          )}
+          {active && current ? (
+            <span className="text-[11px] font-bold tracking-wider">
+              {current.label.replace("Mode ", "")}
+            </span>
+          ) : null}
+        </button>
+      </Tooltip>
+      {open && smartOn && (
+        <div className={POPUP}>
+          <div className="p-2">
+            <SmartPictureMenu
+              mode={mode}
+              onMode={(m) => {
+                onMode(m);
+                setOpen(false);
+              }}
+            />
+          </div>
+        </div>
+      )}
+      {open && !smartOn && (
+        <div className={POPUP}>
+          <div className="p-2">
+            <div className="flex items-center justify-between gap-2 px-3 pt-1 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink-subtle">
+              <span>{t("Anime4K")}</span>
+              <KeyChips ids={["playerAnime4kToggle"]} />
+            </div>
+            <div className="px-3 pb-1.5 pt-0.5 text-[11px] leading-snug text-ink-subtle">
+              {sub ? t(sub) : t("Real-time anime upscaling. GPU-intensive.")}
+            </div>
+            <div className="flex flex-col gap-0.5">
+              {OPTIONS.map((o) => {
+                const sel = o.id === mode;
+                return (
+                  <button
+                    key={o.id}
+                    onClick={() => {
+                      onMode(o.id);
+                      setOpen(false);
+                    }}
+                    className={`flex h-9 w-full items-center justify-between rounded-lg px-3 text-start text-[13.5px] transition-colors ${
+                      sel
+                        ? "bg-elevated text-ink ring-1 ring-edge"
+                        : "text-ink-muted hover:bg-canvas/55 hover:text-ink"
+                    }`}
+                  >
+                    <span className={sel ? "font-medium" : ""}>{t(o.label)}</span>
+                    {o.id === "auto" && (
+                      <span className="flex items-center gap-2">
+                        <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-subtle">
+                          {t("default")}
+                        </span>
+                        <KeyChips ids={["playerAnime4kOn"]} />
+                      </span>
+                    )}
+                    {o.id === "off" && <KeyChips ids={["playerAnime4kOff"]} />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

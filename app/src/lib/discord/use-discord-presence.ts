@@ -1,0 +1,233 @@
+import { useEffect, useSyncExternalStore } from "react";
+import { useInstallFeatures } from "@/lib/features/install";
+import { useSettings } from "@/lib/settings";
+import { useView, type MetaFilter } from "@/lib/view";
+import { useTogether } from "@/lib/together/provider";
+import { buildInviteUrl } from "@/lib/together/invite";
+import { isSimpleCode, nickname } from "@/lib/together/simple/code";
+import { SERVICES } from "@/lib/providers/streaming";
+import { awardTypeLabel } from "@/lib/providers/wikidata";
+import { awardSourceMeta } from "@/lib/anime-awards";
+import { tmdbPerson, tmdbPersonCached } from "@/lib/providers/tmdb/tmdb-people";
+import type { Meta } from "@/lib/cinemeta";
+import { getMangaReading, subscribeMangaReading } from "@/lib/manga-reading-state";
+import { startMusicPresence } from "@/lib/music/presence";
+import {
+  configureDiscord,
+  setBrowsePresence,
+  setPartyPresence,
+  setReadingPresence,
+  type BrowsePresence,
+} from "./presence";
+import { useActivityHint } from "./activity-hint";
+import { useChildOpen } from "@/lib/child-open";
+import { isAdultAnime, isAdultText } from "@/lib/addons-store/adult-filter";
+import { isAdultSource } from "@/lib/streams/for-adults";
+import { soundsAdult } from "@/lib/manga/directory";
+import { HARBOR_API_BASE, HARBOR_RELAY_BASE } from "@/lib/config/endpoints";
+
+const JOIN_BASE = HARBOR_RELAY_BASE;
+
+const AWARD_IMG = `${HARBOR_API_BASE}/discord/awards`;
+const NORMAL_AWARD_IMG: Record<string, string> = {
+  oscar: "oscar.png",
+  emmy: "emmy.png",
+  golden_globe: "golden-globe.png",
+  bafta: "bafta.png",
+  critics_choice: "critics-choice.png",
+  sag: "sag.png",
+  cannes: "cannestrophy.png",
+  venice: "venice.png",
+  berlin: "berlin.png",
+};
+const ANIME_AWARD_IMG: Record<string, string> = {
+  crunchyroll: "crunchyroll-awards.png",
+  taaf: "taaf-icon.png",
+  jmaf: "jmaf-icon.png",
+  r_anime: "r-anime-icon.png",
+  animation_kobe: "animation-kobe.png",
+};
+
+const PLAIN: BrowsePresence = { details: "Browsing Pier" };
+
+const STATIC_LABELS: Record<string, BrowsePresence> = {
+  home: { details: "Browsing Pier" },
+  discover: { details: "Browsing Discover" },
+  movies: { details: "Browsing movies" },
+  shows: { details: "Browsing shows" },
+  anime: { details: "Browsing anime" },
+  manga: { details: "Browsing manga" },
+  live: { details: "Watching live TV" },
+  library: { details: "Browsing their library" },
+  calendar: { details: "Checking the calendar" },
+  queue: { details: "Checking the queue" },
+  addons: { details: "Browsing the addon store" },
+  "addon-detail": { details: "Browsing the addon store" },
+  settings: { details: "Tweaking settings" },
+  picker: { details: "Picking a stream" },
+};
+
+function metaBrowse(m: Meta): BrowsePresence {
+  const from = m.addonOrigin;
+  if (
+    m.adult ||
+    isAdultAnime(m) ||
+    (from && isAdultSource({ addonId: from.id, addonName: from.name }))
+  )
+    return PLAIN;
+  const year = typeof m.releaseInfo === "string" ? m.releaseInfo.slice(0, 4) : undefined;
+  const type = m.type === "series" ? "Series" : m.type === "movie" ? "Movie" : undefined;
+  const state = [year, type].filter(Boolean).join(" · ") || undefined;
+  return {
+    details: `Browsing ${m.name}`,
+    state,
+    largeImage: m.poster ?? undefined,
+    largeText: year ? `${m.name} (${year})` : m.name,
+  };
+}
+
+function filterBrowse(f: MetaFilter): BrowsePresence {
+  const media = f.mediaType === "movie" ? "movies" : "shows";
+  if (f.kind === "year") return { details: `Browsing ${f.value} ${media}` };
+  if (f.kind === "runtime") return { details: `Browsing ${media} around ${f.value} min` };
+  if (f.kind === "country")
+    return { details: `Browsing ${media} from ${f.name}`, largeText: f.name };
+  return { details: `Browsing ${f.name} ${media}`, largeText: f.name };
+}
+
+function personBrowse(name: string, profilePath: string | null): BrowsePresence {
+  return {
+    details: name || "Looking someone up",
+    state: "Cast & crew",
+    largeImage: profilePath ? `https://image.tmdb.org/t/p/w300${profilePath}` : undefined,
+    largeText: name || undefined,
+  };
+}
+
+export function useDiscordPresence(): void {
+  const { settings } = useSettings();
+  const { topKind, service, meta, awardType, animeAwardSource, filter, personId } = useView();
+  const hint = useActivityHint();
+  const manga = useSyncExternalStore(subscribeMangaReading, getMangaReading, getMangaReading);
+  const { snapshot, clientId } = useTogether();
+  const relayUrl = settings.togetherRelayUrl;
+  const child = useChildOpen();
+  const enabled = settings.discordRichPresence && !child;
+
+  useEffect(() => {
+    configureDiscord({
+      enabled,
+      hideTitle: settings.discordHideTitle,
+      showWhenPaused: settings.discordShowWhenPaused,
+      showWhenBrowsing: settings.discordShowWhenBrowsing,
+      showPoster: settings.discordShowPoster,
+      showTimestamp: settings.discordShowTimestamp,
+      showPartyJoin: settings.discordShowPartyJoin,
+      showMusic: settings.discordMusicPresence,
+      hideMusicWhenPaused: settings.discordHideMusicWhenPaused,
+    });
+  }, [
+    enabled,
+    settings.discordHideTitle,
+    settings.discordShowWhenPaused,
+    settings.discordShowWhenBrowsing,
+    settings.discordShowPoster,
+    settings.discordShowTimestamp,
+    settings.discordShowPartyJoin,
+    settings.discordMusicPresence,
+    settings.discordHideMusicWhenPaused,
+  ]);
+
+  const musicEnabled = useInstallFeatures().music;
+  useEffect(() => (musicEnabled ? startMusicPresence() : undefined), [musicEnabled]);
+
+  useEffect(() => {
+    const title = manga?.title ?? "";
+    setReadingPresence(soundsAdult(title) || isAdultText(title) ? null : manga);
+  }, [manga]);
+
+  useEffect(() => {
+    if (topKind === "player") return;
+    if (hint) {
+      const words = [hint.details, hint.state].join(" ");
+      setBrowsePresence(isAdultText(words) || soundsAdult(words) ? PLAIN : hint);
+      return;
+    }
+    if (topKind === "meta" && meta) {
+      setBrowsePresence(metaBrowse(meta));
+      return;
+    }
+    if (topKind === "service" && service) {
+      setBrowsePresence({ details: `Browsing ${SERVICES[service]?.name ?? "a service"}` });
+      return;
+    }
+    if (topKind === "award" && awardType) {
+      const label = awardTypeLabel(awardType, 2);
+      const file = NORMAL_AWARD_IMG[awardType];
+      setBrowsePresence({
+        details: `Browsing ${label}`,
+        state: "Awards",
+        largeImage: file ? `${AWARD_IMG}/${file}?v=2` : undefined,
+        largeText: label,
+      });
+      return;
+    }
+    if (topKind === "anime-award" && animeAwardSource) {
+      const name = awardSourceMeta(animeAwardSource)?.name;
+      const file = ANIME_AWARD_IMG[animeAwardSource];
+      setBrowsePresence({
+        details: name ? `Browsing ${name}` : "Browsing anime awards",
+        state: "Awards",
+        largeImage: file ? `${AWARD_IMG}/${file}?v=2` : undefined,
+        largeText: name ?? "Anime awards",
+      });
+      return;
+    }
+    if (topKind === "filter" && filter) {
+      setBrowsePresence(filterBrowse(filter));
+      return;
+    }
+    if (topKind === "person" && personId != null) {
+      const cached = tmdbPersonCached(personId);
+      if (cached) {
+        setBrowsePresence(personBrowse(cached.name, cached.profilePath));
+        return;
+      }
+      setBrowsePresence({ details: "Looking someone up" });
+      let cancelled = false;
+      void tmdbPerson(settings.tmdbKey, personId).then((p) => {
+        if (!cancelled && p) setBrowsePresence(personBrowse(p.name, p.profilePath));
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+    setBrowsePresence(STATIC_LABELS[topKind] ?? { details: "Browsing Pier" });
+  }, [
+    topKind,
+    service,
+    meta,
+    awardType,
+    animeAwardSource,
+    filter,
+    personId,
+    settings.tmdbKey,
+    hint,
+  ]);
+
+  useEffect(() => {
+    if (snapshot.state !== "joined" || !snapshot.room) {
+      setPartyPresence(null);
+      return;
+    }
+    // The code of a simple room is also its key, so Discord gets a stand-in and no way in.
+    const simple = isSimpleCode(snapshot.room);
+    const joinUrl =
+      relayUrl && !simple ? buildInviteUrl(relayUrl, snapshot.room, JOIN_BASE) : undefined;
+    setPartyPresence({
+      id: simple ? nickname(snapshot.room + clientId) : snapshot.room,
+      size: Math.max(1, snapshot.participants.length),
+      joinUrl,
+    });
+  }, [snapshot.state, snapshot.room, snapshot.participants.length, relayUrl, clientId]);
+}

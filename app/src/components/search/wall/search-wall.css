@@ -1,0 +1,737 @@
+/* Search as a wall of the person's own titles. No blur anywhere, so the browser version keeps up.
+ * Words on pictures are white on a dark shade in every theme; everything else takes its colours
+ * from the theme. */
+.sw {
+  --behind: var(--ground-bar, var(--color-canvas));
+  --tile: color-mix(in srgb, var(--color-elevated) 88%, var(--color-ink));
+  position: fixed;
+  inset-block: 0 var(--studio-dock-h, 0px);
+  inset-inline: var(--studio-rail-w) 0;
+  z-index: 200;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ground-page, var(--color-canvas));
+}
+.sw-out {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.sw-body {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+.sw-in {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 0 var(--studio-page-x) 72px;
+}
+.sw-top {
+  flex: none;
+  height: var(--studio-page-top);
+}
+.sw-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.sw-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 480px;
+  min-width: 220px;
+  flex: 0 1 480px;
+  height: 48px;
+  padding-inline: 18px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--color-elevated) 90%, var(--color-ink));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 20%, transparent);
+  color: var(--color-ink);
+}
+.sw-field:focus-within {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-ink) 55%, transparent);
+}
+.sw-field > svg {
+  flex: none;
+  color: var(--color-ink-muted);
+}
+.sw-field input {
+  width: 100%;
+  height: 44px;
+  background: none;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--color-ink);
+  outline: none;
+}
+.sw-field input::placeholder {
+  color: var(--color-ink-muted);
+}
+/* Something is still being looked up. It lies in the field's lower edge, so nothing moves for it. */
+.sw-busy {
+  position: absolute;
+  inset: auto 26px 0;
+  height: 2.5px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-ink) 16%, transparent);
+}
+.sw-busy::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 34%;
+  border-radius: inherit;
+  background: var(--color-ink);
+  animation: sw-busy 1.5s ease-in-out infinite alternate;
+}
+@keyframes sw-busy {
+  to {
+    transform: translateX(194%);
+  }
+}
+.sw-close {
+  margin-inline-start: auto;
+}
+.sw-main {
+  position: relative;
+  margin-top: 24px;
+}
+
+/* Before typing: the field in the middle of the wall. */
+.sw[data-mode="home"] {
+  .sw-body,
+  .sw-in,
+  .sw-main,
+  .sw-home {
+    pointer-events: none;
+  }
+  .sw-top,
+  .sw-head > *,
+  .sw-home :is(button, p) {
+    pointer-events: auto;
+  }
+  .sw-in {
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 76px;
+  }
+  .sw-top {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+  .sw-head {
+    position: static;
+    justify-content: center;
+    width: 100%;
+  }
+  .sw-field {
+    width: min(720px, 68vw, 100%);
+    min-width: 0;
+    flex: none;
+    height: 76px;
+    gap: 16px;
+    padding-inline: 26px 16px;
+  }
+  .sw-field input {
+    height: 72px;
+    font-size: 28px;
+    letter-spacing: -0.015em;
+  }
+  .sw-close {
+    position: absolute;
+    top: var(--studio-page-top);
+    inset-inline-end: var(--studio-page-x);
+  }
+}
+.sw-home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  color: var(--color-ink);
+}
+.sw-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 5px;
+  max-width: 860px;
+}
+.sw-kinds button {
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  text-underline-offset: 7px;
+  text-decoration: underline 2px transparent;
+}
+.sw-kinds:has([aria-pressed="true"]) button:not([aria-pressed="true"], :hover) {
+  color: var(--color-ink-muted);
+}
+.sw-kinds button:hover,
+.sw-kinds [aria-pressed="true"] {
+  text-decoration-color: currentColor;
+}
+.sw-recent,
+.sw-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 18px;
+  max-width: 760px;
+  font-size: 15px;
+  color: color-mix(in srgb, var(--color-ink-muted) 80%, var(--color-ink));
+}
+.sw-recent button,
+.sw-ways button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.sw-recent-one > button:first-child {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sw-recent .sw-quiet {
+  color: inherit;
+}
+.sw-recent-one {
+  display: inline-flex;
+  align-items: center;
+}
+.sw-recent .sw-remove {
+  width: 22px;
+  margin-inline-end: -14px;
+  justify-content: center;
+  color: var(--color-ink-muted);
+  opacity: 0;
+}
+.sw-recent-one:hover .sw-remove,
+.sw-remove:focus-visible {
+  opacity: 1;
+}
+.sw-ways button {
+  height: 38px;
+  padding-inline: 16px;
+  border-radius: 99px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.sw-ways {
+  gap: 4px;
+}
+.sw-ways button:first-child {
+  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
+}
+.sw :is(.sw-recent, .sw-ways) button:hover {
+  color: var(--color-ink);
+  text-decoration: underline 1.5px;
+  text-underline-offset: 5px;
+}
+
+/* The wall. */
+.sw-wall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.sw-column {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: sw-drift 95s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.sw-column:nth-child(even) {
+  animation-direction: alternate-reverse;
+}
+.sw-column > * {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--tile);
+}
+.sw-column > button {
+  background: linear-gradient(160deg, var(--tint), color-mix(in srgb, var(--tint) 62%, #0c0a0c));
+}
+.sw-wall[data-still] .sw-column {
+  animation: none;
+  will-change: auto;
+}
+.sw-wall:is([data-paused], :hover, :focus-within) .sw-column {
+  animation-play-state: paused;
+}
+@keyframes sw-drift {
+  to {
+    transform: translate3d(0, -34px, 0);
+  }
+}
+.sw-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 640px 400px at 50% 48%,
+    color-mix(in srgb, var(--behind) 99%, transparent) 58%,
+    color-mix(in srgb, var(--behind) 86%, transparent) 80%,
+    color-mix(in srgb, var(--behind) 34%, transparent) 104%,
+    transparent 128%
+  );
+}
+.sw-guard {
+  position: absolute;
+  inset: 0;
+  clip-path: ellipse(600px 340px at 50% 48%);
+}
+.sw-wall[data-dim] > .sw-column {
+  opacity: 0.3;
+}
+.sw-wall[data-dim] .sw-shade {
+  background: radial-gradient(
+    ellipse 620px 460px at 50% 42%,
+    color-mix(in srgb, var(--behind) 90%, transparent) 40%,
+    color-mix(in srgb, var(--behind) 55%, transparent) 140%
+  );
+}
+.sw-name {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: #fff;
+}
+.sw-wall .sw-words {
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+.sw-wall button:is(:hover, :focus-visible, [data-tv-focused="true"]):has(img[data-shown]) .sw-words {
+  opacity: 1;
+}
+.sw-wall button:has(img[data-shown]) .sw-name {
+  visibility: hidden;
+}
+
+/* Pictures and the words on them. */
+:is(.sw-column, .sw-tile) img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+:is(.sw-column, .sw-tile) img[data-shown] {
+  opacity: 1;
+}
+.sw-tile img[data-logo] {
+  inset: 16% 14% 34%;
+  width: 72%;
+  height: 50%;
+  object-fit: contain;
+  object-position: 50%;
+}
+.sw-words {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 56px 14px 12px;
+  text-align: start;
+  color: #fff;
+  background: linear-gradient(
+    transparent,
+    rgb(0 0 0 / 0.62) 50px,
+    rgb(0 0 0 / 0.84)
+  );
+}
+.sw-words b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* Without its picture the name is the picture. */
+.sw-tile:not(.sw-hero, :has(img[data-shown])) .sw-words {
+  background: none;
+}
+.sw-tile:not(.sw-hero, :has(img[data-shown])) b {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  -webkit-line-clamp: 5;
+}
+.sw-name {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.sw-words > span {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.86);
+}
+.sw-words em {
+  margin-inline-end: 7px;
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 700;
+  background: #c92525;
+  color: #fff;
+}
+.sw-mosaic {
+  position: relative;
+}
+.sw-tile {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(160deg, var(--tint), color-mix(in srgb, var(--tint) 62%, #0c0a0c));
+  animation: sw-in 0.3s backwards;
+  animation-delay: calc(var(--at, 0) * 16ms);
+}
+.sw-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: box-shadow 0.15s;
+}
+.sw-tile:hover::after {
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.7);
+}
+@keyframes sw-in {
+  from {
+    opacity: 0;
+  }
+}
+[data-old] {
+  opacity: 0.55;
+  transition: opacity 0.2s 0.15s;
+}
+.sw :is(.sw-column > button, .sw-tile, .sw-hero-open, .sw-kinds button, .sw-recent button, .sw-ways button, .sw-link):is(
+    :focus-visible,
+    [data-tv-focused="true"]
+  ) {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+/* The best match. */
+.sw-hero {
+  color: #fff;
+}
+.sw-hero:hover::after {
+  box-shadow: none;
+}
+.sw-hero > .sw-words {
+  inset: 0;
+  justify-content: flex-end;
+  gap: 11px;
+  padding: 24px 32px 30px;
+  background:
+    linear-gradient(transparent 20%, rgb(0 0 0 / 0.6)),
+    linear-gradient(
+      75deg,
+      rgb(12 10 14 / 0.88),
+      rgb(12 10 14 / 0.6) 42%,
+      rgb(12 10 14 / 0.34) 68%,
+      transparent 92%
+    );
+}
+[dir="rtl"] .sw-hero > .sw-words {
+  background:
+    linear-gradient(transparent 20%, rgb(0 0 0 / 0.6)),
+    linear-gradient(
+      -75deg,
+      rgb(12 10 14 / 0.88),
+      rgb(12 10 14 / 0.6) 42%,
+      rgb(12 10 14 / 0.34) 68%,
+      transparent 92%
+    );
+}
+.sw-hero h2 {
+  max-width: 72%;
+  font-size: clamp(34px, 3.6vw, 62px) !important;
+  font-weight: 700 !important;
+  line-height: 1.04 !important;
+  letter-spacing: -0.04em !important;
+}
+.sw-hero-open {
+  display: -webkit-box;
+  overflow: hidden;
+  padding-block: 2px 6px;
+  text-align: start;
+  font: inherit;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* The whole picture opens the title; the buttons lie above. */
+.sw-hero-open::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.sw-hero :is(.sw-facts, .sw-about) {
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgb(255 255 255 / 0.9);
+}
+.sw-hero .sw-about {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 440px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.sw-actions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: fit-content;
+  margin-top: 6px;
+}
+.sw-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding-inline: 20px;
+  border-radius: 99px;
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sw-play {
+  background: #fff;
+  color: #111;
+}
+.sw-more {
+  background: rgb(60 60 66 / 0.78);
+  color: #fff;
+}
+.sw-actions button:hover {
+  opacity: 0.88;
+}
+.sw-actions button:is(:focus-visible, [data-tv-focused="true"]) {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+/* The soft copy of the picture behind it, where the tile is larger. */
+.sw-tile > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 320ms ease-out;
+}
+.sw-tile > canvas[data-shown] {
+  opacity: 1;
+}
+.sw-tile[data-portrait] > img {
+  inset: 0 0 0 auto;
+  width: auto;
+  height: 100%;
+  aspect-ratio: 2/3;
+  mask-image: linear-gradient(to right, transparent, #000 28%);
+}
+[dir="rtl"] .sw-tile[data-portrait] > img {
+  inset: 0 auto 0 0;
+  mask-image: linear-gradient(to left, transparent, #000 28%);
+}
+/* Grown at the edge of a small page: the whole poster beside its name, or above it. */
+.sw-tile[data-portrait]:not(.sw-hero) {
+  > img {
+    inset-block: 0;
+    inset-inline: 0 auto;
+    mask-image: none;
+  }
+  > .sw-words {
+    inset-block: 0;
+    justify-content: flex-end;
+    padding: 20px 24px;
+    background: none;
+    container-type: size;
+    isolation: isolate;
+  }
+  > .sw-words::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    inset-inline: calc(66.7cqh + 27px) 0;
+    background: linear-gradient(transparent 35%, rgb(0 0 0 / 0.55));
+  }
+  > .sw-words > * {
+    margin-inline-start: calc(66.7cqh + 27px);
+  }
+  b {
+    font-size: 26px;
+    letter-spacing: -0.02em;
+    -webkit-line-clamp: 3;
+  }
+}
+.sw-tile[data-tall] {
+  > img {
+    height: auto;
+    aspect-ratio: 2/3;
+    mask-image: linear-gradient(#000 78%, transparent);
+  }
+  &:has(img[data-shown]) > .sw-words {
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.55) 50px);
+  }
+}
+.sw-wait {
+  inset-inline-start: 0;
+  top: 0;
+  background: var(--tile);
+  animation: sw-wait 1.6s ease-in-out infinite alternate;
+}
+@keyframes sw-wait {
+  to {
+    opacity: 0.55;
+  }
+}
+.sw-live {
+  display: block;
+  margin-top: 18px;
+}
+.sw-show-more {
+  display: flex;
+  justify-content: center;
+  margin: 26px 0;
+}
+.sw-note {
+  margin-bottom: 16px;
+  font-size: 14.5px;
+  color: color-mix(in srgb, var(--color-ink) 88%, transparent);
+}
+.sw-home .sw-note {
+  margin: 0;
+}
+.sw-link {
+  width: fit-content;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: underline 1.5px color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 5px;
+}
+.sw-nothing-here {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  padding-top: 7vh;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.sw-none {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  width: fit-content;
+  max-width: 100%;
+  margin: clamp(28px, 8vh, 110px) auto 0;
+}
+.sw-none h2 {
+  max-width: 22ch;
+  font-size: 44px !important;
+  font-weight: 700 !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.035em !important;
+  overflow-wrap: anywhere;
+}
+.sw-none > p {
+  max-width: 52ch;
+  font-size: 18px;
+  color: color-mix(in srgb, var(--color-ink) 88%, transparent);
+}
+.sw-none .sw-mosaic {
+  margin-block: 12px 8px;
+  max-width: 100%;
+}
+.sw-lists {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  margin-top: 34px;
+}
+.sw-lists:empty {
+  display: none;
+}
+@media (max-width: 1400px) {
+  .sw[data-mode="home"] .sw-field {
+    width: min(640px, 100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw-tile,
+  .sw-column,
+  .sw-busy::after {
+    animation: none;
+  }
+  .sw-busy::after {
+    left: 33%;
+  }
+  :is(.sw-column, .sw-tile) img {
+    transition: none;
+  }
+}
+.sw-glow {
+  position: absolute;
+  z-index: -1;
+  inset: -140px calc(-1 * var(--studio-page-x)) auto;
+  width: calc(100% + 2 * var(--studio-page-x));
+  max-width: none;
+  height: 1000px;
+  object-fit: cover;
+  opacity: 0.3;
+  pointer-events: none;
+  mask-image: linear-gradient(#000, transparent);
+  animation: sw-glow 0.5s backwards;
+}
+@keyframes sw-glow {
+  from {
+    opacity: 0;
+  }
+}

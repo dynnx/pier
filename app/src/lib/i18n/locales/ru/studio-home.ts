@@ -1,0 +1,35 @@
+// Studio look: Home.
+const studioHome: Record<string, string> = {
+  "studioHome.seasonEpisode": "Сезон {season}, серия {episode}",
+  "studioHome.liveWatched": "Прямой эфир, просмотрено {ago}",
+  "Show labels and scores on Home posters": "Показывать метки и оценки на постерах главной",
+  "studioHome.newEpisodesCaption": "Из сериалов, которые вы смотрите",
+  "studioHome.becauseYouWatched": "Потому что вы смотрели «{title}»",
+  "Because you finished it": "Потому что вы это закончили",
+  "For this time of day": "Для этого времени суток",
+  "More for this time of day": "Ещё для этого времени суток",
+  "An easy start to the day": "Лёгкое начало дня",
+  "A slow weekend morning": "Неспешное утро выходного дня",
+  "Short episodes for breakfast": "Короткие серии к завтраку",
+  "For the whole family": "Для всей семьи",
+  "An afternoon adventure": "Приключение на день",
+  "Good films for tonight": "Хорошие фильмы на вечер",
+  "A series for the evening": "Сериал на вечер",
+  "Movie night": "Вечер кино",
+  "Shorter films for late": "Фильмы покороче на поздний вечер",
+  "Short episodes before bed": "Короткие серии перед сном",
+  "Mysteries for a late night": "Детективы на позднюю ночь",
+  "studioHome.becauseYouFinished": "Потому что вы закончили «{title}»",
+  "Anime This Season": "Аниме этого сезона",
+  "studioHome.comingUpCaption": "В ближайшие две недели",
+  "New Releases": "Новинки",
+  "Coming Up": "Скоро",
+  "studioHome.readingCaption": "Манга, книги и ранобэ",
+  "studioHome.pauseSlideshow": "Приостановить слайд-шоу",
+  "studioHome.playSlideshow": "Запустить слайд-шоу",
+  "studioHome.liveInContinue": "Прямой эфир в «Продолжить просмотр»",
+  "studioHome.liveInContinueHint":
+    "Показывает каналы прямого эфира, которые вы смотрели за последний день. Выключите, чтобы остались только фильмы и сериалы.",
+};
+
+export default studioHome;

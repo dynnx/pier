@@ -1,0 +1,49 @@
+/* A film with its subtitles, as setup and big picture show one. Motion only; colours and type
+   come from the theme. */
+.fr-sys {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Apple SD Gothic Neo", "Microsoft YaHei",
+    sans-serif;
+}
+
+.fr-kb {
+  animation: fr-kb 30s ease-in-out infinite alternate;
+  transition: opacity 0.9s ease;
+}
+@keyframes fr-kb {
+  from {
+    transform: scale(1.01);
+  }
+  to {
+    transform: scale(1.07) translate(1%, -1%);
+  }
+}
+
+.fr-swap {
+  animation: fr-swap 0.35s ease both;
+}
+@keyframes fr-swap {
+  from {
+    opacity: 0;
+  }
+}
+
+.fr-word-card {
+  animation: fr-word-card 0.16s ease-out both;
+}
+@keyframes fr-word-card {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fr-kb,
+  .fr-swap,
+  .fr-word-card {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

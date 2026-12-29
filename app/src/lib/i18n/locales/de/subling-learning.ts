@@ -1,0 +1,41 @@
+const sublingLearning: Record<string, string> = {
+  "Met in one place": "An einer Stelle begegnet",
+  "Met in {count} places": "An {count} Stellen begegnet",
+  "Back to words": "Zurück zu den Wörtern",
+  "The places of this word could not be read.":
+    "Die Stellen dieses Wortes konnten nicht gelesen werden.",
+  "Not met anywhere yet": "Noch nirgends begegnet",
+  "Pier keeps the line and the moment when a word comes by in a film, a show or a book.":
+    "Pier merkt sich die Zeile und den Moment, wenn ein Wort in einem Film, einer Serie oder einem Buch vorkommt.",
+  "Level map": "Niveaukarte",
+  "What you can follow already": "Was du schon verstehst",
+  "How many of the {language} words in the subtitles you know":
+    "Wie viele der Wörter in den Untertiteln du kennst ({language})",
+  "You know about {percent}% of the words": "Du kennst etwa {percent} % der Wörter",
+  "about {percent}%": "etwa {percent} %",
+  "Easy to follow": "Leicht zu verstehen",
+  Comfortable: "Gut machbar",
+  Challenging: "Anspruchsvoll",
+  "Hard to follow": "Schwer zu verstehen",
+  "Counted in its subtitles": "In seinen Untertiteln gezählt",
+  "Counted in one episode": "In einer Folge gezählt",
+  "Counted in {count} episodes": "In {count} Folgen gezählt",
+  "rough, few words are marked as known yet": "grob, erst wenige Wörter sind als bekannt markiert",
+  "Reading the subtitles…": "Untertitel werden gelesen…",
+  "No {language} subtitles found to count.": "Keine Untertitel zum Zählen gefunden ({language}).",
+  "No subtitles found": "Keine Untertitel gefunden",
+  "The subtitles could not be read.": "Die Untertitel konnten nicht gelesen werden.",
+  "Could not be read": "Nicht lesbar",
+  "How much {language} can I follow here?": "Wie viel verstehe ich hier? ({language})",
+  "The level map could not be read.": "Die Niveaukarte konnte nicht gelesen werden.",
+  "Nothing counted yet": "Noch nichts gezählt",
+  "Not counted yet": "Noch nicht gezählt",
+  "Most of what you watch with {language} subtitles is counted by itself.":
+    "Das meiste, was du mit Untertiteln in dieser Sprache schaust, wird von selbst gezählt ({language}).",
+  "Look at the next {count}": "Die nächsten {count} ansehen",
+  "Look at the next one": "Den nächsten ansehen",
+  "Easiest first": "Leichteste zuerst",
+  "Hardest first": "Schwerste zuerst",
+  "Last counted first": "Zuletzt gezählte zuerst",
+};
+export default sublingLearning;

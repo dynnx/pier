@@ -1,0 +1,81 @@
+export default {
+  "whatsNew.title": "Yang baru",
+  "whatsNew.unopened": "Yang baru, belum dibuka",
+  "whatsNew.show": "Tunjukkan",
+  "whatsNew.off": "Dimatikan di Pengaturan.",
+  "whatsNew.turnOn": "Buka Pengaturan",
+  "whatsNew.none": "Tidak ada yang baru di sini untuk profil ini.",
+  "whatsNew.button": "Yang baru di menu",
+  "whatsNew.buttonHint":
+    "Tombol di samping Notifikasi untuk semua yang dibawa pembaruan besar terakhir.",
+  "whatsNew.open": "Buka halaman",
+  "whatsNew.opening": "Dermaga menyala",
+  "whatsNew.opening.line":
+    "Pier bisa mulai di dermaga, seperti tampaknya pada jam ini, dan malam hari lampu menyala satu per satu. Aktifkan di Pengaturan.",
+  "whatsNew.radio": "Radio langsung",
+  "whatsNew.radio.line": "Stasiun dari seluruh dunia, di samping musikmu.",
+  "whatsNew.channels": "Saluran TV milikmu",
+  "whatsNew.channels.line": "Buat saluran dari film dan acaramu. Selalu mengudara.",
+  "whatsNew.channels.where": "Di TV Langsung, di bawah {name}.",
+  "whatsNew.scene": "Temukan adegan",
+  "whatsNew.scene.line": "Ketik kata yang kamu ingat dan lompat ke momen itu.",
+  "whatsNew.scene.where": "Saat sesuatu diputar, di menu subtitle.",
+  "whatsNew.recap": "Ingatkan aku",
+  "whatsNew.recap.line":
+    "Kembali setelah lama pergi? Pier menceritakan lagi kisahnya, hanya sampai tempat kamu berhenti.",
+  "whatsNew.recap.where": "Di halaman acara, di atas episode.",
+  "whatsNew.night": "Malam film",
+  "whatsNew.night.line":
+    "Semua menggeser judul yang sama. Judul pertama yang disukai semua menang.",
+  "whatsNew.night.where": "Di ruang {name}.",
+  "whatsNew.notes": "Catatan dari teman",
+  "whatsNew.notes.line":
+    "Tinggalkan catatan pada satu momen dalam film. Temanmu melihatnya tepat di sana.",
+  "whatsNew.poster": "Ganti poster apa pun",
+  "whatsNew.poster.line": "Pilih gambar lain untuk film atau acara, atau pakai milikmu.",
+  "whatsNew.poster.where": "Klik kanan sebuah judul dan pilih {name}.",
+  "whatsNew.home": "Beranda untuk jam ini",
+  "whatsNew.home.line":
+    "Baris yang cocok dengan waktu, dan lebih banyak yang mirip dengan yang baru selesai.",
+  "whatsNew.source": "Pilih dari mana diputar",
+  "whatsNew.source.line":
+    "Setiap judul menunjukkan sumbernya. Sekali tekan untuk memilih yang lain.",
+  "whatsNew.source.where": "Di halaman judul, di bawah tombol atau di atas episode.",
+  "whatsNew.voices": "Sub atau Dub sekilas",
+  "whatsNew.voices.line": "Setiap sumber menunjukkan suara yang dimilikinya.",
+  "whatsNew.voices.where": "Di halaman anime: pilih episode, lalu {name}.",
+  "whatsNew.order": "Urutan menonton",
+  "whatsNew.order.line": "Musim dan film dalam urutan yang benar, dan bab untuk lanjut membaca.",
+  "whatsNew.order.where": "Di halaman anime.",
+  "whatsNew.panels": "Panel demi panel",
+  "whatsNew.panels.line":
+    "Komik berpindah dari satu panel ke panel berikutnya. Suara hujan atau api bisa menemani.",
+  "whatsNew.panels.where": "Saat membaca, di mode baca.",
+  "whatsNew.moments": "Momen penting",
+  "whatsNew.moments.line": "Gol, kartu, dan aksi besar. Sekali tekan kamu ada di sana.",
+  "whatsNew.moments.where": "Di halaman pertandingan.",
+  "whatsNew.words": "Tempat kamu bertemu sebuah kata",
+  "whatsNew.words.line":
+    "Film, episode, dan buku asal sebuah kata, dan apa yang sudah bisa kamu ikuti.",
+  "whatsNew.setup": "Bagikan pengaturanmu",
+  "whatsNew.setup.line": "Tampilan, Beranda, dan menumu dalam satu tautan.",
+  "whatsNew.plays": "Dari mana Pier memutar",
+  "whatsNew.plays.line": "Katakan sekali kamu menonton dari mana, dan Pier menyiapkan dirinya.",
+  "whatsNew.wall": "Pencarian adalah dinding judulmu",
+  "whatsNew.wall.line":
+    "Film, serial, dan anime yang kamu kenal, gambar demi gambar. Ketik, dan dinding itu menjadi jawabannya.",
+  "whatsNew.wall.where": "Di menu, pada Cari.",
+  "whatsNew.matches": "Olahraga, laga demi laga",
+  "whatsNew.matches.line":
+    "Skor besar dengan warna tim, sepekan ke depan, dan beberapa laga sekaligus.",
+  "whatsNew.full": "Putar memenuhi layar",
+  "whatsNew.full.line":
+    "Video terbuka di atas semuanya. Gambar-dalam-gambar hanya menampilkan video, dan subtitel tetap di atas kontrol.",
+  "whatsNew.full.where": "Di judul apa pun, dengan Putar.",
+  "whatsNew.light": "Tema dengan cahaya",
+  "whatsNew.light.line":
+    "Setiap tema kini punya cahaya lembutnya sendiri, dan halaman judul mengambil warna gambarnya.",
+  "whatsNew.filler": "Episode filler ditandai",
+  "whatsNew.filler.line": "Kamu melihat episode mana yang bisa dilewati, di daftar dan di nomor.",
+  "whatsNew.filler.where": "Di halaman anime.",
+};

@@ -1,0 +1,35 @@
+// Studio look: Home.
+const studioHome: Record<string, string> = {
+  "studioHome.seasonEpisode": "Mùa {season}, Tập {episode}",
+  "studioHome.liveWatched": "Trực tiếp, đã xem {ago}",
+  "Show labels and scores on Home posters": "Hiện nhãn và điểm trên áp phích ở Trang chủ",
+  "studioHome.newEpisodesCaption": "Từ các chương trình bạn đang xem",
+  "studioHome.becauseYouWatched": "Vì bạn đã xem {title}",
+  "Because you finished it": "Vì bạn đã hoàn thành",
+  "For this time of day": "Cho thời điểm này trong ngày",
+  "More for this time of day": "Thêm cho thời điểm này trong ngày",
+  "An easy start to the day": "Khởi đầu ngày mới nhẹ nhàng",
+  "A slow weekend morning": "Buổi sáng cuối tuần thong thả",
+  "Short episodes for breakfast": "Tập ngắn cho bữa sáng",
+  "For the whole family": "Cho cả gia đình",
+  "An afternoon adventure": "Phiêu lưu buổi chiều",
+  "Good films for tonight": "Phim hay cho tối nay",
+  "A series for the evening": "Phim bộ cho buổi tối",
+  "Movie night": "Đêm xem phim",
+  "Shorter films for late": "Phim ngắn hơn cho đêm muộn",
+  "Short episodes before bed": "Tập ngắn trước khi ngủ",
+  "Mysteries for a late night": "Phim bí ẩn cho đêm khuya",
+  "studioHome.becauseYouFinished": "Vì bạn đã hoàn thành {title}",
+  "Anime This Season": "Anime mùa này",
+  "studioHome.comingUpCaption": "Trong hai tuần tới",
+  "New Releases": "Mới phát hành",
+  "Coming Up": "Sắp tới",
+  "studioHome.readingCaption": "Manga, sách và light novel",
+  "studioHome.pauseSlideshow": "Tạm dừng trình chiếu",
+  "studioHome.playSlideshow": "Phát trình chiếu",
+  "studioHome.liveInContinue": "TV trực tiếp trong Tiếp tục xem",
+  "studioHome.liveInContinueHint":
+    "Hiển thị các kênh trực tiếp bạn đã xem trong ngày qua. Tắt để chỉ giữ phim và chương trình.",
+};
+
+export default studioHome;

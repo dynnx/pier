@@ -1,0 +1,9 @@
+// Your own signing, for building to your own devices. Copy this file to Local.xcconfig (git ignores that one)
+// in this folder, take out the // in front of the two settings and fill them in. ./install.sh can write it for you.
+// Signing.xcconfig reads Local.xcconfig when it is there; without it the app keeps its usual identity.
+//
+// Your 10-character team id, from developer.apple.com > Account > Membership:
+// DEVELOPMENT_TEAM = ABCDE12345
+//
+// A bundle id nobody else uses (the usual one, io.github.dynnx.harbortv, can only be signed by its owner):
+// HARBOR_BUNDLE_ID = com.yourname.harbortv

@@ -1,0 +1,17 @@
+const ebookSources: Record<string, string> = {
+  "Use extensions only for content you may lawfully access, including public-domain books, licensed content, or uses permitted by law.":
+    "Nutze Erweiterungen nur für rechtmäßig zugängliche Inhalte, etwa gemeinfreie Bücher, lizenzierte Inhalte oder gesetzlich erlaubte Nutzungen.",
+  "You are responsible for checking copyright status, local law, and each source’s terms.":
+    "Du bist dafür verantwortlich, den Urheberrechtsstatus, die geltenden Gesetze und die Bedingungen jeder Quelle zu prüfen.",
+  "Extensions come from repositories you add. Pier does not verify their content rights.":
+    "Erweiterungen stammen aus Repositories, die du hinzufügst. Pier prüft die Nutzungsrechte an deren Inhalten nicht.",
+  "Pier does not support copyright infringement.":
+    "Pier unterstützt keine Urheberrechtsverletzungen.",
+  "Copyright & third-party sources": "Urheberrecht und Quellen Dritter",
+  "Build a source for a library you are authorized to access.":
+    "Erstelle eine Quelle für eine Bibliothek, auf die du zugreifen darfst.",
+  "The source of this book is no longer in Pier.":
+    "Die Quelle dieses Buchs gibt es in Pier nicht mehr.",
+};
+
+export default ebookSources;

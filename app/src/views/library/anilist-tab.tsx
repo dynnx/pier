@@ -1,0 +1,259 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { fetchMediaListCollection, readCachedCollection } from "@/lib/anilist/lists";
+import { emitListToast } from "@/components/lists/list-toast";
+import { EmptyState } from "@/components/studio";
+import { deleteListEntry, saveListEntry } from "@/lib/anilist/mutations";
+import { useAnilist } from "@/lib/anilist/provider";
+import type { AnilistListGroup, AnilistMediaEntry, MediaListStatus } from "@/lib/anilist/types";
+import { RAIL_ORDER } from "@/lib/use-anilist-anime-rails";
+import { useT } from "@/lib/i18n";
+import { AnilistEntryCard } from "./anilist-entry-card";
+import { FilterBar, LongGrid, type TypeKey } from "./shared";
+
+function entryName(e: AnilistMediaEntry): string {
+  return e.media.title.userPreferred || e.media.title.english || e.media.title.romaji || "";
+}
+
+function entryType(e: AnilistMediaEntry): "movie" | "series" {
+  return e.media.format === "MOVIE" ? "movie" : "series";
+}
+
+/** A title in a custom list also sits in its status list, so counts must not double it. */
+function uniqueEntries(entries: AnilistMediaEntry[]): AnilistMediaEntry[] {
+  const seen = new Set<number>();
+  return entries.filter((entry) => (seen.has(entry.id) ? false : (seen.add(entry.id), true)));
+}
+
+export function AnilistTab() {
+  const t = useT();
+  const { session } = useAnilist();
+  const userId = session?.userId;
+  const [groups, setGroups] = useState<AnilistListGroup[]>(() =>
+    userId != null ? (readCachedCollection(userId) ?? []) : [],
+  );
+  const [status, setStatus] = useState<"loading" | "ready" | "error">(() =>
+    userId != null && readCachedCollection(userId) != null ? "ready" : "loading",
+  );
+  const [type, setType] = useState<TypeKey>("all");
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState<Set<number>>(() => new Set());
+
+  useEffect(() => {
+    if (userId == null) return;
+    let cancelled = false;
+    const cached = readCachedCollection(userId);
+    if (cached) {
+      setGroups(cached);
+      setStatus("ready");
+    } else {
+      setStatus("loading");
+    }
+    fetchMediaListCollection(userId)
+      .then((next) => {
+        if (cancelled) return;
+        setGroups(next);
+        setStatus("ready");
+      })
+      .catch(() => {
+        if (!cancelled && readCachedCollection(userId) == null) setStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  const setBusyFor = useCallback((id: number, on: boolean) => {
+    setBusy((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+
+  const applyLocal = useCallback((id: number, patch: Partial<AnilistMediaEntry>) => {
+    setGroups((prev) =>
+      prev.map((group) => ({
+        ...group,
+        entries: group.entries.map((entry) => (entry.id === id ? { ...entry, ...patch } : entry)),
+      })),
+    );
+  }, []);
+
+  const commitStatus = useCallback(
+    async (entry: AnilistMediaEntry, next: MediaListStatus) => {
+      setBusyFor(entry.id, true);
+      const total = entry.media.episodes;
+      const completing = next === "COMPLETED" && total != null;
+      applyLocal(entry.id, { status: next, ...(completing ? { progress: total } : {}) });
+      try {
+        const saved = await saveListEntry({
+          mediaId: entry.media.id,
+          status: next,
+          ...(completing ? { progress: total } : {}),
+        });
+        applyLocal(entry.id, { status: saved.status, progress: saved.progress });
+      } catch {
+        applyLocal(entry.id, { status: entry.status, progress: entry.progress });
+        emitListToast(t("Could not save. Try again."), "error");
+      } finally {
+        setBusyFor(entry.id, false);
+      }
+    },
+    [applyLocal, setBusyFor, t],
+  );
+
+  const commitProgress = useCallback(
+    async (entry: AnilistMediaEntry, next: number) => {
+      setBusyFor(entry.id, true);
+      applyLocal(entry.id, { progress: next });
+      try {
+        const saved = await saveListEntry({ mediaId: entry.media.id, progress: next });
+        applyLocal(entry.id, { status: saved.status, progress: saved.progress });
+      } catch {
+        applyLocal(entry.id, { progress: entry.progress });
+        emitListToast(t("Could not save. Try again."), "error");
+      } finally {
+        setBusyFor(entry.id, false);
+      }
+    },
+    [applyLocal, setBusyFor, t],
+  );
+
+  const commitPrivate = useCallback(
+    async (entry: AnilistMediaEntry, next: boolean) => {
+      setBusyFor(entry.id, true);
+      applyLocal(entry.id, { private: next });
+      try {
+        await saveListEntry({ mediaId: entry.media.id, private: next });
+      } catch {
+        applyLocal(entry.id, { private: entry.private === true });
+        emitListToast(t("Could not save. Try again."), "error");
+      } finally {
+        setBusyFor(entry.id, false);
+      }
+    },
+    [applyLocal, setBusyFor, t],
+  );
+
+  const commitRemove = useCallback(
+    async (entry: AnilistMediaEntry) => {
+      setBusyFor(entry.id, true);
+      // Removing an entry clears it from every list it was in, so a failure restores all of them.
+      const before = groups;
+      setGroups((prev) =>
+        prev.map((group) => ({
+          ...group,
+          entries: group.entries.filter((item) => item.id !== entry.id),
+        })),
+      );
+      try {
+        await deleteListEntry(entry.id);
+      } catch {
+        setGroups(before);
+        emitListToast(t("Couldn't remove. Try again."), "error");
+      } finally {
+        setBusyFor(entry.id, false);
+      }
+    },
+    [groups, setBusyFor, t],
+  );
+
+  const statusEntries = useMemo(
+    () => groups.filter((group) => !group.isCustomList).flatMap((group) => group.entries),
+    [groups],
+  );
+
+  const sections = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const matchesQuery = (entry: AnilistMediaEntry) =>
+      !q || entryName(entry).toLowerCase().includes(q);
+    const statusSections = RAIL_ORDER.map((section) => ({
+      key: section.key,
+      title: t(section.title),
+      items: statusEntries.filter(
+        (entry) => section.statuses.includes(entry.status) && matchesQuery(entry),
+      ),
+    }));
+    const customSections = groups.flatMap((group) => {
+      if (!group.isCustomList || !group.name) return [];
+      return [
+        {
+          key: `custom:${group.name}`,
+          title: group.name,
+          items: group.entries.filter(matchesQuery),
+        },
+      ];
+    });
+    return [...statusSections, ...customSections];
+  }, [statusEntries, groups, query, t]);
+
+  const counts = useMemo(() => {
+    const matching = uniqueEntries(sections.flatMap((section) => section.items));
+    return {
+      all: matching.length,
+      movie: matching.filter((e) => entryType(e) === "movie").length,
+      series: matching.filter((e) => entryType(e) === "series").length,
+    };
+  }, [sections]);
+
+  const empty = useMemo(() => groups.every((group) => group.entries.length === 0), [groups]);
+
+  if (status === "loading") {
+    return <p className="text-[13px] text-ink-muted">{t("Loading your AniList…")}</p>;
+  }
+  if (status === "error") {
+    return (
+      <p className="rounded-lg bg-danger/15 px-3 py-2 text-[12px] text-danger ring-1 ring-danger/30">
+        {t("Couldn't reach AniList. Try refreshing.")}
+      </p>
+    );
+  }
+  if (empty) {
+    return (
+      <EmptyState
+        title={t("Your AniList is empty")}
+        description={t(
+          "Add anime to your AniList and they show up here, grouped by status and ready to edit.",
+        )}
+      />
+    );
+  }
+
+  return (
+    <section className="flex flex-col gap-10">
+      <FilterBar type={type} setType={setType} query={query} setQuery={setQuery} counts={counts} />
+      {sections.map((section) => {
+        const items =
+          type === "all"
+            ? section.items
+            : section.items.filter((entry) => entryType(entry) === type);
+        if (items.length === 0) return null;
+        return (
+          <div key={section.key} className="flex flex-col gap-4">
+            <div className="flex items-baseline gap-3">
+              <h2 className="text-[18px] font-semibold text-ink">{section.title}</h2>
+              <span className="text-[12px] text-ink-muted">{items.length}</span>
+            </div>
+            <LongGrid
+              name={section.key}
+              items={items}
+              rowHeight={390}
+              getKey={(entry) => entry.id}
+              renderItem={(entry) => (
+                <AnilistEntryCard
+                  entry={entry}
+                  busy={busy.has(entry.id)}
+                  onStatus={(s) => void commitStatus(entry, s)}
+                  onProgress={(p) => void commitProgress(entry, p)}
+                  onPrivate={(next) => void commitPrivate(entry, next)}
+                  onRemove={() => void commitRemove(entry)}
+                />
+              )}
+            />
+          </div>
+        );
+      })}
+    </section>
+  );
+}

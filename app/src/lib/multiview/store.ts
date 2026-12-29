@@ -1,0 +1,304 @@
+import { useCallback, useState } from "react";
+import { harborServer } from "../server/info";
+import { MAX_SLOTS } from "./bridge";
+
+export type MultiviewQuality = "best" | "balanced" | "saver";
+/** The tallest picture a tile asks for, when its channel offers several. */
+export const QUALITY_HEIGHT: Record<MultiviewQuality, number> = {
+  best: Infinity,
+  balanced: 720,
+  saver: 480,
+};
+const QUALITY_KEY = "harbor.multiview.quality";
+
+export function readMultiviewQuality(): MultiviewQuality {
+  const value = typeof localStorage !== "undefined" ? localStorage.getItem(QUALITY_KEY) : null;
+  if (value === "best" || value === "balanced" || value === "saver") return value;
+  return harborServer() ? "balanced" : "best";
+}
+
+export function saveMultiviewQuality(value: MultiviewQuality): void {
+  try {
+    localStorage.setItem(QUALITY_KEY, value);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** In a browser every channel goes through the owner's server, which may be a small one. */
+export const maxTiles = (): number => (harborServer() ? 4 : MAX_SLOTS);
+
+export type Layout = "1" | "2" | "2v" | "3" | "2x2" | "2x3" | "3x3";
+
+export type SlotChannel = {
+  name: string;
+  url: string;
+  userAgent?: string;
+  /** Missing in lists that were saved before 2026-12-26. */
+  id?: string;
+  group?: string;
+};
+
+/** What a tile keeps of a channel. Subling guesses the language from the group. */
+export const slotOf = (channel: {
+  name: string;
+  url: string;
+  id: string;
+  group: string | null;
+}): SlotChannel => ({
+  name: channel.name,
+  url: channel.url,
+  id: channel.id,
+  group: channel.group ?? undefined,
+});
+
+export type MultiviewState = {
+  slots: (SlotChannel | null)[];
+  layout: Layout;
+  audioFocus: number;
+  split: number;
+  splitRow: number;
+  splitRow2: number;
+  split3a: number;
+  split3b: number;
+};
+
+const LAYOUT_KEY = "harbor.multiview.layout";
+const LAST_KEY = "harbor.multiview.last";
+const SPLIT_KEY = "harbor.multiview.split";
+const SPLIT_ROW_KEY = "harbor.multiview.split-row";
+const SPLIT_ROW2_KEY = "harbor.multiview.split-row2";
+const SPLIT3A_KEY = "harbor.multiview.split3a";
+const SPLIT3B_KEY = "harbor.multiview.split3b";
+
+export const SPLIT_MIN = 28;
+export const SPLIT_MAX = 72;
+export const SPLIT_DEFAULT = 50;
+export const SPLIT3A_MIN = 20;
+export const SPLIT3A_MAX = 70;
+export const SPLIT3A_DEFAULT = 33.3;
+export const SPLIT3B_MIN = 25;
+export const SPLIT3B_MAX = 90;
+export const SPLIT3B_DEFAULT = 50;
+
+function clampNum(n: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, n));
+}
+
+export function clampSplit(n: number): number {
+  if (!Number.isFinite(n)) return SPLIT_DEFAULT;
+  return clampNum(n, SPLIT_MIN, SPLIT_MAX);
+}
+
+export function clampSplitRow(n: number): number {
+  if (!Number.isFinite(n)) return SPLIT_DEFAULT;
+  return clampNum(n, SPLIT_MIN, SPLIT_MAX);
+}
+
+export function clampSplit3a(n: number): number {
+  if (!Number.isFinite(n)) return SPLIT3A_DEFAULT;
+  return clampNum(n, SPLIT3A_MIN, SPLIT3A_MAX);
+}
+
+export function clampSplit3b(n: number): number {
+  if (!Number.isFinite(n)) return SPLIT3B_DEFAULT;
+  return clampNum(n, SPLIT3B_MIN, SPLIT3B_MAX);
+}
+
+function readNum(key: string, fallback: number, clamp: (n: number) => number): number {
+  const v = typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
+  return v == null ? fallback : clamp(Number(v));
+}
+
+function initialLayout(): Layout {
+  const v = typeof localStorage !== "undefined" ? localStorage.getItem(LAYOUT_KEY) : null;
+  const known = v === "1" || v === "2" || v === "2v" || v === "3" || v === "2x3" || v === "3x3";
+  if (known && layoutSlotCount(v) <= maxTiles()) return v;
+  const narrow = harborServer() !== null && window.innerWidth < window.innerHeight;
+  return narrow && v === null ? "2v" : "2x2";
+}
+
+export function layoutSlotCount(l: Layout): number {
+  if (l === "1") return 1;
+  if (l === "2" || l === "2v") return 2;
+  if (l === "3") return 3;
+  if (l === "2x3") return 6;
+  if (l === "3x3") return 9;
+  return 4;
+}
+
+let queued: SlotChannel[] = [];
+
+/** Picked from a channel menu or a game. They take free tiles the next time Multiview opens. */
+export function queueForMultiview(channel: SlotChannel): number {
+  if (!queued.some((one) => one.url === channel.url))
+    queued = [...queued, channel].slice(-maxTiles());
+  return queued.length;
+}
+
+/** The channels that were on last time, for "Open last channels". They never start by themselves. */
+export function lastMultiviewChannels(): (SlotChannel | null)[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(LAST_KEY) ?? "[]");
+    if (!Array.isArray(saved)) return [];
+    return saved
+      .slice(0, maxTiles())
+      .map((one) => (typeof one?.url === "string" && typeof one?.name === "string" ? one : null));
+  } catch {
+    return [];
+  }
+}
+
+export function useMultiviewStore() {
+  const [slots, setSlots] = useState<(SlotChannel | null)[]>(() =>
+    Array.from({ length: MAX_SLOTS }, () => null),
+  );
+  const [layout, setLayoutState] = useState<Layout>(initialLayout);
+  const [audioFocus, setAudioFocus] = useState(0);
+  const [split, setSplitState] = useState<number>(readNum(SPLIT_KEY, SPLIT_DEFAULT, clampSplit));
+  const [splitRow, setSplitRowState] = useState<number>(
+    readNum(SPLIT_ROW_KEY, SPLIT_DEFAULT, clampSplitRow),
+  );
+  const [splitRow2, setSplitRow2State] = useState<number>(
+    readNum(SPLIT_ROW2_KEY, SPLIT_DEFAULT, clampSplitRow),
+  );
+  const [split3a, setSplit3aState] = useState<number>(
+    readNum(SPLIT3A_KEY, SPLIT3A_DEFAULT, clampSplit3a),
+  );
+  const [split3b, setSplit3bState] = useState<number>(
+    readNum(SPLIT3B_KEY, SPLIT3B_DEFAULT, clampSplit3b),
+  );
+
+  const persist = useCallback(
+    (key: string) => (v: string) => {
+      try {
+        localStorage.setItem(key, v);
+      } catch {
+        /* noop */
+      }
+    },
+    [],
+  );
+
+  const setSlot = useCallback(
+    (i: number, ch: SlotChannel | null) => {
+      setSlots((cur) => {
+        const next = cur.slice();
+        next[i] = ch;
+        if (next.some(Boolean)) persist(LAST_KEY)(JSON.stringify(next));
+        return next;
+      });
+    },
+    [persist],
+  );
+
+  const takeQueued = useCallback(() => {
+    if (!queued.length) return;
+    const waiting = queued;
+    queued = [];
+    const needed = waiting.length;
+    setSlots((cur) => {
+      const next = cur.slice();
+      for (const channel of waiting) {
+        const free = next.findIndex((one) => !one);
+        if (free < 0 || free >= maxTiles()) break;
+        next[free] = channel;
+      }
+      persist(LAST_KEY)(JSON.stringify(next));
+      return next;
+    });
+    setLayoutState((now) => {
+      if (layoutSlotCount(now) >= needed) return now;
+      const roomy: Layout = needed <= 2 ? "2" : needed <= 4 ? "2x2" : needed <= 6 ? "2x3" : "3x3";
+      // Kept with the channels, or "Open last channels" would show only some of them.
+      persist(LAYOUT_KEY)(roomy);
+      return roomy;
+    });
+  }, [persist]);
+
+  const openLast = useCallback(() => {
+    const last = lastMultiviewChannels();
+    setSlots(Array.from({ length: MAX_SLOTS }, (_, at) => last[at] ?? null));
+    setAudioFocus(Math.max(0, last.findIndex(Boolean)));
+  }, []);
+
+  const setLayout = useCallback(
+    (l: Layout) => {
+      setLayoutState(l);
+      persist(LAYOUT_KEY)(l);
+    },
+    [persist],
+  );
+
+  const setSplit = useCallback(
+    (n: number) => {
+      const c = clampSplit(n);
+      setSplitState(c);
+      persist(SPLIT_KEY)(String(c));
+    },
+    [persist],
+  );
+
+  const setSplitRow = useCallback(
+    (n: number) => {
+      const c = clampSplitRow(n);
+      setSplitRowState(c);
+      persist(SPLIT_ROW_KEY)(String(c));
+    },
+    [persist],
+  );
+
+  const setSplitRow2 = useCallback(
+    (n: number) => {
+      const c = clampSplitRow(n);
+      setSplitRow2State(c);
+      persist(SPLIT_ROW2_KEY)(String(c));
+    },
+    [persist],
+  );
+
+  const setSplit3a = useCallback(
+    (n: number) => {
+      const c = clampSplit3a(n);
+      setSplit3aState(c);
+      persist(SPLIT3A_KEY)(String(c));
+    },
+    [persist],
+  );
+
+  const setSplit3b = useCallback(
+    (n: number) => {
+      const c = clampSplit3b(n);
+      setSplit3bState(c);
+      persist(SPLIT3B_KEY)(String(c));
+    },
+    [persist],
+  );
+
+  const reset = useCallback(() => {
+    setSlots(Array.from({ length: MAX_SLOTS }, () => null));
+    setAudioFocus(0);
+  }, []);
+
+  return {
+    slots,
+    layout,
+    audioFocus,
+    split,
+    splitRow,
+    splitRow2,
+    split3a,
+    split3b,
+    setSlot,
+    openLast,
+    takeQueued,
+    setLayout,
+    setAudioFocus,
+    setSplit,
+    setSplitRow,
+    setSplitRow2,
+    setSplit3a,
+    setSplit3b,
+    reset,
+  };
+}

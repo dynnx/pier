@@ -1,0 +1,188 @@
+export default {
+  "games.saves.page": "Salvataggi dei giochi",
+  "games.saves.pageNote": "Backup automatici dei tuoi giochi e tutte le date a cui puoi tornare.",
+  "games.saves.auto": "Crea backup dei salvataggi automaticamente",
+  "games.saves.autoNote": "Quando chiudi un gioco e quando i salvataggi cambiano.",
+  "games.saves.tidy": "Riordina i vecchi backup",
+  "games.saves.tidyNote":
+    "Conserva tutti i backup degli ultimi 30 giorni, poi uno al giorno per un anno, poi uno al mese. I backup con un nome restano sempre.",
+  "games.saves.covered": "Giochi con backup: {done} su {total}",
+  "games.saves.last": "Ultimo backup: {when}",
+  "games.saves.never": "Ancora nessun backup",
+  "games.saves.used": "{size} usati",
+  "games.saves.places": "Dove si conservano i backup",
+  "games.saves.thisComputer": "Questo computer",
+  "games.saves.free": "{size} liberi",
+  "games.saves.addPlace": "Copia anche in un'altra cartella",
+  "games.saves.addPlaceNote": "Una cartella condivisa sul tuo server o un altro disco.",
+  "games.saves.place.ready": "Ci sono tutti i backup",
+  "games.saves.place.copying": "Copia in corso. Rimasti: {count}",
+  "games.saves.place.away":
+    "Non raggiungibile. Backup in attesa: {count}. Saranno copiati quando torna.",
+  "games.saves.place.awayNone": "Non raggiungibile",
+  "games.saves.place.notOurs":
+    "Questa non è la cartella in cui Pier copiava prima. Controlla che sia collegato il disco o la condivisione giusta.",
+  "games.saves.place.full": "Piena. Backup in attesa: {count}",
+  "games.saves.lastSeen": "Ultimo accesso: {when}",
+  "games.saves.stop": "Smetti di usare",
+  "games.saves.stopTitle": "Smettere di copiare in questa cartella?",
+  "games.saves.stopNote": "I backup che contiene restano.",
+  "games.saves.low":
+    "Questo computer è quasi pieno. I backup automatici sono in attesa; quelli precedenti sono al sicuro.",
+  "games.saves.questions": "Serve una tua risposta",
+  "games.saves.open": "Apri",
+  "games.saves.openNamed": "Apri {name}",
+  "games.saves.games": "Giochi",
+  "games.saves.find": "Cerca un gioco",
+  "games.saves.noMatch": "Nessun gioco corrisponde.",
+  "games.saves.noGames": "Ancora nessun gioco nella tua libreria.",
+  "games.saves.more": "Mostra altro",
+  "games.saves.elsewhere": "Non nella tua libreria qui",
+  "games.saves.credits":
+    "Le cartelle dei salvataggi vengono da Ludusavi e PCGamingWiki. Giochi nell'elenco: {count}. Aggiornato: {when}.",
+  "games.saves.creditsNone":
+    "L'elenco delle cartelle dei salvataggi di Ludusavi e PCGamingWiki non è ancora scaricato.",
+  "games.saves.refreshList": "Cerca un nuovo elenco",
+  "games.saves.state.searching": "Ricerca dei salvataggi",
+  "games.saves.state.noSavesYet": "Ancora nessun salvataggio",
+  "games.saves.state.safe": "Backup fatto",
+  "games.saves.state.changed": "Modificato dall'ultimo backup",
+  "games.saves.state.ask": "Quale cartella contiene i salvataggi di questo gioco?",
+  "games.saves.state.notFound": "Nessun salvataggio trovato",
+  "games.saves.state.registry": "Backup non possibile",
+  "games.saves.state.newerElsewhere": "{device} ha salvataggi più recenti",
+  "games.saves.state.conflict": "Questo computer e {device} hanno entrambi salvataggi nuovi",
+  "games.saves.state.unsureCopied":
+    "Pier non può sapere di quale profilo sono questi salvataggi. Ne viene conservata una copia, segnata “Non si sa di chi”.",
+  "games.saves.state.unsureKnown":
+    "Pier non può sapere di quale profilo sono questi salvataggi. Sono già in un altro backup.",
+  "games.saves.unsureOwner": "Non si sa di chi",
+  "games.saves.state.off": "Il backup automatico è disattivato",
+  "games.saves.state.running": "In esecuzione. I salvataggi vengono copiati quando lo chiudi.",
+  "games.saves.registryNote":
+    "Questo gioco tiene i salvataggi nel registro di Windows. Pier non può copiarli.",
+  "games.saves.registryPart":
+    "Parte dei salvataggi di questo gioco è nel registro di Windows e non è nei backup.",
+  "games.saves.notFoundNote": "Avvia il gioco una volta o scegli la sua cartella dei salvataggi.",
+  "games.saves.askNote": "Scegline più di una se i salvataggi sono divisi.",
+  "games.saves.askGrownUp": "Chiedi a un adulto di scegliere la cartella dei salvataggi.",
+  "games.saves.changedAt": "Modificato: {when}",
+  "games.saves.useFolder": "Usa questa cartella",
+  "games.saves.otherFolder": "Un'altra cartella",
+  "games.saves.notNow": "Non ora",
+  "games.saves.chooseFolder": "Scegli una cartella",
+  "games.saves.change": "Cambia",
+  "games.saves.findItself": "Falla trovare a Pier",
+  "games.saves.autoGame": "Crea backup di questo gioco automaticamente",
+  "games.saves.otherStays": "Qualunque scegli, l'altro resta nell'elenco dei backup.",
+  "games.saves.useTheirs": "Usa i salvataggi di {device}",
+  "games.saves.keepMine": "Tieni i salvataggi di questo computer",
+  "games.saves.notInLibrary": "Questo gioco non è nella tua libreria su questo computer.",
+  "games.saves.lookAfter": "Crea comunque il backup",
+  "games.saves.backups": "Backup",
+  "games.saves.computer": "Computer",
+  "games.saves.allComputers": "Tutti i computer",
+  "games.saves.mayMiss":
+    "In questo elenco potrebbero mancare dei backup. Non raggiungibile: {path}",
+  "games.saves.damaged": "Backup illeggibili: {count}",
+  "games.saves.clock": "la data potrebbe essere errata",
+  "games.saves.notHere": "non su questo computer",
+  "games.saves.notCopied": "solo su questo computer",
+  "games.saves.current": "Uguale ad ora",
+  "games.saves.sameNow": "Questi sono i salvataggi che hai ora.",
+  "games.saves.restore": "Ripristina",
+  "games.saves.restoreNamed": "Ripristina {when}, {device}",
+  "games.saves.moreNamed": "Altro per {when}",
+  "games.saves.copyOut": "Salva in una cartella",
+  "games.saves.classicStays":
+    "Fatto a mano in un Pier precedente. Si può eliminare nella sua cartella.",
+  "games.saves.classic": "a mano, Pier precedente",
+  "games.saves.kind.automatic": "automatico",
+  "games.saves.kind.manual": "a mano",
+  "games.saves.kind.beforeRestore": "prima di un ripristino",
+  "games.saves.kind.kept": "tenuto alla tua scelta",
+  "games.saves.deleteTitle": "Eliminare il backup del {when}?",
+  "games.saves.deleteNote": "Viene eliminato ovunque sia stato copiato. Non si può annullare.",
+  "games.saves.restoreTitle": "Ripristinare questi salvataggi?",
+  "games.saves.copyFirst":
+    "Prima vengono copiati i salvataggi attuali, così puoi tornare indietro.",
+  "games.saves.backup": "Backup",
+  "games.saves.goesTo": "Destinazione",
+  "games.saves.cross":
+    "Creato su {os}. I salvataggi di questo gioco potrebbero non funzionare qui, quindi Pier non li rimette.",
+  "games.saves.whereTo": "In quale cartella vanno i salvataggi?",
+  "games.saves.wasIn": "Su {device} erano in {path}",
+  "games.saves.showFiles": "Mostra i file",
+  "games.saves.restored": "Salvataggi ripristinati",
+  "games.saves.putBack": "Non ripristinato. I salvataggi sono come prima.",
+  "games.saves.undo": "Annulla",
+  "games.saves.nothingNew": "Nulla è cambiato dall'ultimo backup.",
+  "games.saves.exported": "Salvato in {path}",
+  "games.saves.all": "Tutti i salvataggi",
+  "games.saves.github.off": "Una copia privata nel tuo account GitHub.",
+  "games.saves.github.connectTitle": "Copiare i backup su GitHub?",
+  "games.saves.github.connectNote":
+    "Pier crea lì un repository privato, pier-game-saves. L'autorizzazione di GitHub vale per tutti i tuoi repository privati. Tutti i profili di questo computer usano lo stesso account. Un backup eliminato in Pier resta nella cronologia del repository.",
+  "games.saves.github.enterCode": "Inserisci questo codice su GitHub. Vale fino alle {when}.",
+  "games.saves.github.open": "Apri GitHub",
+  "games.saves.github.again": "Collega di nuovo",
+  "games.saves.github.signIn": "GitHub non accetta più l'accesso. Collega di nuovo.",
+  "games.saves.github.waiting":
+    "GitHub ha chiesto una pausa. Pier continua da solo. Backup in attesa: {count}",
+  "games.saves.github.notOurs": "Questo non è il repository in cui Pier copiava prima.",
+  "games.saves.github.tooBig": "Non su GitHub perché un file supera i 100 MB: {count}",
+  "games.saves.github.away": "GitHub non è raggiungibile. Controlla la connessione a internet.",
+  "games.saves.github.codeOver": "Il codice è scaduto. Collega di nuovo per averne un altro.",
+  "games.saves.github.stopTitle": "Smettere di copiare su GitHub?",
+  "games.saves.github.stopNote": "Il repository e i backup che contiene restano.",
+  "games.saves.github.history": "Su GitHub resta nella cronologia del repository.",
+  "games.saves.github.gameTooBig":
+    "Gli ultimi salvataggi non sono su GitHub perché questo file supera i 100 MB: {path}",
+  "games.saves.problem.save_folder": "Quella cartella non c'è più. Sceglila di nuovo.",
+  "games.saves.problem.save_folder_broad":
+    "Quella cartella contiene altro oltre ai salvataggi di questo gioco. Scegli proprio la cartella dei salvataggi.",
+  "games.saves.problem.save_nested":
+    "Salvataggi e backup non possono stare l'uno dentro l'altro. Scegli un'altra cartella.",
+  "games.saves.problem.save_links":
+    "Questa cartella contiene collegamenti ad altri posti. Pier non li copia.",
+  "games.saves.problem.save_record": "Non è possibile leggere le note di Pier su questo backup.",
+  "games.saves.problem.save_read":
+    "Pier non è riuscito a leggere i file. Controlla di poter aprire questa cartella.",
+  "games.saves.problem.save_write":
+    "Pier non è riuscito a scrivere i file. Controlla di poter modificare questa cartella.",
+  "games.saves.problem.save_name": "Uno dei file ha un nome che questo computer non può usare.",
+  "games.saves.problem.save_changed":
+    "I salvataggi sono cambiati mentre Pier copiava. Riprova a gioco chiuso.",
+  "games.saves.problem.save_canceled": "Annullato. Non è cambiato nulla.",
+  "games.saves.problem.save_empty": "In questa cartella non ci sono ancora salvataggi.",
+  "games.saves.problem.save_busy":
+    "In questo momento è in corso il backup o il ripristino dei salvataggi. Riprova tra poco.",
+  "games.saves.problem.save_newer":
+    "Una versione più recente di Pier o di Backup and Restore ha modificato i salvataggi su questo computer. Aggiorna questa app per usarli. Fino ad allora qui non viene salvato né ripristinato nulla.",
+  "games.saves.problem.save_settings":
+    "Le impostazioni dei salvataggi erano danneggiate, quindi è in uso l'ultima copia integra. Controlla l'interruttore e le tue cartelle.",
+  "games.saves.problem.save_running": "Il gioco è in esecuzione. Chiudilo prima.",
+  "games.saves.problem.save_integrity":
+    "Questo backup è danneggiato e non c'è una copia integra. Scegli un'altra data.",
+  "games.saves.problem.save_expired":
+    "Nel frattempo i salvataggi sono cambiati. Apri di nuovo questo backup.",
+  "games.saves.problem.save_space": "Non c'è abbastanza spazio libero.",
+  "games.saves.problem.save_recovery":
+    "Un ripristino è stato interrotto e i salvataggi vecchi e nuovi possono essere mescolati. Finché non scegli non viene copiato nulla.",
+  "games.saves.problem.save_child": "Un adulto può cambiarlo nel suo profilo.",
+  "games.saves.problem.save_away": "Il server non ha risposto. Riprova quando è acceso.",
+  "games.saves.problem.save_cross":
+    "I salvataggi dell'altro tipo di computer potrebbero non funzionare qui.",
+  "games.saves.problem.save_choose": "Prima scegli la cartella dei salvataggi.",
+  "games.saves.problem.save_whose":
+    "Nel frattempo è stato aperto un altro profilo. Apri il tuo e riprova.",
+  "games.saves.problem.save_newest": "Il backup più recente resta sempre.",
+  "games.saves.problem.save_list":
+    "Non è stato possibile scaricare l'elenco delle cartelle dei salvataggi. Pier riproverà più tardi.",
+  "games.saves.problem.save_denied":
+    "Non è stato autorizzato su GitHub, quindi lì non viene copiato nulla.",
+  "games.saves.problem.save_public":
+    "Il repository su GitHub è pubblico, quindi lì non viene copiato nulla. Prima rendilo privato.",
+  "games.saves.problem.save_refused": "GitHub ha rifiutato. Riprova più tardi.",
+  "games.saves.problem.other": "Non ha funzionato. Riprova.",
+};

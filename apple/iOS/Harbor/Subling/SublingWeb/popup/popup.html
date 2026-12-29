@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en" data-sl-page>
+<head>
+<meta charset="utf-8">
+<title>Subling</title>
+<link rel="stylesheet" href="../ui/base.css">
+<link rel="stylesheet" href="../ui/langsheet.css">
+<link rel="stylesheet" href="../ui/settings-ui.css">
+<link rel="stylesheet" href="../ui/palette.css">
+<link rel="stylesheet" href="popup.css">
+<script src="../shared/langs.js"></script>
+<script src="../shared/settings.js"></script>
+<script src="../shared/flags.js"></script>
+</head>
+<body>
+<script src="../ui/icons.js"></script>
+
+<div id="stack">
+<section class="page" id="home" tabindex="-1" aria-label="Subling">
+ <div class="scroll" id="homeScroll">
+  <header class="top">
+    <button class="langbtn" id="langBtn" title="Change the language you learn" aria-haspopup="dialog">
+      <span id="langFlag"></span>
+      <span class="chev"><svg class="icon"><use href="#i-chev"/></svg></span>
+    </button>
+    <div class="topr">
+      <button class="pill num" id="knownPill" title="Your known words — open the word list"><b id="knownN">0</b> <span>known words</span></button>
+      <div class="langname">
+        <strong id="langTitle">Spanish</strong>
+        <span class="small muted" id="langSub">to English</span>
+      </div>
+    </div>
+    <input type="hidden" id="targetLang">
+  </header>
+
+  <div class="grp power" id="power">
+    <label class="ctl">
+      <span class="grow ctl-l"><strong>Subling</strong></span>
+      <span class="small muted onoff" id="onLabel">On</span>
+      <span class="switch" title="Turn Subling on or off"><input type="checkbox" id="enabled" aria-label="Subling on"><span></span></span>
+    </label>
+    <div class="ctl wide" id="siteRow">
+      <div class="seg full" id="siteSeg" role="group" aria-label="Subling on this site"><button data-v="off">Off on this site</button><button data-v="on">On on this site</button></div>
+      <span class="small muted ell hostname" id="hostName"></span>
+    </div>
+    <div class="ctl">
+      <span class="grow ctl-l row tight">Mode
+        <button class="tipbtn" id="modeTipBtn" aria-describedby="modeTip" aria-label="About the two modes"><svg class="icon"><use href="#i-info"/></svg></button>
+      </span>
+      <div class="seg" id="modeSeg" role="group" aria-label="Mode"><button data-v="light">Light</button><button data-v="full">Full</button></div>
+      <div class="tip" id="modeTip" role="tooltip" hidden><b>Full</b> colours words on web pages, shows readings above Japanese and Chinese, and translates a video's subtitles ahead of time.<br><b>Light</b> translates only the line on screen and leaves web pages alone. Easier on slow computers and long videos.</div>
+    </div>
+  </div>
+
+  <nav class="dock places" aria-label="Subling pages">
+    <button data-go="home" id="openHome" title="Home: progress, words and history"><span class="rb"><svg class="icon"><use href="#i-home"/></svg></span><span class="dl">Home</span></button>
+    <button data-go="words" title="Your words by status"><span class="rb"><svg class="icon"><use href="#i-words"/></svg></span><span class="dl">Words</span><span class="badge num" id="wordsN"></span></button>
+    <button data-go="cards" title="Your cards: study them on a schedule"><span class="rb"><svg class="icon"><use href="#i-cards"/></svg></span><span class="dl">Cards</span><span class="badge num" id="cardsN"></span></button>
+    <button data-go="bookmarks" title="Saved lines from videos"><span class="rb"><svg class="icon"><use href="#i-bookmark"/></svg></span><span class="dl">Bookmarks</span><span class="badge num" id="bookmarksN"></span></button>
+    <button data-go="reader" title="Read any text with Subling"><span class="rb"><svg class="icon"><use href="#i-reader"/></svg></span><span class="dl">Reader</span></button>
+    <button data-go="settings" title="Every setting"><span class="rb"><svg class="icon"><use href="#i-gear"/></svg></span><span class="dl">Settings</span></button>
+  </nav>
+
+  <div class="grp" id="homeCard">
+    <div class="today" id="today" hidden aria-label="Today">
+      <div class="stat"><b class="num" id="tMin">0</b><span id="tMinL">Minutes today</span></div>
+      <div class="stat"><b class="num" id="tLook">0</b><span>Lookups</span></div>
+      <div class="stat"><b class="num" id="tStreak">0</b><span id="tStreakL">Day streak</span></div>
+    </div>
+  </div>
+
+  <h2 class="sh">This tab</h2>
+  <div class="grp" id="tab">
+    <div class="tabst">
+      <div class="row tight"><span class="dot" id="tabDot"></span><strong class="grow ell" id="tabTitle">Checking this tab…</strong></div>
+      <div class="small muted" id="tabSub"></div>
+      <div class="row actions" id="tabActions">
+        <button class="btn sm" id="makeBtn" hidden title="Subling listens to the video and writes them. The sound stays on this computer."><svg class="icon"><use href="#i-wave"/></svg><span>Make subtitles</span></button>
+        <button class="btn sm" id="videoSettings" hidden title="Play mode, subtitle tracks and display for this video"><svg class="icon"><use href="#i-sliders"/></svg>Video settings</button>
+        <button class="btn sm" id="goTranscript" hidden title="Every line of this video"><svg class="icon"><use href="#i-transcript"/></svg>Subtitle browser<span class="sr" id="transcriptSub"></span></button>
+        <label class="btn sm" id="fileBtn" hidden>Load file<input type="file" id="file" accept=".srt,.vtt,.ass,.ssa,.ttml,.dfxp,.xml" hidden></label>
+        <button class="btn sm" id="diagBtn" title="What Subling sees on this page: video, subtitles, the bar">Check this tab</button>
+        <span class="grow"></span>
+        <button class="btn sm" id="findVideos" title="YouTube videos with subtitles in the language you learn"><svg class="icon"><use href="#i-search"/></svg><span id="findLabel">Find videos</span></button>
+      </div>
+      <div class="diag" id="diag" hidden>
+        <ul id="diagList"></ul>
+        <div class="row tight"><span class="small muted grow" id="diagNote"></span><button class="btn sm" id="diagCopy">Copy report</button></div>
+      </div>
+    </div>
+    <label class="ctl" id="mediaRow">
+      <span class="grow ctl-l"><span>Picture and audio on cards</span><span class="small muted" id="mediaSub"></span></span>
+      <span class="switch"><input type="checkbox" id="cardMedia" aria-label="Picture and audio on cards"><span></span></span>
+    </label>
+    <label class="ctl" id="capRow" hidden>
+      <span class="grow ctl-l"><span>Let Chrome record this tab</span><span class="small muted" id="capSub">For protected videos (Netflix…), until you leave the site</span></span>
+      <span class="keys" id="capKeys"></span>
+      <span class="switch"><input type="checkbox" id="capture" aria-label="Let Chrome record this tab"><span></span></span>
+    </label>
+    <div class="ctl" id="permRow" hidden><span class="grow small muted">Subling needs access to websites to read subtitles.</span><button class="btn sm primary" id="grant">Allow</button></div>
+  </div>
+
+  <h2 class="sh">Quick settings</h2>
+  <div class="grp controls" id="controls">
+    <div class="ctl tiles">
+      <label class="tile"><span class="label">Word translations</span><span class="sx-sel"><select id="glossSel" aria-label="Word translations"><option value="none">Off</option><option value="unknown">Unknown words</option><option value="all">All words</option></select></span></label>
+      <label class="tile"><span class="label">Play mode</span><span class="sx-sel"><select id="playMode" aria-label="Play mode"></select></span></label>
+    </div>
+    <div class="ctl tiles">
+      <label class="tile"><span class="label">Sentence translation</span><span class="sx-sel"><select id="trSel" aria-label="Sentence translation"><option value="show">Shown</option><option value="blur">Blurred</option><option value="hide">Off</option></select></span></label>
+      <label class="tile" title="The most common words of the language count as known: only the rest get underlines and word translations. Nothing is marked; words you set keep their status."><span class="label">My level</span><span class="sx-sel"><select id="knowSel" aria-label="My level"></select></span></label>
+    </div>
+  </div>
+
+  <h2 class="sh">Anki</h2>
+  <div class="grp" id="ankiCard">
+    <div class="tabst">
+      <div class="row tight"><span class="dot" id="ankiDot"></span><strong class="grow" id="ankiTitle">Anki</strong><button class="btn sm" id="ankiReview" hidden>Review</button><button class="btn sm" id="ankiAction" hidden>Send now</button></div>
+      <div class="small muted num" id="ankiSub"></div>
+    </div>
+    <label class="ctl deck" id="deckRow" hidden><span class="grow ctl-l"><span id="deckLabel">Deck</span></span><span class="sx-sel"><select id="deckSel"></select></span><input type="text" id="deckNew" placeholder="New deck name" hidden></label>
+  </div>
+
+  <h2 class="sh" id="settingsHead">Settings</h2>
+  <label class="search" id="searchBox"><svg class="icon"><use href="#i-search"/></svg><input type="search" id="search" placeholder="Search settings" autocomplete="off" spellcheck="false" aria-label="Search settings" aria-controls="results"><button class="sclear" id="searchClear" hidden aria-label="Clear search"><svg class="icon"><use href="#i-x"/></svg></button></label>
+  <div class="grp" id="results" hidden role="list" aria-label="Settings found"></div>
+  <p class="small muted noresults" id="noResults" hidden>No settings match.</p>
+  <nav class="grp" id="groups" aria-label="Settings"></nav>
+
+  <footer class="row foot">
+    <a href="https://github.com/dynnx/subling/issues/new" target="_blank" rel="noopener" id="feedback">Feedback</a>
+    <a href="#" id="guide">Guide</a>
+    <button class="themebtn" id="themeBtn" title="Light or dark"><svg class="icon"><use href="#i-moon"/></svg><span id="themeLabel">Dark</span></button>
+    <span class="grow"></span>
+    <span class="num" id="version"></span>
+  </footer>
+ </div>
+</section>
+</div>
+
+<script src="../ui/langsheet.js"></script>
+<script src="../ui/settings-schema.js"></script>
+<script src="../ui/settings-ui.js"></script>
+<script src="../ui/palette.js"></script>
+<script src="../ui/made-setup.js"></script>
+<script src="../ui/pack-setup.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

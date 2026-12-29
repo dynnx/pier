@@ -1,0 +1,15 @@
+// "Change font only" for styled subtitles and the note for subtitles sent to your own mpv.
+const subtitles: Record<string, string> = {
+  "Change font only": "Yalnızca yazı tipini değiştir",
+  "Styled (ASS) subs keep their colors, size, and sign placement, but use your font.":
+    "Biçimlendirilmiş (ASS) altyazılar renklerini, boyutlarını ve ekran yazılarının konumunu korur, ancak kendi yazı tipinizi kullanır.",
+  "Pier sends its subtitles to your mpv. Pick one in mpv's own subtitle menu.":
+    "Pier altyazılarını mpv'nize gönderir. mpv'nin kendi altyazı menüsünden birini seçin.",
+  "Keeps the file's colors, size, and sign placement, but swaps in your font.":
+    "Biçimlendirilmiş (ASS) altyazılar renklerini, boyutlarını ve ekran yazılarının konumunu korur, ancak kendi yazı tipinizi kullanır.",
+  "{count} hidden by Subtitle languages in Settings":
+    "Ayarlar'daki “Altyazı dilleri” {count} altyazıyı gizledi",
+  "No subtitles in your languages right now.": "Şu anda dillerinizde altyazı yok.",
+};
+
+export default subtitles;

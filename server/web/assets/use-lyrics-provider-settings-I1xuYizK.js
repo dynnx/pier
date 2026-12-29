@@ -1,0 +1,1 @@
+import{r as a}from"./context-EqFKcJeb.js";import{W as c,V as i}from"./hub-runtime-CeD0ufPP.js";const s="harbor.music.lyrics.netease.v1",r=new Set,t=()=>i(s)==="true";function d(e){if(t()!==e){c(s,String(e));for(const n of r)n()}}function o(e){return r.add(e),()=>{r.delete(e)}}function l(){return a.useSyncExternalStore(o,t,()=>!1)}export{o as a,t as n,d as s,l as u};

@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#111214" />
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <title>Pier</title>
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
+    <link rel="preconnect" href="https://api.themoviedb.org" crossorigin />
+    <link rel="preconnect" href="https://v3-cinemeta.strem.io" crossorigin />
+    <link rel="preconnect" href="https://api.strem.io" crossorigin />
+    <link rel="dns-prefetch" href="https://www.omdbapi.com" />
+    <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
+    <link
+      href="https://api.fontshare.com/v2/css?f[]=sentient@400,500,600,700,401,501,601,701&f[]=switzer@400,500,600,700&f[]=general-sans@400,500,600,700&f[]=cabinet-grotesk@400,500,700,800&display=swap"
+      rel="stylesheet"
+      media="print"
+      data-late-fonts
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900&family=Vazirmatn:wght@100..900&family=Inter:wght@100..900&family=IBM+Plex+Sans:wght@100..700&family=Plus+Jakarta+Sans:wght@100..800&family=Fredoka:wght@300..700&display=swap"
+      rel="stylesheet"
+      media="print"
+      data-late-fonts
+    />
+    <style>
+      html,
+      body,
+      #root {
+        background: var(--color-canvas, #16171a);
+        color-scheme: dark;
+        margin: 0;
+        height: 100%;
+      }
+      #harbor-boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #16171a;
+        z-index: 9999;
+        pointer-events: none;
+        transition: opacity 280ms ease-out;
+      }
+      #harbor-boot-chrome {
+        position: fixed;
+        top: 8px;
+        right: 10px;
+        display: flex;
+        gap: 4px;
+        z-index: 10000;
+        -webkit-app-region: no-drag;
+      }
+      #harbor-boot-chrome button {
+        width: 32px;
+        height: 28px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #878d9c;
+        font:
+          12px/1 system-ui,
+          sans-serif;
+        cursor: var(--harbor-cursor-pointer, pointer);
+      }
+      #harbor-boot-chrome button:hover {
+        background: #1c1e25;
+        color: #e9ecf2;
+      }
+      #harbor-boot-chrome button[data-act="close"]:hover {
+        background: #c0392b;
+        color: #fff;
+      }
+      #harbor-boot.gone {
+        opacity: 0;
+      }
+      #harbor-boot > svg {
+        width: 96px;
+        height: auto;
+        color: #f5f5f5;
+        filter: drop-shadow(0 10px 30px rgba(232, 170, 108, 0.22));
+        transform-origin: center 65%;
+        animation:
+          harborBootBob 2400ms ease-in-out infinite,
+          harborBootGlow 2400ms ease-in-out infinite;
+      }
+      @keyframes harborBootBob {
+        0% {
+          transform: translateY(0) rotate(-2deg) scale(0.98);
+        }
+        25% {
+          transform: translateY(-3px) rotate(0deg) scale(1);
+        }
+        50% {
+          transform: translateY(0) rotate(2deg) scale(1.02);
+        }
+        75% {
+          transform: translateY(-3px) rotate(0deg) scale(1);
+        }
+        100% {
+          transform: translateY(0) rotate(-2deg) scale(0.98);
+        }
+      }
+      @keyframes harborBootGlow {
+        0%,
+        100% {
+          opacity: 0.78;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      /*
+       * The waves that ran under the logo while Pier loaded, until December 2026: three times the
+       * same line, seen through a window that runs along it. The outer <i> is the front of the
+       * window and the inner one its end; the <i> in each holds the line still. Only transforms,
+       * so they go on while the app is loading.
+       */
+      #pier-waves,
+      #pier-waves * {
+        position: absolute;
+        display: block;
+      }
+      #pier-waves {
+        left: calc(50% - 87.85px);
+        top: calc(50% - 91.17px);
+        width: 175.66px;
+        height: 175.66px;
+        overflow: hidden;
+        color: #f5f5f5;
+      }
+      #harbor-boot[data-scene] #pier-waves,
+      #harbor-custom-boot-art ~ #pier-waves {
+        display: none;
+      }
+      #pier-waves > b {
+        left: -91.93px;
+        width: 279.95px;
+        height: 6.56px;
+      }
+      #pier-waves i,
+      #pier-waves svg {
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #pier-waves i {
+        animation: 2.0333s linear infinite;
+        will-change: transform;
+      }
+      #pier-waves > b > i,
+      #pier-waves > b > i > i > i {
+        overflow: hidden;
+      }
+      #pier-waves > b > i {
+        --x: 100%;
+      }
+      #pier-waves > b > i > i,
+      #pier-waves > b > i > i > i {
+        --x: -100%;
+      }
+      #pier-waves > b > i > i > i > i {
+        --x: 100%;
+      }
+      #pier-waves > b:nth-of-type(1) {
+        top: 156.28px;
+      }
+      #pier-waves > b:nth-of-type(1) > i,
+      #pier-waves > b:nth-of-type(1) > i > i {
+        animation-name: pierWaveFront1;
+      }
+      #pier-waves > b:nth-of-type(1) > i > i > i,
+      #pier-waves > b:nth-of-type(1) > i > i > i > i {
+        animation-name: pierWaveEnd1;
+      }
+      @keyframes pierWaveFront1 {
+        0% {
+          transform: translateX(var(--x));
+          animation-timing-function: cubic-bezier(0.333, 0, 0.667, 1);
+        }
+        54.10%,
+        100% {
+          transform: none;
+        }
+      }
+      @keyframes pierWaveEnd1 {
+        0%,
+        13.11% {
+          transform: none;
+          animation-timing-function: cubic-bezier(0.333, 0, 0.667, 1);
+        }
+        57.38%,
+        100% {
+          transform: translateX(var(--x));
+        }
+      }
+      #pier-waves > b:nth-of-type(2) {
+        top: 142.55px;
+      }
+      #pier-waves > b:nth-of-type(2) > i,
+      #pier-waves > b:nth-of-type(2) > i > i {
+        animation-name: pierWaveFront2;
+      }
+      #pier-waves > b:nth-of-type(2) > i > i > i,
+      #pier-waves > b:nth-of-type(2) > i > i > i > i {
+        animation-name: pierWaveEnd2;
+      }
+      @keyframes pierWaveFront2 {
+        0% {
+          transform: translateX(var(--x));
+          animation-timing-function: cubic-bezier(0.333, 0, 0.667, 1);
+        }
+        78.69%,
+        100% {
+          transform: none;
+        }
+      }
+      @keyframes pierWaveEnd2 {
+        0%,
+        13.11% {
+          transform: none;
+          animation-timing-function: cubic-bezier(0.333, 0, 0.667, 1);
+        }
+        81.97%,
+        100% {
+          transform: translateX(var(--x));
+        }
+      }
+      #pier-waves > b:nth-of-type(3) {
+        top: 149.42px;
+        left: -43.9px;
+      }
+      #pier-waves > b:nth-of-type(3) > i,
+      #pier-waves > b:nth-of-type(3) > i > i {
+        animation-name: pierWaveFront3;
+      }
+      #pier-waves > b:nth-of-type(3) > i > i > i,
+      #pier-waves > b:nth-of-type(3) > i > i > i > i {
+        animation-name: pierWaveEnd3;
+      }
+      @keyframes pierWaveFront3 {
+        0% {
+          transform: translateX(var(--x));
+          animation-timing-function: cubic-bezier(0.333, 0, 0.667, 1);
+        }
+        95.08%,
+        100% {
+          transform: none;
+        }
+      }
+      @keyframes pierWaveEnd3 {
+        0%,
+        13.11% {
+          transform: none;
+          animation-timing-function: cubic-bezier(0.333, 0, 0.667, 1);
+        }
+        98.36%,
+        100% {
+          transform: translateX(var(--x));
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #pier-waves i {
+          animation-duration: 2.0333s !important;
+          animation-iteration-count: infinite !important;
+        }
+      }
+      /* The opening: the pier at this hour. Shown only once the script below has set data-scene. */
+      #pier-opening,
+      #pier-opening * {
+        position: absolute;
+        display: block;
+      }
+      #harbor-boot:not([data-scene]) #pier-opening {
+        display: none;
+      }
+      #pier-opening {
+        inset: 0;
+        overflow: hidden;
+        opacity: 0;
+      }
+      #harbor-boot[data-scene="day"] {
+        --scene: url("/assets/day-C_BsBnuA.webp");
+      }
+      #harbor-boot[data-scene="dusk"] {
+        --scene: url("/assets/dusk-BSFpUSQP.webp");
+      }
+      #harbor-boot[data-scene="night"] {
+        --scene: url("/assets/night-D-NFnBMg.webp");
+      }
+      /* 16:10 and always as big as the window, hung so that the lamps stay in the picture. */
+      #pier-stage {
+        --w: max(100vw, 160vh);
+        --h: max(100vh, 62.5vw);
+        width: var(--w);
+        height: var(--h);
+        left: calc((100vw - var(--w)) * 0.7);
+        top: calc((100vh - var(--h)) * 0.55);
+        background: var(--scene) 0 0 / 100% 100%;
+        transform-origin: 51% 64%;
+      }
+      /* The same water once more, sliding over itself; it fades out before it meets the pier. */
+      .pier-water {
+        --left: 0;
+        left: calc(var(--w) * var(--left));
+        top: 63.8%;
+        overflow: hidden;
+      }
+      .pier-water.left {
+        width: 38%;
+        height: 36.2%;
+        -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent 98%);
+        mask-image: linear-gradient(90deg, #000 70%, transparent 98%);
+      }
+      .pier-water.right {
+        --left: 0.7;
+        width: 11.5%;
+        height: 10.5%;
+        -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent);
+        mask-image: radial-gradient(closest-side, #000 35%, transparent);
+      }
+      .pier-water i {
+        left: calc(var(--w) * var(--left) * -1);
+        top: calc(var(--h) * -0.638);
+        width: var(--w);
+        height: var(--h);
+        background: var(--scene) 0 0 / 100% 100%;
+        transform-origin: 40% 63.8%;
+        opacity: 0;
+      }
+      /* Lanterns: --x and --y in the picture, --s how big the lantern is in it. */
+      .pier-lamp {
+        left: calc(var(--x) * 1%);
+        top: calc(var(--y) * 1%);
+        width: calc(var(--w) * var(--s) / 100);
+        height: calc(var(--w) * var(--s) / 100);
+        margin: calc(var(--w) * var(--s) / -200) 0 0 calc(var(--w) * var(--s) / -200);
+        opacity: 0;
+      }
+      .pier-lamp::before,
+      .pier-lamp::after,
+      .pier-lamp i {
+        content: "";
+        position: absolute;
+      }
+      .pier-lamp i {
+        inset: 0;
+        background: url("/assets/lamps-Bt2gLy2P.webp") calc(var(--n) * 25%) 0 / 500% 100%;
+      }
+      .pier-lamp::before {
+        inset: -230%;
+        background: radial-gradient(
+          closest-side,
+          rgba(255, 208, 128, 0.62),
+          rgba(255, 190, 104, 0.26) 22%,
+          rgba(255, 178, 92, 0.09) 52%,
+          rgba(255, 178, 92, 0)
+        );
+      }
+      /* The light on the boards. */
+      .pier-lamp::after {
+        left: calc(var(--px) * 1%);
+        top: calc(var(--py) * 1%);
+        width: calc(var(--pw) * 1%);
+        height: calc(var(--pw) * 0.24%);
+        background: radial-gradient(
+          closest-side,
+          rgba(255, 190, 110, 0.34),
+          rgba(255, 180, 100, 0.13) 50%,
+          rgba(255, 180, 100, 0)
+        );
+      }
+      #harbor-boot[data-scene="day"] .pier-lamp {
+        display: none;
+      }
+      /* Quiet ground for the mark, and the edges run into Pier's own dark. */
+      #pier-shade {
+        inset: 0;
+        background:
+          radial-gradient(60vmin 42vmin at 50% 32%, rgba(16, 17, 20, 0.34), rgba(16, 17, 20, 0)),
+          linear-gradient(
+            rgba(22, 23, 26, 0.45),
+            rgba(22, 23, 26, 0) 38% 70%,
+            rgba(22, 23, 26, 0.5)
+          );
+      }
+      #harbor-boot[data-scene] > svg,
+      #harbor-boot[data-scene] > #harbor-custom-boot-art {
+        position: absolute !important;
+        left: 50%;
+        top: 32%;
+        width: clamp(72px, 15vmin, 148px) !important;
+        height: auto !important;
+        aspect-ratio: 1;
+        translate: -50% -50%;
+        opacity: 0;
+        filter: drop-shadow(0 4px 22px rgba(0, 0, 0, 0.38));
+        animation: none;
+      }
+      #harbor-boot[data-scene].on #pier-opening {
+        opacity: 1;
+        transition: opacity 220ms ease-out;
+      }
+      #harbor-boot[data-scene].on > svg,
+      #harbor-boot[data-scene].on > #harbor-custom-boot-art {
+        opacity: 1;
+        transform: none;
+        transition: opacity 320ms ease-out 220ms;
+      }
+      #harbor-boot.on .pier-lamp {
+        animation: pierLamp 260ms linear calc(60ms + (4 - var(--n)) * 105ms) both;
+      }
+      #harbor-boot.on .pier-water i {
+        animation: pierWater 5200ms ease-in-out infinite;
+      }
+      #harbor-boot.on .pier-water i + i {
+        animation-delay: -2600ms;
+        animation-direction: reverse;
+      }
+      /* Home is ready before the last lamp: the rest come on while it opens. */
+      #harbor-boot.on.gone .pier-lamp {
+        animation-delay: calc((4 - var(--n)) * 45ms);
+        animation-duration: 160ms;
+      }
+      /* Into Home: a step along the pier while it clears. */
+      #harbor-boot[data-scene].gone #pier-stage {
+        transform: scale(1.09);
+        transition: transform 280ms cubic-bezier(0.4, 0, 0.9, 0.6);
+      }
+      @keyframes pierLamp {
+        0% {
+          opacity: 0;
+        }
+        22% {
+          opacity: 0.6;
+        }
+        40% {
+          opacity: 0.3;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+      @keyframes pierWater {
+        0%,
+        100% {
+          opacity: 0;
+          transform: translateX(-0.35%) scale(1.012, 0.985);
+        }
+        50% {
+          opacity: 0.7;
+          transform: translateX(0.35%) scale(1.012, 1.03);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #harbor-boot.on .pier-lamp {
+          opacity: 1;
+          animation: none;
+        }
+        #harbor-boot.on .pier-water i {
+          animation: none;
+        }
+        #harbor-boot[data-scene].on > svg,
+        #harbor-boot[data-scene].on > #harbor-custom-boot-art,
+        #harbor-boot[data-scene].on #pier-opening {
+          transition: none;
+        }
+        #harbor-boot[data-scene].gone #pier-stage {
+          transform: none;
+        }
+      }
+      #root[data-startup-hidden] {
+        visibility: hidden;
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var p = new URLSearchParams(window.location.search);
+          var hdrOverlay = p.get("harbor-overlay") === "1";
+          if (p.get("harbor-dj") === "1") {
+            var bar = document.createElement("div");
+            bar.id = "harbor-boot-chrome";
+            bar.innerHTML =
+              '<button type="button" data-act="min" aria-label="Minimise">&#8211;</button>' +
+              '<button type="button" data-act="close" aria-label="Close">&#10005;</button>';
+            bar.addEventListener("click", function (event) {
+              var act = event.target && event.target.getAttribute("data-act");
+              if (!act) return;
+              var api = window.__TAURI__ && window.__TAURI__.window;
+              var win = api && api.getCurrentWindow && api.getCurrentWindow();
+              if (!win) return;
+              if (act === "min") win.minimize();
+              else win.close();
+            });
+            document.addEventListener("DOMContentLoaded", function () {
+              document.body.appendChild(bar);
+            });
+          }
+          if (p.get("harbor-modal") === "1" || hdrOverlay) {
+            var s = document.createElement("style");
+            s.textContent = "#harbor-boot{display:none !important}";
+            if (hdrOverlay) {
+              s.textContent += "html,body,#root{background:transparent !important}";
+            }
+            document.head.appendChild(s);
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/main-DivwDQi9.js"></script>
+  </head>
+  <body>
+    <div id="harbor-boot">
+      <div id="pier-opening" aria-hidden="true">
+        <div id="pier-stage">
+          <div class="pier-water left"><i></i><i></i></div>
+          <div class="pier-water right"><i></i><i></i></div>
+          <b
+            class="pier-lamp"
+            style="--n: 4; --x: 53.07; --y: 61.33; --s: 1.042; --px: -245; --py: 309; --pw: 300"
+            ><i></i
+          ></b>
+          <b
+            class="pier-lamp"
+            style="--n: 3; --x: 54.01; --y: 60.92; --s: 1.25; --px: -253; --py: 317; --pw: 340"
+            ><i></i
+          ></b>
+          <b
+            class="pier-lamp"
+            style="--n: 2; --x: 55.57; --y: 60.08; --s: 1.562; --px: -283; --py: 337; --pw: 420"
+            ><i></i
+          ></b>
+          <b
+            class="pier-lamp"
+            style="--n: 1; --x: 59.32; --y: 58.17; --s: 2.292; --px: -300; --py: 372; --pw: 480"
+            ><i></i
+          ></b>
+          <b
+            class="pier-lamp"
+            style="--n: 0; --x: 77.97; --y: 48.5; --s: 5.729; --px: -410; --py: 356; --pw: 620"
+            ><i></i
+          ></b>
+        </div>
+        <div id="pier-shade"></div>
+      </div>
+      <svg viewBox="119 119.5 273.5 273.5" fill="currentColor" aria-hidden="true">
+        <path
+          d="M166.49 121.77C167.60 122.10 170.02 122.75 173.13 123.73C176.26 124.71 181.18 126.27 185.19 127.62C189.20 128.98 193.20 130.38 197.20 131.84C201.20 133.31 205.19 134.82 209.17 136.39C213.15 137.96 218.03 139.97 221.11 141.25C224.18 142.54 226.56 143.63 227.64 144.11Q233.00 146.44 232.04 154.44L207.29 360.67Q206.33 368.66 200.43 370.86C199.24 371.30 196.61 372.35 193.23 373.54C189.85 374.73 184.52 376.57 180.18 377.99C175.83 379.40 171.50 380.74 167.17 382.02C162.85 383.29 158.53 384.49 154.22 385.63C149.91 386.78 144.66 388.06 141.32 388.85C137.99 389.64 135.43 390.13 134.25 390.39Q128.46 391.66 129.43 383.66L160.08 128.16Q161.05 120.17 166.49 121.77ZM250.79 154.85C251.51 155.20 253.07 155.94 255.07 156.95C257.08 157.97 260.24 159.57 262.83 160.92C265.41 162.26 267.98 163.63 270.56 165.02C273.14 166.40 275.71 167.81 278.27 169.25C280.85 170.68 283.99 172.47 285.99 173.61C287.97 174.75 289.51 175.66 290.22 176.07Q293.67 178.10 292.72 186.09L275.60 328.72Q274.64 336.71 270.68 338.85C269.88 339.28 268.11 340.26 265.84 341.44C263.57 342.63 259.99 344.51 257.07 345.99C254.15 347.47 251.24 348.92 248.32 350.33C245.41 351.75 242.50 353.13 239.60 354.48C236.69 355.83 233.14 357.44 230.90 358.44C228.65 359.45 226.91 360.17 226.11 360.52Q222.22 362.22 223.17 354.22L246.34 161.12Q247.30 153.12 250.79 154.85ZM314.55 191.00C315.23 191.44 317.05 192.61 318.65 193.65C320.23 194.68 322.26 196.01 324.07 197.22C325.89 198.43 327.90 199.78 329.50 200.87C331.11 201.95 333.02 203.26 333.72 203.75Q340.34 208.35 339.37 216.34L329.87 295.47Q328.92 303.48 322.22 307.95C321.21 308.61 318.24 310.57 316.18 311.90C314.11 313.24 311.94 314.63 309.82 315.96C307.71 317.30 305.49 318.68 303.49 319.91C301.48 321.15 298.73 322.81 297.77 323.40Q290.85 327.52 291.81 319.52L306.79 194.67Q307.75 186.68 314.55 191.00ZM360.70 223.16C361.23 223.56 362.58 224.57 363.92 225.60C365.27 226.62 367.15 228.05 368.76 229.29C370.38 230.53 372.23 231.97 373.59 233.04C374.95 234.10 376.37 235.23 376.93 235.67Q383.22 240.68 382.27 248.69L381.15 258.02Q380.23 265.66 373.91 270.65C373.02 271.34 370.44 273.36 368.58 274.79C366.72 276.22 364.71 277.76 362.77 279.23C360.83 280.69 358.77 282.23 356.97 283.57C355.16 284.92 352.76 286.66 351.93 287.29Q345.40 292.01 346.36 284.00L353.28 226.35Q354.23 218.35 360.70 223.16Z"
+        />
+      </svg>
+      <div id="pier-waves" aria-hidden="true">
+        <b
+          ><i
+            ><i
+              ><i
+                ><i
+                  ><svg viewBox="-4937 250 6827 160"><path id="pier-wave" d="M1890 377C1890 377 1635 274 1498 276C1362 278 1249 388 1112 387C955 386 820 271 663 271C518 271 399 387 254 387C90 387 -54 271 -219 271C-360 271 -476 387 -617 387C-769 387 -897 271 -1048 271C-1192 271 -1312 387 -1456 387C-1626 387 -1776 271 -1946 271C-2085 271 -2199 387 -2338 387C-2480 387 -2597 271 -2739 271C-2859 271 -2949 387 -3069 387C-3194 387 -3290 271 -3415 271C-3520 271 -3591 387 -3696 387C-3818 387 -3910 271 -4032 271C-4140 271 -4215 387 -4323 387C-4441 387 -4548 271 -4646 271C-4744 271 -4937 382 -4937 382" fill="none" stroke="currentColor" stroke-width="33" stroke-linecap="round" /></svg></i></i></i></i
+        ></b>
+        <b
+          ><i
+            ><i
+              ><i
+                ><i
+                  ><svg viewBox="-4937 250 6827 160"><use href="#pier-wave" /></svg></i></i></i></i
+        ></b>
+        <b
+          ><i
+            ><i
+              ><i
+                ><i
+                  ><svg viewBox="-4937 250 6827 160"><use href="#pier-wave" /></svg></i></i></i></i
+        ></b>
+      </div>
+    </div>
+    <div id="root" inert data-startup-hidden></div>
+    <script>
+      // Paint the saved poster before React or the animation player loads.
+      try {
+        var art = JSON.parse(localStorage.getItem("harbor.custom-artwork.v1") || "{}").launch;
+        if (
+          art &&
+          /^[\w-]{1,80}$/.test(art.id) &&
+          typeof art.poster === "string" &&
+          art.poster.length < 200000 &&
+          /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(art.poster)
+        ) {
+          var mark = document.querySelector("#harbor-boot > svg");
+          var custom = document.createElement("div");
+          custom.id = "harbor-custom-boot-art";
+          custom.style.cssText = "position:relative;width:128px;height:128px";
+          custom.setAttribute("aria-hidden", "true");
+          var poster = document.createElement("img");
+          poster.src = art.poster;
+          poster.alt = "";
+          poster.style.cssText = "width:100%;height:100%;object-fit:contain";
+          custom.appendChild(poster);
+          mark.after(custom);
+          mark.style.display = "none";
+        }
+      } catch (e) {}
+    </script>
+    <script>
+      // The opening somebody can choose in Settings: the pier at this hour, over the wait that is
+      // there anyway. It never holds Home back (main.tsx lifts it when Home is ready) and only runs
+      // what the compositor can do alone.
+      // The choice is read like openingStyle() in src/lib/opening.ts.
+      (function () {
+        try {
+          var boot = document.getElementById("harbor-boot");
+          var q = new URLSearchParams(location.search);
+          var tauri = window.__TAURI_INTERNALS__;
+          var label =
+            tauri && tauri.metadata && tauri.metadata.currentWindow
+              ? tauri.metadata.currentWindow.label
+              : "main";
+          if (
+            label !== "main" ||
+            /\/(remote|reader)\/?$/.test(location.pathname) ||
+            /(^|&)(pip|remote|reader|harbor-[a-z-]+)=1/.test(q.toString())
+          )
+            return;
+          // Setup opens with a scene of its own.
+          var flags = JSON.parse(localStorage.getItem("harbor.onboarding") || "null");
+          // The server version keeps both on the server; this browser holds what came of them.
+          var here = localStorage.getItem("harbor.startup.opening.v2");
+          if (!here && (!flags || !flags.onboarded)) return;
+          var style = localStorage.getItem("harbor.opening.v1") || here;
+          if (style !== "pier") return;
+
+          var hour = new Date().getHours();
+          boot.dataset.scene =
+            hour >= 7 && hour < 17
+              ? "day"
+              : hour === 6 || (hour >= 17 && hour < 20)
+                ? "dusk"
+                : "night";
+          var plain = function () {
+            if (!boot.classList.contains("on")) delete boot.dataset.scene;
+          };
+          // The app has its pictures at hand and its window is not shown yet; a browser waits on a line.
+          var late = setTimeout(plain, tauri ? 900 : 300);
+          var shown = false;
+          try {
+            shown = sessionStorage.getItem("harbor.opening.shown") === "1";
+            sessionStorage.setItem("harbor.opening.shown", "1");
+          } catch (e) {}
+          var picture = new Image();
+          picture.onerror = plain;
+          picture.onload = function () {
+            clearTimeout(late);
+            if (!boot.dataset.scene) return;
+            var start = function () {
+              boot.classList.add("on");
+            };
+            // The app's window is first shown once the page has loaded. After a reload it already is.
+            if (tauri && !shown && document.readyState !== "complete")
+              addEventListener("load", start, { once: true });
+            else start();
+          };
+          picture.src = getComputedStyle(boot)
+            .getPropertyValue("--scene")
+            .replace(/^\s*url\(["']?|["']?\)\s*$/g, "");
+
+          // Any key or a click goes straight on, as soon as there is an app behind it. That key
+          // does nothing else in the app.
+          var pressed = null;
+          var tapped = false;
+          var skip = function (event) {
+            var over = !boot.isConnected || !boot.dataset.scene || boot.classList.contains("gone");
+            if (event.type === "pointerdown") {
+              tapped = !over;
+              if (over) return;
+              event.stopImmediatePropagation();
+            } else if (/^(pointerup|touch|mouse|click)/.test(event.type)) {
+              // The rest of that tap would land on what is under it in Home.
+              if (!tapped) return;
+              event.preventDefault();
+              event.stopImmediatePropagation();
+              if (event.type === "click") tapped = false;
+              return;
+            } else if (event.type === "keyup") {
+              if (event.code !== pressed) return;
+              pressed = null;
+              event.stopImmediatePropagation();
+              return;
+            } else {
+              if (!event.repeat) pressed = null;
+              if (over && event.code !== pressed) return;
+              if (event.ctrlKey || event.metaKey || event.altKey) return;
+              if (/^(Shift|Control|Alt|AltGraph|Meta|CapsLock|Fn|Audio.+|Media.+)$/.test(event.key))
+                return;
+              // F5, F11 and the like still do their work.
+              if (!/^F\d+$/.test(event.key)) {
+                pressed = event.code;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+              }
+            }
+            window.__pierOpeningSkipped = true;
+            dispatchEvent(new Event("pier:opening-skip"));
+          };
+          [
+            "keydown",
+            "keyup",
+            "pointerdown",
+            "pointerup",
+            "touchstart",
+            "touchend",
+            "mousedown",
+            "mouseup",
+            "click",
+          ].forEach(function (type) {
+            addEventListener(type, skip, { capture: true, passive: false });
+          });
+        } catch (e) {}
+      })();
+    </script>
+    <script>
+      try {
+        performance.mark("harbor:startup:webview-entry");
+      } catch (e) {}
+    </script>
+    
+  </body>
+</html>

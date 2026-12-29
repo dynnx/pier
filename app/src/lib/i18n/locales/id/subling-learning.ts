@@ -1,0 +1,41 @@
+const sublingLearning: Record<string, string> = {
+  "Met in one place": "Ditemui di satu tempat",
+  "Met in {count} places": "Ditemui di {count} tempat",
+  "Back to words": "Kembali ke kata",
+  "The places of this word could not be read.": "Tempat-tempat kata ini tidak bisa dibaca.",
+  "Not met anywhere yet": "Belum pernah ditemui",
+  "Pier keeps the line and the moment when a word comes by in a film, a show or a book.":
+    "Pier menyimpan baris dan momen saat sebuah kata muncul di film, acara, atau buku.",
+  "Level map": "Peta tingkat",
+  "What you can follow already": "Yang sudah bisa Anda ikuti",
+  "How many of the {language} words in the subtitles you know":
+    "Berapa banyak kata {language} di subtitle yang Anda tahu",
+  "You know about {percent}% of the words": "Anda tahu sekitar {percent}% katanya",
+  "about {percent}%": "sekitar {percent}%",
+  "Easy to follow": "Mudah diikuti",
+  Comfortable: "Nyaman",
+  Challenging: "Menantang",
+  "Hard to follow": "Sulit diikuti",
+  "Counted in its subtitles": "Dihitung dari subtitlenya",
+  "Counted in one episode": "Dihitung dari satu episode",
+  "Counted in {count} episodes": "Dihitung dari {count} episode",
+  "rough, few words are marked as known yet": "kasar, baru sedikit kata yang ditandai dikenal",
+  "Reading the subtitles…": "Membaca subtitle…",
+  "No {language} subtitles found to count.": "Tidak ada subtitle {language} untuk dihitung.",
+  "No subtitles found": "Subtitle tidak ditemukan",
+  "The subtitles could not be read.": "Subtitle tidak bisa dibaca.",
+  "Could not be read": "Tidak bisa dibaca",
+  "How much {language} can I follow here?":
+    "Seberapa banyak {language} yang bisa saya ikuti di sini?",
+  "The level map could not be read.": "Peta tingkat tidak bisa dibaca.",
+  "Nothing counted yet": "Belum ada yang dihitung",
+  "Not counted yet": "Belum dihitung",
+  "Most of what you watch with {language} subtitles is counted by itself.":
+    "Sebagian besar yang Anda tonton dengan subtitle {language} dihitung otomatis.",
+  "Look at the next {count}": "Periksa {count} berikutnya",
+  "Look at the next one": "Periksa berikutnya",
+  "Easiest first": "Termudah dulu",
+  "Hardest first": "Tersulit dulu",
+  "Last counted first": "Terakhir dihitung dulu",
+};
+export default sublingLearning;

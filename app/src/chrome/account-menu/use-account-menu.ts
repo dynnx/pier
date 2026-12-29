@@ -1,0 +1,197 @@
+import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/lib/auth";
+import { pushBackHandler } from "@/lib/back-intercept";
+import { asksToLeave } from "@/lib/grown-up-pin";
+import { useProfiles, useActiveKid, type Profile } from "@/lib/profiles";
+import type { NuvioProfile } from "@/lib/nuvio/nuvio-types";
+import { setActiveNuvioProfile } from "@/lib/nuvio/nuvio-profiles";
+import { currentAuthor, subscribeAuthor, type Author } from "@/lib/theme-auth";
+import {
+  currentStatus,
+  setStatus,
+  subscribeStatus,
+  type PresenceStatus,
+} from "@/lib/social/presence";
+import { useCloudState } from "@/lib/cloud/use-github-account";
+import { openMyProfile } from "@/lib/social/open-my-profile";
+import { openNotificationCenter } from "@/lib/social/notification-open";
+
+export function useAccountMenu() {
+  const { user } = useAuth();
+  const { profiles, activeProfile, openPicker, selectProfile } = useProfiles();
+  const activeKid = useActiveKid();
+  const [author, setAuthor] = useState<Author | null>(currentAuthor);
+  useEffect(() => subscribeAuthor(() => setAuthor(currentAuthor())), []);
+  const synced = useCloudState().user !== null;
+  const [status, setStatusState] = useState<PresenceStatus>(currentStatus);
+  useEffect(() => subscribeStatus(() => setStatusState(currentStatus())), []);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [manageOpen, setManageOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [harborAuthOpen, setHarborAuthOpen] = useState(false);
+  const [pendingSwitch, setPendingSwitch] = useState<Profile | null>(null);
+  const [pendingNuvioSwitch, setPendingNuvioSwitch] = useState<NuvioProfile | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const authReturnFocus = useRef<HTMLElement | null>(null);
+  const menuButton = () =>
+    ref.current?.querySelector<HTMLButtonElement>("button[aria-haspopup='menu']");
+
+  useEffect(() => {
+    setAuthOpen(false);
+    setHarborAuthOpen(false);
+  }, [activeProfile?.id]);
+
+  useEffect(() => {
+    if (!menuOpen) setManageOpen(false);
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (!menuOpen && !statusOpen) return;
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest('[role="dialog"]') ||
+        target?.closest("[data-portal]") ||
+        target?.closest(".harbor-portal")
+      ) {
+        return;
+      }
+      if (!ref.current?.contains(e.target as Node)) {
+        setMenuOpen(false);
+        setStatusOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [menuOpen, statusOpen]);
+
+  // Escape and Back close what is on top here before the page under it moves.
+  useEffect(() => {
+    if (!menuOpen && !statusOpen) return;
+    return pushBackHandler(() => {
+      const hadFocus = ref.current?.contains(document.activeElement);
+      if (statusOpen) setStatusOpen(false);
+      else setMenuOpen(false);
+      if (hadFocus) (menuButton() ?? authReturnFocus.current)?.focus();
+      return true;
+    });
+  }, [menuOpen, statusOpen]);
+
+  const doSwitch = (p: Profile) => {
+    if (p.passwordHash) openPicker({ kind: "unlock", profileId: p.id });
+    else selectProfile(p.id);
+  };
+
+  /** The row picked goes away with the menu; what opens next gives the focus back to its button. */
+  const closeForSwitch = () => {
+    if (ref.current?.contains(document.activeElement)) menuButton()?.focus({ preventScroll: true });
+    setMenuOpen(false);
+  };
+
+  const requestSwitch = (p: Profile) => {
+    closeForSwitch();
+    if (activeKid?.parentPinHash) {
+      setPendingSwitch(p);
+      return;
+    }
+    if (asksToLeave(profiles, activeProfile, p.id)) return;
+    doSwitch(p);
+  };
+
+  const switchNuvio = (p: NuvioProfile, parent = false) => {
+    if (p.pin_enabled) {
+      openPicker({ kind: "unlock", profileId: String(p.profile_index), parent });
+    } else {
+      setActiveNuvioProfile(p.profile_index, { parent });
+    }
+  };
+
+  const requestNuvioSwitch = (p: NuvioProfile) => {
+    closeForSwitch();
+    if (activeKid?.parentPinHash) {
+      setPendingNuvioSwitch(p);
+      return;
+    }
+    if (asksToLeave(profiles, activeProfile, `nuvio-${p.profile_index}`)) return;
+    switchNuvio(p);
+  };
+
+  const viewMyProfile = async () => {
+    setMenuOpen(false);
+    // Public profiles belong to Harbor's community, which has sign-ins of its own.
+    if (!(await openMyProfile(author?.handle))) openSignIn(setHarborAuthOpen);
+  };
+
+  const toggleStatus = () => {
+    setMenuOpen(false);
+    setStatusOpen((o) => !o);
+  };
+
+  const pickStatus = (s: PresenceStatus) => {
+    setStatus(s);
+    setStatusOpen(false);
+  };
+
+  const openNotifications = () => {
+    setMenuOpen(false);
+    openNotificationCenter();
+  };
+
+  const openSignIn = (open: (value: boolean) => void) => {
+    if (activeProfile?.kid) return;
+    const focused = document.activeElement;
+    const trigger = menuButton();
+    if (trigger) {
+      authReturnFocus.current = trigger;
+    } else if (
+      focused instanceof HTMLElement &&
+      focused !== document.body &&
+      !focused.closest(".harbor-profile-dropdown")
+    ) {
+      authReturnFocus.current = focused;
+    }
+    setMenuOpen(false);
+    setStatusOpen(false);
+    open(true);
+  };
+  const openHarborAuth = () => openSignIn(setAuthOpen);
+
+  return {
+    ref,
+    authReturnFocus,
+    user,
+    profiles,
+    activeProfile,
+    openPicker,
+    author,
+    synced,
+    status,
+    menuOpen,
+    setMenuOpen,
+    statusOpen,
+    setStatusOpen,
+    manageOpen,
+    setManageOpen,
+    authOpen,
+    setAuthOpen,
+    harborAuthOpen,
+    setHarborAuthOpen,
+    pendingSwitch,
+    setPendingSwitch,
+    pendingNuvioSwitch,
+    setPendingNuvioSwitch,
+    switchNuvio,
+    activeKid,
+    selectProfile,
+    requestSwitch,
+    requestNuvioSwitch,
+    viewMyProfile,
+    toggleStatus,
+    pickStatus,
+    openNotifications,
+    openHarborAuth,
+  };
+}
+
+export type AccountMenuController = ReturnType<typeof useAccountMenu>;

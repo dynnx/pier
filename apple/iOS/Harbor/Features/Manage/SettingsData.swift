@@ -1,0 +1,483 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+// Data section of Settings: caches, history, reset and backups.
+
+struct SettingsDataSection: View {
+    private enum Confirm: String, Identifiable {
+        case history, library, reset
+        var id: String { rawValue }
+    }
+
+    @State private var cacheBytes: Int64?
+    @State private var confirm: Confirm?
+    @State private var showImporter = false
+    @State private var pendingImport: HarborBackup?
+    @State private var notice: StatusNotice?
+
+    private struct StatusNotice: Equatable { var ok: Bool; var text: String }
+    private var library: LibraryStore { LibraryStore.shared }
+
+    var body: some View {
+        Section {
+            HStack {
+                SettingLabel(title: "Image and data cache", detail: "Artwork and add-on responses kept to load faster.")
+                Spacer(minLength: 8)
+                if let cacheBytes {
+                    Text(ByteCountFormatter.string(fromByteCount: cacheBytes, countStyle: .file))
+                        .foregroundStyle(Color.inkMuted).monospacedDigit()
+                } else {
+                    ProgressView()
+                }
+            }
+            .task { cacheBytes = await HarborCaches.usage() }
+            Button("Clear cache") {
+                HarborCaches.clear()
+                Haptics.success()
+                cacheBytes = 0
+                show(true, "Cache cleared. Artwork reloads as you browse.")
+            }
+            .disabled(cacheBytes == 0)
+
+            Button("Clear watch history") { confirm = .history }
+                .disabled(library.history.isEmpty)
+            Button("Erase library") { confirm = .library }
+                .disabled(library.entries.isEmpty)
+            Button("Reset all settings", role: .destructive) { confirm = .reset }
+                .foregroundStyle(Color.danger)
+                .confirmationDialog(confirmTitle, isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }),
+                                    titleVisibility: .visible, presenting: confirm) { which in
+                    switch which {
+                    case .history:
+                        Button("Clear history", role: .destructive) {
+                            let keeper = LinkCenter.shared.keeper
+                            library.clearHistory()
+                            show(true, "Watch history cleared." + EraseWords.historyDone(keeper))
+                        }
+                    case .library:
+                        Button("Erase library", role: .destructive) {
+                            let keeper = LinkCenter.shared.keeper
+                            library.clearAll()
+                            show(true, "Library erased." + EraseWords.libraryDone(keeper))
+                        }
+                    case .reset:
+                        Button("Reset settings", role: .destructive) {
+                            LinkCenter.shared.onlyHere { AppSettings.shared.resetToDefaults() }
+                            show(true, "Settings are back to their defaults.")
+                        }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: { which in
+                    switch which {
+                    case .history:
+                        Text("Removes progress and watched marks for \(library.history.count) titles on this device. Your watchlist stays." + EraseWords.stremio + EraseWords.history(LinkCenter.shared.keeper))
+                    case .library:
+                        Text("Removes your watchlist, progress and history from this device. If you're signed in to Stremio with library sync on, the next sync brings your account's library back." + EraseWords.library(LinkCenter.shared.keeper))
+                    case .reset:
+                        Text("Every setting returns to its default, including your TMDB key and streaming server. Add-ons, your library and your Stremio sign-in are kept.")
+                    }
+                }
+        } header: {
+            SettingsHeader("Data")
+        } footer: {
+            Text("\(library.watchlist.count) in your watchlist · \(library.history.count) in history. These actions affect this device only.")
+        }
+        .harborRows()
+
+        Section {
+            ShareLink(item: HarborBackupFile(), preview: SharePreview("Pier backup", image: Image(systemName: "externaldrive"))) {
+                Label("Export backup", systemImage: "square.and.arrow.up")
+            }
+            Button { showImporter = true } label: {
+                Label("Import backup", systemImage: "square.and.arrow.down")
+            }
+            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
+                switch result {
+                case .success(let url): read(url)
+                case .failure(let error): show(false, "The file couldn't be opened: \(error.plainWords)")
+                }
+            }
+            .alert(pendingImport?.question ?? "", isPresented: Binding(get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } }),
+                   presenting: pendingImport) { backup in
+                Button(backup.isOwn ? "Import" : "Add") {
+                    backup.apply()
+                    Haptics.success()
+                    show(true, "Backup imported: \(backup.summary)." + (backup.asksForServer ? " " + ServerKey.again : ""))
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { backup in
+                Text("Contains \(backup.summary). Settings are replaced; add-ons and library are merged with what's already here.")
+            }
+            if let notice { StatusLine(kind: notice.ok ? .success : .failure, text: notice.text) }
+        } header: {
+            SettingsHeader("Backup")
+        } footer: {
+            Text("A backup is one JSON file with your settings, add-ons and library. It includes your TMDB key and add-on addresses, which can contain personal service keys, so keep it private. Your Stremio sign-in is never included.")
+        }
+        .harborRows()
+    }
+
+    private var confirmTitle: String {
+        switch confirm {
+        case .history: "Clear watch history?"
+        case .library: "Erase your library?"
+        case .reset: "Reset all settings?"
+        case nil: ""
+        }
+    }
+
+    private func show(_ ok: Bool, _ text: String) {
+        withAnimation(.harbor()) { notice = StatusNotice(ok: ok, text: text) }
+    }
+
+    private func read(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let data = try Data(contentsOf: url)
+            pendingImport = try HarborBackup.decode(data)
+        } catch {
+            Haptics.warn()
+            show(false, "That file isn't a Pier backup. Choose a .json file exported from Pier's Settings.")
+        }
+    }
+}
+
+/// Said only when something else keeps the library too and gives it back.
+@MainActor
+enum EraseWords {
+    static var stremio: String {
+        StremioAccount.shared.isSignedIn && StremioAccount.shared.syncLibrary ? " The next sync with Stremio brings back what your account has." : ""
+    }
+    static func library(_ keeper: LinkCenter.Keeper?) -> String {
+        switch keeper {
+        case .account: "\n\nYour watchlist, progress and watched marks come back from your Pier account."
+        // Linked devices don't tell each other what is watched.
+        case .devices: "\n\nOnly your watchlist and progress come back from your linked devices."
+        case nil: ""
+        }
+    }
+    static func history(_ keeper: LinkCenter.Keeper?) -> String {
+        switch keeper {
+        case .account: "\n\nProgress and watched marks come back from your Pier account."
+        case .devices: "\n\nOnly progress comes back from your linked devices."
+        case nil: ""
+        }
+    }
+    static func libraryDone(_ keeper: LinkCenter.Keeper?) -> String {
+        switch keeper {
+        case .account: " It comes back from your Pier account."
+        case .devices: " Only your watchlist and progress come back from your linked devices."
+        case nil: ""
+        }
+    }
+    static func historyDone(_ keeper: LinkCenter.Keeper?) -> String {
+        switch keeper {
+        case .account: " Progress and watched marks come back from your Pier account."
+        case .devices: " Only progress comes back from your linked devices."
+        case nil: ""
+        }
+    }
+}
+
+// MARK: - Caches
+
+enum HarborCaches {
+    /// The image pipeline keeps its URLCache private; this opens the same on-disk store by path.
+    private static let imageCache = URLCache(memoryCapacity: 0, diskCapacity: 400 << 20, diskPath: "harbor-images")
+
+    static func usage() async -> Int64 {
+        let http = Int64(HTTP.session.configuration.urlCache?.currentDiskUsage ?? 0)
+        let shared = Int64(URLCache.shared.currentDiskUsage)
+        let images = await Task.detached(priority: .utility) { imageDirectoryBytes() }.value
+        return http + shared + (images > 0 ? images : Int64(imageCache.currentDiskUsage))
+    }
+
+    static func clear() {
+        HTTP.session.configuration.urlCache?.removeAllCachedResponses()
+        URLCache.shared.removeAllCachedResponses()
+        imageCache.removeAllCachedResponses()
+        let pictures = MangaChapterPictures.folder
+        for file in (try? FileManager.default.contentsOfDirectory(at: pictures, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: file) }
+    }
+
+    private static func imageDirectoryBytes() -> Int64 {
+        let fm = FileManager.default
+        guard let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first else { return 0 }
+        var roots = [caches.appendingPathComponent("harbor-images"), MangaChapterPictures.folder]
+        if let bundle = Bundle.main.bundleIdentifier {
+            roots.append(caches.appendingPathComponent(bundle).appendingPathComponent("harbor-images"))
+        }
+        var total: Int64 = 0
+        for root in roots {
+            guard let walker = fm.enumerator(at: root, includingPropertiesForKeys: [.fileSizeKey]) else { continue }
+            for case let file as URL in walker {
+                total += Int64((try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+            }
+        }
+        return total
+    }
+}
+
+// MARK: - Backup
+
+/// Everything Harbor can restore on another device. Secrets held in the Keychain are never part of it.
+struct HarborBackup: Codable {
+    static let currentFormat = 1
+    var app = "Harbor"
+    var format = HarborBackup.currentFormat
+    var exportedAt = Date()
+    /// The name of the profile it was made in. Missing in files of an older Pier (BUG 631).
+    var profile: String?
+    var settings: SettingsSnapshot?
+    var addons: [Addon]?
+    var library: [LibraryEntry]?
+
+    @MainActor
+    static func current() -> HarborBackup {
+        HarborBackup(profile: ProfileStore.shared.active.name,
+                     settings: SettingsSnapshot(AppSettings.shared),
+                     addons: AddonStore.shared.addons,
+                     library: Array(LibraryStore.shared.entries.values))
+    }
+
+    func encoded() throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return try encoder.encode(self)
+    }
+
+    static func decode(_ data: Data) throws -> HarborBackup {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let backup = try decoder.decode(HarborBackup.self, from: data)
+        guard backup.app == "Harbor", backup.settings != nil || backup.addons != nil || backup.library != nil else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return backup
+    }
+
+    /// Whose it is, if the file says so. "Me" is everybody's name for themselves.
+    private var owner: String? {
+        guard let name = profile?.trimmingCharacters(in: .whitespacesAndNewlines), !CloudSync.isPlaceholder(name) else { return nil }
+        return String(name.prefix(40))
+    }
+    /// Made by a person of this name. It isn't guessed that somebody else's, or one without a name, belongs to who is here.
+    @MainActor var isOwn: Bool {
+        owner.map { $0.compare(ProfileStore.shared.active.name.trimmingCharacters(in: .whitespacesAndNewlines), options: .caseInsensitive) == .orderedSame } ?? false
+    }
+    @MainActor var question: String {
+        let here = ProfileStore.shared.active.name
+        if isOwn { return "Import this backup?" }
+        return owner.map { "This backup is from \($0). Add it to \(here)?" } ?? "This backup doesn't say whose it is. Add it to \(here)?"
+    }
+
+    var summary: String {
+        var parts: [String] = []
+        if settings != nil { parts.append("settings") }
+        if let addons { parts.append("\(addons.count) \(addons.count == 1 ? "add-on" : "add-ons")") }
+        if let library { parts.append("\(library.count) library \(library.count == 1 ? "title" : "titles")") }
+        return ListFormatter.localizedString(byJoining: parts)
+    }
+
+    /// After a restore: it had a streaming server whose key stayed out, and none with a key is here.
+    @MainActor var asksForServer: Bool { settings?.streamingServerKeyLeftOut == true && AppSettings.shared.streamingServerNeedsKey }
+
+    @MainActor
+    func apply() {
+        settings?.apply(to: AppSettings.shared)
+        for addon in addons ?? [] where !addon.transportUrl.isEmpty && !addon.manifest.id.isEmpty {
+            AddonStore.shared.restore(addon)
+        }
+        if let library, !library.isEmpty { LibraryStore.shared.restore(library) }
+    }
+}
+
+/// Lazily-built export so the share sheet always gets the current state.
+struct HarborBackupFile: Transferable {
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .json) { _ in
+            try await MainActor.run { try HarborBackup.current().encoded() }
+        }
+        .suggestedFileName("Pier-Backup-\(Date().formatted(.iso8601.year().month().day())).json")
+    }
+}
+
+/// Codable mirror of `AppSettings`. Every field is optional so older and newer backups both load.
+struct SettingsSnapshot: Codable {
+    var accent: AccentPreset?
+    /// Picked by hand over the theme's own accent.
+    var accentIsPicked: Bool?
+    var amoledBlack, showRatingsOnPosters, classicLibrary, studioCardLabels, hidePosterTitles, recapOffers: Bool?
+    var animeMainVoice: MainVoice?
+    var tmdbKey: String?
+    var hideAdult: Bool?
+    var streamingServerURL: String?
+    /// There was one, which isn't in the file because of its key.
+    var streamingServerKeyLeftOut: Bool?
+    var qualityCap: QualityCap?
+    var maxSizeGB: Double?
+    var hideCamRips, strictTrust, respectAddonOrder, autoPlayBestStream, preferHDR: Bool?
+    var preferredLanguages: [String]?
+    var seekStep: Int?
+    var autoPlayNext, autoSkipIntro, showSkipButton: Bool?
+    var audioLanguage, subtitleLanguage: String?
+    var subtitlesWhenNeeded: Bool?
+    var subtitleScale: Double?
+    var subtitleBackground, hardwareDecoding, hdrPassthrough, gestureControls: Bool?
+    var defaultSpeed: Double?
+    var backgroundAudio: Bool?
+    var autoSkipRecap: Bool?
+    var skipFiller: Bool?
+    var autoSkipCredits: Bool?
+    var seekBackStep: Int?
+    var subtitleAssOverride: String?
+    var preferSDH: Bool?
+    var hideSDH: Bool?
+    var stereoDownmix: Bool?
+    var toneMapping: String?
+    var bandwidthMbps: Double?
+    var streamFilters: [StreamCustomFilter]?
+    var activeStreamFilter: String?
+    var resumePlayback: Bool?
+    var nextEpisodeCountdown: Int?
+    var keepSameSource: Bool?
+    var tryNextSourceOnFail: Bool?
+    var holdSpeed: Double?
+    var startInLandscape: Bool?
+    var autoNextOnStall: Bool?
+    var stallSeconds: Int?
+    var subtitleOutline: Double?
+    var subtitlesOffByDefault: Bool?
+    var secondSubtitleLanguage: String?
+
+    @MainActor
+    init(_ s: AppSettings) {
+        accent = s.accent; accentIsPicked = ThemeStore.shared.accentIsOverridden; amoledBlack = s.amoledBlack; showRatingsOnPosters = s.showRatingsOnPosters; classicLibrary = s.classicLibrary; studioCardLabels = s.studioCardLabels; hidePosterTitles = s.hidePosterTitles; recapOffers = s.recapOffers; animeMainVoice = s.animeMainVoice
+        tmdbKey = s.tmdbKey; hideAdult = s.hideAdult
+        // With a key in it, it is left out, and a restore keeps the one that is there.
+        streamingServerURL = s.streamingServerURL.holdsServerKey ? nil : s.streamingServerURL
+        streamingServerKeyLeftOut = s.streamingServerURL.holdsServerKey ? true : nil
+        qualityCap = s.qualityCap; maxSizeGB = s.maxSizeGB
+        hideCamRips = s.hideCamRips; strictTrust = s.strictTrust; respectAddonOrder = s.respectAddonOrder
+        autoPlayBestStream = s.autoPlayBestStream; preferHDR = s.preferHDR; preferredLanguages = s.chosenLanguages
+        seekStep = s.seekStep; autoPlayNext = s.autoPlayNext; autoSkipIntro = s.autoSkipIntro
+        showSkipButton = s.showSkipButton; audioLanguage = s.audioLanguage; subtitleLanguage = s.subtitleLanguage; subtitlesWhenNeeded = s.subtitlesWhenNeeded
+        subtitleScale = s.subtitleScale; subtitleBackground = s.subtitleBackground
+        hardwareDecoding = s.hardwareDecoding; hdrPassthrough = s.hdrPassthrough; gestureControls = s.gestureControls
+        defaultSpeed = s.defaultSpeed; backgroundAudio = s.backgroundAudio
+        autoSkipRecap = s.autoSkipRecap
+        skipFiller = s.skipFiller
+        autoSkipCredits = s.autoSkipCredits
+        seekBackStep = s.seekBackStep
+        subtitleAssOverride = s.subtitleAssOverride
+        preferSDH = s.preferSDH
+        hideSDH = s.hideSDH
+        stereoDownmix = s.stereoDownmix
+        toneMapping = s.toneMapping
+        bandwidthMbps = s.bandwidthMbps
+        streamFilters = s.streamFilters
+        activeStreamFilter = s.activeStreamFilter
+        resumePlayback = s.resumePlayback
+        nextEpisodeCountdown = s.nextEpisodeCountdown
+        keepSameSource = s.keepSameSource
+        tryNextSourceOnFail = s.tryNextSourceOnFail
+        holdSpeed = s.holdSpeed
+        startInLandscape = s.startInLandscape
+        autoNextOnStall = s.autoNextOnStall
+        stallSeconds = s.stallSeconds
+        subtitleOutline = s.subtitleOutline
+        subtitlesOffByDefault = s.subtitlesOffByDefault
+        secondSubtitleLanguage = s.secondSubtitleLanguage
+    }
+
+    @MainActor
+    func apply(to s: AppSettings) {
+        if let accent { ThemeStore.shared.restoreAccent(accent, wasPicked: accentIsPicked) }
+        if let amoledBlack { s.amoledBlack = amoledBlack }
+        if let showRatingsOnPosters { s.showRatingsOnPosters = showRatingsOnPosters }
+        if let classicLibrary { s.classicLibrary = classicLibrary }
+        if let studioCardLabels { s.studioCardLabels = studioCardLabels }
+        if let hidePosterTitles { s.hidePosterTitles = hidePosterTitles }
+        if let recapOffers { s.recapOffers = recapOffers }
+        if let animeMainVoice { s.animeMainVoice = animeMainVoice }
+        if let tmdbKey, !tmdbKey.isEmpty { s.tmdbKey = tmdbKey }
+        if let hideAdult { s.hideAdult = hideAdult }
+        if let streamingServerURL, !streamingServerURL.isEmpty { s.streamingServerURL = streamingServerURL }
+        if streamingServerKeyLeftOut == true, !s.streamingServerURL.hasServerKey { s.streamingServerNeedsKey = true }
+        if let qualityCap { s.qualityCap = qualityCap }
+        if let maxSizeGB { s.maxSizeGB = min(max(maxSizeGB, 0), 100) }
+        if let hideCamRips { s.hideCamRips = hideCamRips }
+        if let strictTrust { s.strictTrust = strictTrust }
+        if let respectAddonOrder { s.respectAddonOrder = respectAddonOrder }
+        if let autoPlayBestStream { s.autoPlayBestStream = autoPlayBestStream }
+        if let preferHDR { s.preferHDR = preferHDR }
+        if let preferredLanguages { s.preferredLanguages = preferredLanguages }
+        if let seekStep, [5, 10, 15, 30].contains(seekStep) { s.seekStep = seekStep }
+        if let autoPlayNext { s.autoPlayNext = autoPlayNext }
+        if let autoSkipIntro { s.autoSkipIntro = autoSkipIntro }
+        if let showSkipButton { s.showSkipButton = showSkipButton }
+        if let audioLanguage { s.audioLanguage = audioLanguage }
+        if let subtitleLanguage { s.subtitleLanguage = subtitleLanguage }
+        // An older version's backup only knows "Off" or a language.
+        if subtitlesWhenNeeded != nil || subtitleLanguage != nil { s.subtitlesWhenNeeded = subtitlesWhenNeeded ?? false }
+        if let subtitleScale { s.subtitleScale = min(max(subtitleScale, 0.6), 2.0) }
+        if let subtitleBackground { s.subtitleBackground = subtitleBackground }
+        if let hardwareDecoding { s.hardwareDecoding = hardwareDecoding }
+        if let hdrPassthrough { s.hdrPassthrough = hdrPassthrough }
+        if let gestureControls { s.gestureControls = gestureControls }
+        if let defaultSpeed { s.defaultSpeed = min(max(defaultSpeed, 0.25), 4) }
+        if let backgroundAudio { s.backgroundAudio = backgroundAudio }
+        if let autoSkipRecap { s.autoSkipRecap = autoSkipRecap }
+        if let skipFiller { s.skipFiller = skipFiller }
+        if let autoSkipCredits { s.autoSkipCredits = autoSkipCredits }
+        if let seekBackStep { s.seekBackStep = seekBackStep }
+        if let subtitleAssOverride { s.subtitleAssOverride = subtitleAssOverride }
+        if let preferSDH { s.preferSDH = preferSDH }
+        if let hideSDH { s.hideSDH = hideSDH }
+        if let stereoDownmix { s.stereoDownmix = stereoDownmix }
+        if let toneMapping { s.toneMapping = toneMapping }
+        if let bandwidthMbps { s.bandwidthMbps = bandwidthMbps }
+        // Those here stay as they are, also when the backup has an older version of one (BUG 144).
+        if let streamFilters {
+            let here = Set(s.streamFilters.map(\.id))
+            s.streamFilters += streamFilters.filter { !here.contains($0.id) }
+        }
+        if let activeStreamFilter { s.activeStreamFilter = activeStreamFilter }
+        if let resumePlayback { s.resumePlayback = resumePlayback }
+        if let nextEpisodeCountdown { s.nextEpisodeCountdown = nextEpisodeCountdown }
+        if let keepSameSource { s.keepSameSource = keepSameSource }
+        if let tryNextSourceOnFail { s.tryNextSourceOnFail = tryNextSourceOnFail }
+        if let holdSpeed { s.holdSpeed = min(max(holdSpeed, 1), 4) }
+        if let startInLandscape { s.startInLandscape = startInLandscape }
+        if let autoNextOnStall { s.autoNextOnStall = autoNextOnStall }
+        if let stallSeconds { s.stallSeconds = stallSeconds }
+        if let subtitleOutline { s.subtitleOutline = subtitleOutline }
+        if let subtitlesOffByDefault { s.subtitlesOffByDefault = subtitlesOffByDefault }
+        if let secondSubtitleLanguage { s.secondSubtitleLanguage = secondSubtitleLanguage }
+    }
+}
+
+extension AppSettings {
+    /// Restores every preference to its first-launch value. Onboarding state is left alone.
+    func resetToDefaults() {
+        let language = Locale.current.language.languageCode?.identifier ?? "en"
+        Anime4K.reset()
+        TorrentEngine.reset()
+        ThemeStore.shared.restoreAccent(.amber, wasPicked: false); amoledBlack = false; livingColor = false; showRatingsOnPosters = true; classicLibrary = false; studioCardLabels = true; hidePosterTitles = false; recapOffers = true; animeMainVoice = .none
+        tmdbKey = ""; hideAdult = true
+        streamingServerURL = ""; streamingServerNeedsKey = false; qualityCap = .any; maxSizeGB = 0
+        hideCamRips = true; strictTrust = true; chosenLanguages = nil
+        respectAddonOrder = false; autoPlayBestStream = true; preferHDR = true
+        seekStep = 10; autoPlayNext = true; autoSkipIntro = false; showSkipButton = true
+        audioLanguage = language; subtitleLanguage = ""; subtitlesWhenNeeded = true; subtitleScale = 1.0; subtitleBackground = false
+        hardwareDecoding = true; hdrPassthrough = true; gestureControls = true
+        defaultSpeed = 1.0; backgroundAudio = true
+        autoNextOnStall = true; stallSeconds = 15; subtitleOutline = 3.0; subtitlesOffByDefault = false; secondSubtitleLanguage = ""
+        sublingEnabled = false
+        autoSkipRecap = false; autoSkipCredits = false; skipFiller = false; seekBackStep = 0; subtitleAssOverride = "scale"; preferSDH = false
+        hideSDH = false; stereoDownmix = false; toneMapping = "auto"; bandwidthMbps = 0; streamFilters = []; activeStreamFilter = ""
+        resumePlayback = true; nextEpisodeCountdown = 10; keepSameSource = true; tryNextSourceOnFail = true; holdSpeed = 2.0; startInLandscape = true; defaultAspect = "fit"; bufferSize = "normal"; subtitleColor = "white"; subtitleBold = false; subtitlePosition = 100.0; minQuality = "any"; requirePreferredLanguage = false; allowSeasonPacks = true; cachedOnly = false; addonTimeout = 25; blurUnwatchedEpisodes = false; hideUnwatchedNames = false; hideUnwatchedStories = false; showContinueWatching = true; startTab = "home"; haptics = true
+    }
+}

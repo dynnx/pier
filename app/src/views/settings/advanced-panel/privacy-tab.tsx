@@ -1,0 +1,122 @@
+import { DiscordIcon } from "@/components/discord-icon";
+import { useInstallFeatures } from "@/lib/features/install";
+import { useSettings } from "@/lib/settings";
+import { useT } from "@/lib/i18n";
+import { ROW_DESC, Section, ToggleRow } from "../shared";
+import { HomeDevices } from "../home-devices";
+import { PrivacyRow } from "../privacy-row";
+import { isTauri } from "../player-panel/internals";
+
+export function PrivacyTab() {
+  const t = useT();
+  return (
+    <>
+      <Section
+        title={t("Privacy")}
+        subtitle={t(
+          "Choose whether to block requests to known advertising, analytics, and tracking services.",
+        )}
+      >
+        <PrivacyRow />
+      </Section>
+
+      <HomeDevices />
+
+      {isTauri && (
+        <Section
+          title={t("Discord Rich Presence")}
+          subtitle={t("Control what appears on your Discord profile while you use Pier.")}
+        >
+          <DiscordPresenceRow />
+        </Section>
+      )}
+    </>
+  );
+}
+
+function DiscordPresenceRow() {
+  const t = useT();
+  const { settings, update } = useSettings();
+  const musicEnabled = useInstallFeatures().music;
+  const on = settings.discordRichPresence;
+  return (
+    <>
+      <ToggleRow
+        label={t("Show on Discord")}
+        sub={t(
+          "Friends on Discord see the title, poster and progress of what you watch, read or listen to, and the page you are on. Never a child's profile or anything for adults. Needs the Discord app.",
+        )}
+        leading={<DiscordIcon size={20} className="shrink-0 text-[#7d99ed]" />}
+        value={on}
+        onChange={(discordRichPresence) => update({ discordRichPresence })}
+      />
+      {on && (
+        <>
+          <ToggleRow
+            label={t("Hide the title")}
+            sub={t("Show 'Watching something' with no show name or poster.")}
+            value={settings.discordHideTitle}
+            onChange={(discordHideTitle) => update({ discordHideTitle })}
+          />
+          <ToggleRow
+            label={t("Show while paused")}
+            sub={t("Keep the presence visible when playback is paused.")}
+            value={settings.discordShowWhenPaused}
+            onChange={(discordShowWhenPaused) => update({ discordShowWhenPaused })}
+          />
+          <ToggleRow
+            label={t("Show while browsing")}
+            sub={t("Display 'Browsing Pier' when nothing is playing.")}
+            value={settings.discordShowWhenBrowsing}
+            onChange={(discordShowWhenBrowsing) => update({ discordShowWhenBrowsing })}
+          />
+          {!settings.discordHideTitle && (
+            <ToggleRow
+              label={t("Show poster")}
+              sub={t("Reveal the show or movie artwork. Off keeps the title but hides the poster.")}
+              value={settings.discordShowPoster}
+              onChange={(discordShowPoster) => update({ discordShowPoster })}
+            />
+          )}
+          {!settings.discordHideTitle && (
+            <ToggleRow
+              label={t("Show elapsed time")}
+              sub={t("Display the live progress bar showing how far into the title you are.")}
+              value={settings.discordShowTimestamp}
+              onChange={(discordShowTimestamp) => update({ discordShowTimestamp })}
+            />
+          )}
+          {musicEnabled && (
+            <ToggleRow
+              label={t("Show what you are listening to")}
+              sub={t(
+                "Share the track, artist and album art while music plays, with a Listen in Pier button.",
+              )}
+              value={settings.discordMusicPresence}
+              onChange={(discordMusicPresence) => update({ discordMusicPresence })}
+            />
+          )}
+          {musicEnabled && settings.discordMusicPresence && settings.discordShowWhenPaused && (
+            <ToggleRow
+              label={t("Hide music after pausing")}
+              sub={t(
+                "Clear the music presence a few seconds after pausing instead of leaving 'Paused' visible. It comes back when playback resumes.",
+              )}
+              value={settings.discordHideMusicWhenPaused}
+              onChange={(discordHideMusicWhenPaused) => update({ discordHideMusicWhenPaused })}
+            />
+          )}
+          <ToggleRow
+            label={t("Watch party join button")}
+            sub={t("Add a Join button with your room link while you're in a watch party.")}
+            value={settings.discordShowPartyJoin}
+            onChange={(discordShowPartyJoin) => update({ discordShowPartyJoin })}
+          />
+          <p className={`max-w-[70ch] ${ROW_DESC}`}>
+            {t("Activity from adult addons is never shown on Discord.")}
+          </p>
+        </>
+      )}
+    </>
+  );
+}

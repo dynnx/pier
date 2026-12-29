@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only this one file: profiles, library and settings without keys and sign-ins, written by
+     src/lib/google-backup.ts. The web storage, user-data.json, subling-storage.json and
+     recordings.json hold sign-ins and stay on this device. Android 11 and older; keep in step
+     with data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="root" path="google-backup.json" />
+</full-backup-content>

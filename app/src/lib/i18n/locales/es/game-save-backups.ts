@@ -1,0 +1,188 @@
+export default {
+  "games.saves.page": "Partidas guardadas",
+  "games.saves.pageNote":
+    "Copias automáticas de tus juegos y todas las fechas a las que puedes volver.",
+  "games.saves.auto": "Copiar las partidas automáticamente",
+  "games.saves.autoNote": "Al cerrar un juego y cuando cambian las partidas.",
+  "games.saves.tidy": "Ordenar copias antiguas",
+  "games.saves.tidyNote":
+    "Conserva todas las copias de los últimos 30 días, luego una al día durante un año y después una al mes. Las copias con nombre siempre se quedan.",
+  "games.saves.covered": "Juegos copiados: {done} de {total}",
+  "games.saves.last": "Última copia: {when}",
+  "games.saves.never": "Aún no hay copias",
+  "games.saves.used": "{size} en uso",
+  "games.saves.places": "Dónde se guardan las copias",
+  "games.saves.thisComputer": "Este ordenador",
+  "games.saves.free": "{size} libres",
+  "games.saves.addPlace": "Copiar también a otra carpeta",
+  "games.saves.addPlaceNote": "Una carpeta compartida en tu servidor u otro disco.",
+  "games.saves.place.ready": "Todas las copias están ahí",
+  "games.saves.place.copying": "Copiando. Quedan: {count}",
+  "games.saves.place.away":
+    "No se puede acceder. Copias en espera: {count}. Se copiarán cuando vuelva.",
+  "games.saves.place.awayNone": "No se puede acceder",
+  "games.saves.place.notOurs":
+    "Esta no es la carpeta a la que Pier copiaba antes. Comprueba que esté conectado el disco o recurso correcto.",
+  "games.saves.place.full": "Llena. Copias en espera: {count}",
+  "games.saves.lastSeen": "Último acceso: {when}",
+  "games.saves.stop": "Dejar de usar",
+  "games.saves.stopTitle": "¿Dejar de copiar a esta carpeta?",
+  "games.saves.stopNote": "Las copias que ya contiene se quedan.",
+  "games.saves.low":
+    "Este ordenador está casi lleno. Las copias automáticas están en espera; las anteriores están a salvo.",
+  "games.saves.questions": "Necesita tu respuesta",
+  "games.saves.open": "Abrir",
+  "games.saves.openNamed": "Abrir {name}",
+  "games.saves.games": "Juegos",
+  "games.saves.find": "Buscar un juego",
+  "games.saves.noMatch": "Ningún juego coincide.",
+  "games.saves.noGames": "Aún no hay juegos en tu biblioteca.",
+  "games.saves.more": "Mostrar más",
+  "games.saves.elsewhere": "No están en tu biblioteca aquí",
+  "games.saves.credits":
+    "Las carpetas de partidas vienen de Ludusavi y PCGamingWiki. Juegos en la lista: {count}. Actualizada: {when}.",
+  "games.saves.creditsNone":
+    "La lista de carpetas de partidas de Ludusavi y PCGamingWiki aún no se ha descargado.",
+  "games.saves.refreshList": "Buscar una lista nueva",
+  "games.saves.state.searching": "Buscando partidas",
+  "games.saves.state.noSavesYet": "Aún no hay partidas",
+  "games.saves.state.safe": "Copiado",
+  "games.saves.state.changed": "Cambios desde la última copia",
+  "games.saves.state.ask": "¿Qué carpeta tiene las partidas de este juego?",
+  "games.saves.state.notFound": "No se encontraron partidas",
+  "games.saves.state.registry": "No se puede copiar",
+  "games.saves.state.newerElsewhere": "{device} tiene partidas más nuevas",
+  "games.saves.state.conflict": "Este ordenador y {device} tienen partidas nuevas",
+  "games.saves.state.unsureCopied":
+    "Pier no puede saber de qué perfil son estas partidas. Se guarda una copia, marcada como «No se sabe de quién».",
+  "games.saves.state.unsureKnown":
+    "Pier no puede saber de qué perfil son estas partidas. Ya están en otra copia.",
+  "games.saves.unsureOwner": "No se sabe de quién",
+  "games.saves.state.off": "La copia automática está desactivada",
+  "games.saves.state.running": "En ejecución. Sus partidas se copian cuando lo cierras.",
+  "games.saves.registryNote":
+    "Este juego guarda sus partidas en el registro de Windows. Pier no puede copiarlas.",
+  "games.saves.registryPart":
+    "Parte de las partidas de este juego está en el registro de Windows y no está en las copias.",
+  "games.saves.notFoundNote": "Juega una vez o elige su carpeta de partidas.",
+  "games.saves.askNote": "Elige más de una si las partidas están repartidas.",
+  "games.saves.askGrownUp": "Pide a un adulto que elija la carpeta de partidas.",
+  "games.saves.changedAt": "Modificado: {when}",
+  "games.saves.useFolder": "Usar esta carpeta",
+  "games.saves.otherFolder": "Otra carpeta",
+  "games.saves.notNow": "Ahora no",
+  "games.saves.chooseFolder": "Elegir una carpeta",
+  "games.saves.change": "Cambiar",
+  "games.saves.findItself": "Que Pier la busque",
+  "games.saves.autoGame": "Copiar este juego automáticamente",
+  "games.saves.otherStays": "Elijas lo que elijas, la otra se queda en la lista de copias.",
+  "games.saves.useTheirs": "Usar las partidas de {device}",
+  "games.saves.keepMine": "Conservar las partidas de este ordenador",
+  "games.saves.notInLibrary": "Este juego no está en tu biblioteca en este ordenador.",
+  "games.saves.lookAfter": "Copiarlo de todos modos",
+  "games.saves.backups": "Copias",
+  "games.saves.computer": "Ordenador",
+  "games.saves.allComputers": "Todos los ordenadores",
+  "games.saves.mayMiss": "Puede que falten copias en esta lista. No se puede acceder a: {path}",
+  "games.saves.damaged": "Copias que no se pueden leer: {count}",
+  "games.saves.clock": "la fecha puede ser errónea",
+  "games.saves.notHere": "no está en este ordenador",
+  "games.saves.notCopied": "solo en este ordenador",
+  "games.saves.current": "Igual que ahora",
+  "games.saves.sameNow": "Estas son las partidas que tienes ahora.",
+  "games.saves.restore": "Restaurar",
+  "games.saves.restoreNamed": "Restaurar {when}, {device}",
+  "games.saves.moreNamed": "Más sobre {when}",
+  "games.saves.copyOut": "Guardar en una carpeta",
+  "games.saves.classicStays":
+    "Hecha a mano en un Pier anterior. Se puede borrar en su propia carpeta.",
+  "games.saves.classic": "a mano, Pier anterior",
+  "games.saves.kind.automatic": "automática",
+  "games.saves.kind.manual": "a mano",
+  "games.saves.kind.beforeRestore": "antes de restaurar",
+  "games.saves.kind.kept": "conservada al elegir",
+  "games.saves.deleteTitle": "¿Borrar la copia del {when}?",
+  "games.saves.deleteNote": "Se borra en todos los sitios donde se copió. No se puede deshacer.",
+  "games.saves.restoreTitle": "¿Restaurar estas partidas?",
+  "games.saves.copyFirst": "Primero se copian tus partidas actuales, para que puedas volver.",
+  "games.saves.backup": "Copia",
+  "games.saves.goesTo": "Destino",
+  "games.saves.cross":
+    "Hecha en {os}. Puede que las partidas de este juego no funcionen aquí, así que Pier no las restaura.",
+  "games.saves.whereTo": "¿A qué carpeta deben ir las partidas?",
+  "games.saves.wasIn": "En {device} estaban en {path}",
+  "games.saves.showFiles": "Mostrar archivos",
+  "games.saves.restored": "Partidas restauradas",
+  "games.saves.putBack": "No se restauró. Tus partidas están como antes.",
+  "games.saves.undo": "Deshacer",
+  "games.saves.nothingNew": "Nada ha cambiado desde la última copia.",
+  "games.saves.exported": "Guardado en {path}",
+  "games.saves.all": "Todas las partidas",
+  "games.saves.github.off": "Una copia privada en tu propia cuenta de GitHub.",
+  "games.saves.github.connectTitle": "¿Copiar las copias de seguridad a GitHub?",
+  "games.saves.github.connectNote":
+    "Pier crea allí un repositorio privado, pier-game-saves. El permiso de GitHub abarca todos tus repositorios privados. Todos los perfiles de este ordenador usan la misma cuenta. Una copia que borres en Pier se queda en el historial del repositorio.",
+  "games.saves.github.enterCode": "Introduce este código en GitHub. Vale hasta: {when}.",
+  "games.saves.github.open": "Abrir GitHub",
+  "games.saves.github.again": "Conectar de nuevo",
+  "games.saves.github.signIn": "GitHub ya no acepta el inicio de sesión. Conecta de nuevo.",
+  "games.saves.github.waiting":
+    "GitHub ha pedido una pausa. Pier sigue solo. Copias en espera: {count}",
+  "games.saves.github.notOurs": "Este no es el repositorio al que Pier copiaba antes.",
+  "games.saves.github.tooBig": "No están en GitHub porque un archivo supera los 100 MB: {count}",
+  "games.saves.github.away": "No se puede acceder a GitHub. Comprueba la conexión a internet.",
+  "games.saves.github.codeOver": "El código ha caducado. Conecta de nuevo para obtener otro.",
+  "games.saves.github.stopTitle": "¿Dejar de copiar a GitHub?",
+  "games.saves.github.stopNote": "El repositorio y las copias que contiene se quedan.",
+  "games.saves.github.history": "En GitHub se queda en el historial del repositorio.",
+  "games.saves.github.gameTooBig":
+    "Las partidas más recientes no están en GitHub porque este archivo supera los 100 MB: {path}",
+  "games.saves.problem.save_folder": "Esa carpeta ya no está. Elígela de nuevo.",
+  "games.saves.problem.save_folder_broad":
+    "Esa carpeta contiene más que las partidas de este juego. Elige la carpeta de partidas en sí.",
+  "games.saves.problem.save_nested":
+    "Las partidas y las copias no pueden estar unas dentro de otras. Elige otra carpeta.",
+  "games.saves.problem.save_links":
+    "Esta carpeta contiene enlaces a otros sitios. Pier no los copia.",
+  "games.saves.problem.save_record": "No se pueden leer las notas de Pier sobre esta copia.",
+  "games.saves.problem.save_read":
+    "Pier no pudo leer los archivos. Comprueba que tengas permiso para abrir esta carpeta.",
+  "games.saves.problem.save_write":
+    "Pier no pudo escribir los archivos. Comprueba que tengas permiso para cambiar esta carpeta.",
+  "games.saves.problem.save_name":
+    "Uno de los archivos tiene un nombre que este ordenador no puede usar.",
+  "games.saves.problem.save_changed":
+    "Las partidas cambiaron mientras Pier copiaba. Vuelve a intentarlo con el juego cerrado.",
+  "games.saves.problem.save_canceled": "Cancelado. No ha cambiado nada.",
+  "games.saves.problem.save_empty": "Aún no hay partidas en esta carpeta.",
+  "games.saves.problem.save_busy":
+    "Ahora mismo se están copiando o restaurando partidas. Inténtalo de nuevo en un momento.",
+  "games.saves.problem.save_newer":
+    "Una versión más nueva de Pier o de Backup and Restore cambió las partidas guardadas de este ordenador. Actualiza esta app para usarlas. Hasta entonces, aquí no se copia ni se restaura nada.",
+  "games.saves.problem.save_settings":
+    "Los ajustes de las partidas guardadas estaban dañados, así que se usa la última copia buena. Revisa el interruptor y tus carpetas.",
+  "games.saves.problem.save_running": "El juego está abierto. Ciérralo primero.",
+  "games.saves.problem.save_integrity":
+    "Esta copia está dañada y no hay una buena. Elige otra fecha.",
+  "games.saves.problem.save_expired":
+    "Las partidas han cambiado entretanto. Abre esta copia de nuevo.",
+  "games.saves.problem.save_space": "No hay suficiente espacio libre.",
+  "games.saves.problem.save_recovery":
+    "Una restauración se interrumpió y puede haber partidas viejas y nuevas mezcladas. No se copia nada hasta que elijas.",
+  "games.saves.problem.save_child": "Un adulto puede cambiar esto en su perfil.",
+  "games.saves.problem.save_away":
+    "El servidor no respondió. Vuelve a intentarlo cuando esté encendido.",
+  "games.saves.problem.save_cross":
+    "Puede que las partidas del otro tipo de ordenador no funcionen aquí.",
+  "games.saves.problem.save_choose": "Primero elige la carpeta de partidas.",
+  "games.saves.problem.save_whose":
+    "Mientras tanto se abrió otro perfil. Abre el tuyo e inténtalo de nuevo.",
+  "games.saves.problem.save_newest": "La copia más reciente siempre se queda.",
+  "games.saves.problem.save_list":
+    "No se pudo descargar la lista de carpetas de partidas. Pier lo intentará más tarde.",
+  "games.saves.problem.save_denied": "No se aprobó en GitHub, así que no se copia nada allí.",
+  "games.saves.problem.save_public":
+    "El repositorio de GitHub es público, así que no se copia nada allí. Hazlo privado primero.",
+  "games.saves.problem.save_refused": "GitHub lo ha rechazado. Vuelve a intentarlo más tarde.",
+  "games.saves.problem.other": "No ha funcionado. Vuelve a intentarlo.",
+};

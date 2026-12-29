@@ -1,0 +1,185 @@
+/* Subling's flowing lyrics (mac/web/flow.js, spicetify/look.js), value for value. */
+.flow {
+  --idle: 0.46;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: var(--flow-size, 34px);
+  line-height: 1.25;
+  -webkit-mask-image: linear-gradient(
+    transparent 10px,
+    #000 72px,
+    #000 calc(100% - 72px),
+    transparent calc(100% - 10px)
+  );
+  mask-image: linear-gradient(
+    transparent 10px,
+    #000 72px,
+    #000 calc(100% - 72px),
+    transparent calc(100% - 10px)
+  );
+}
+.flow-in {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.flow-row {
+  padding: 0.34em 0.4em;
+  opacity: calc(var(--idle) * (1 - 0.13 * max(0, var(--far, 0) - 1)));
+  transform: scale(0.97);
+  transform-origin: left center;
+  transition:
+    opacity 0.35s ease-out,
+    filter 0.35s ease-out,
+    transform 0.45s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.flow-row[dir="rtl"] {
+  text-align: right;
+  transform-origin: right center;
+}
+.flow-row.soft {
+  filter: blur(calc(max(0, var(--far, 0) - 1) * 0.02em));
+}
+.flow-row.cur {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+.flow-row.cur.over {
+  opacity: var(--idle);
+}
+.flow:is(.free, .point) .flow-row {
+  filter: none;
+}
+.flow.free .flow-row:not(.cur),
+.flow-row:not(.cur):hover {
+  opacity: 0.72;
+}
+.flow-row.cur.fill,
+.flow-row.cut {
+  transition-property: filter, transform;
+}
+.flow-line {
+  max-width: 26em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+/* The box is taller than the letters: a mask paints only the box, and marks reach out of it. */
+.flow-u {
+  padding-block: 0.45em;
+  pointer-events: none;
+}
+.flow-u > span {
+  pointer-events: auto;
+  border-radius: 4px;
+}
+.flow-row.fill .flow-u {
+  --to: right;
+  --edge: calc(var(--f, 0) * (100% + 0.7em));
+  -webkit-mask: linear-gradient(
+      to var(--to),
+      #000 calc(var(--edge) - 0.7em),
+      rgba(0, 0, 0, var(--idle)) var(--edge)
+    )
+    0 0/100% 100% repeat-y;
+  mask: linear-gradient(
+      to var(--to),
+      #000 calc(var(--edge) - 0.7em),
+      rgba(0, 0, 0, var(--idle)) var(--edge)
+    )
+    0 0/100% 100% repeat-y;
+}
+.flow-row[dir="rtl"].fill .flow-u {
+  --to: left;
+}
+.flow-tr {
+  max-width: 44em;
+  margin-top: 0.2em;
+  font-size: max(14px, 0.56em);
+  font-weight: 500;
+  line-height: 1.35;
+  opacity: 0.86;
+  overflow-wrap: break-word;
+}
+.flow-tr:empty {
+  display: none;
+}
+.flow-row[role="button"],
+.flow-u[data-word] > span {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .flow-u[data-word] > span:hover {
+    background: rgba(255, 255, 255, 0.18);
+    box-shadow: 0 0 0 0.08em rgba(255, 255, 255, 0.18);
+  }
+}
+.flow-row:focus {
+  outline: none;
+}
+.flow-row:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.flow-dots {
+  display: flex;
+  height: 1.22em;
+  align-items: center;
+  gap: 0.32em;
+  padding: 0.42em 0.4em;
+  transform-origin: left center;
+}
+.flow-dots i {
+  width: 0.34em;
+  height: 0.34em;
+  border-radius: 50%;
+  background: #fff;
+}
+.flow-back {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  z-index: 1;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: #121212;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 36px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+/* One line: only what is sung now. */
+.flow.one .flow-row:not(.cur) {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Lyrics without times are read, not followed. */
+.flow.plain {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.flow.plain .flow-in {
+  position: static;
+  padding-block: 72px;
+}
+.flow.plain .flow-row {
+  opacity: 0.92;
+  transform: none;
+}
+.flow.calm .flow-row {
+  transform: none;
+  transition: opacity 0.2s linear;
+}
+.flow.calm .flow-row.soft {
+  filter: none;
+}
+.flow-dots[hidden] {
+  display: none;
+}

@@ -1,0 +1,41 @@
+const sublingLearning: Record<string, string> = {
+  "Met in one place": "Encontrada em um lugar",
+  "Met in {count} places": "Encontrada em {count} lugares",
+  "Back to words": "Voltar às palavras",
+  "The places of this word could not be read.": "Não foi possível ler os lugares desta palavra.",
+  "Not met anywhere yet": "Ainda não encontrada",
+  "Pier keeps the line and the moment when a word comes by in a film, a show or a book.":
+    "O Pier guarda a frase e o momento em que uma palavra aparece em um filme, uma série ou um livro.",
+  "Level map": "Mapa de nível",
+  "What you can follow already": "O que você já consegue acompanhar",
+  "How many of the {language} words in the subtitles you know":
+    "Quantas palavras das legendas você conhece ({language})",
+  "You know about {percent}% of the words": "Você conhece cerca de {percent}% das palavras",
+  "about {percent}%": "cerca de {percent}%",
+  "Easy to follow": "Fácil de acompanhar",
+  Comfortable: "Confortável",
+  Challenging: "Desafiador",
+  "Hard to follow": "Difícil de acompanhar",
+  "Counted in its subtitles": "Contado nas legendas",
+  "Counted in one episode": "Contado em um episódio",
+  "Counted in {count} episodes": "Contado em {count} episódios",
+  "rough, few words are marked as known yet":
+    "aproximado, poucas palavras estão marcadas como conhecidas",
+  "Reading the subtitles…": "Lendo as legendas…",
+  "No {language} subtitles found to count.": "Nenhuma legenda para contar ({language}).",
+  "No subtitles found": "Nenhuma legenda encontrada",
+  "The subtitles could not be read.": "Não foi possível ler as legendas.",
+  "Could not be read": "Não foi possível ler",
+  "How much {language} can I follow here?": "Quanto consigo acompanhar aqui? ({language})",
+  "The level map could not be read.": "Não foi possível ler o mapa de nível.",
+  "Nothing counted yet": "Nada contado ainda",
+  "Not counted yet": "Ainda não contados",
+  "Most of what you watch with {language} subtitles is counted by itself.":
+    "Quase tudo o que você assiste com legendas neste idioma é contado sozinho ({language}).",
+  "Look at the next {count}": "Ver os próximos {count}",
+  "Look at the next one": "Ver o próximo",
+  "Easiest first": "Mais fáceis primeiro",
+  "Hardest first": "Mais difíceis primeiro",
+  "Last counted first": "Contados por último primeiro",
+};
+export default sublingLearning;

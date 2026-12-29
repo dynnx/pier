@@ -1,0 +1,481 @@
+name: tauri-build
+
+on:
+  workflow_call:
+    inputs:
+      intel-only:
+        description: Build only macOS Intel and treat its failure as fatal.
+        type: boolean
+        default: false
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+      - "V*"
+
+permissions:
+  contents: read
+
+env:
+  NODE_OPTIONS: --max-old-space-size=6144
+
+jobs:
+  build:
+    name: ${{ matrix.platform.name }} (${{ matrix.platform.target }})
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 120
+    continue-on-error: ${{ !inputs.intel-only && (matrix.platform.target == 'x86_64-apple-darwin' || contains(matrix.platform.target, 'linux')) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: >-
+          ${{ fromJSON(inputs.intel-only &&
+          '[{"name":"macOS-Intel","runner":"macos-15-intel","target":"x86_64-apple-darwin","bundle":"dmg"}]' ||
+          '[{"name":"Windows","runner":"windows-latest","target":"x86_64-pc-windows-msvc","bundle":"msi"},{"name":"macOS-AppleSilicon","runner":"macos-15","target":"aarch64-apple-darwin","bundle":"dmg"},{"name":"macOS-Intel","runner":"macos-15-intel","target":"x86_64-apple-darwin","bundle":"dmg"},{"name":"Linux","runner":"ubuntu-24.04","target":"x86_64-unknown-linux-gnu","bundle":"deb,appimage"},{"name":"Linux-arm64","runner":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu","bundle":"deb,appimage"}]') }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve release channel
+        shell: bash
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          case "$REF_NAME" in
+            *beta*) echo "HARBOR_CHANNEL=beta" >> "$GITHUB_ENV" ;;
+            *)      echo "HARBOR_CHANNEL=stable" >> "$GITHUB_ENV" ;;
+          esac
+
+      - name: Install Linux deps
+        if: contains(matrix.platform.runner, 'ubuntu')
+        run: |
+          # Azure's Ubuntu mirror sometimes stops resolving and stalls apt for hours, so use the main archive.
+          sudo sed -i -E 's#azure\.(archive|ports)\.ubuntu\.com#\1.ubuntu.com#g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/*.sources /etc/apt/sources.list 2>/dev/null || true
+          sudo apt-get update
+          sudo apt-get install -y \
+            libasound2-dev \
+            libayatana-appindicator3-dev \
+            libgtk-3-dev \
+            libmpv-dev \
+            libpulse-dev \
+            librsvg2-dev \
+            libssl-dev \
+            libudev-dev \
+            libwebkit2gtk-4.1-dev \
+            gstreamer1.0-plugins-base \
+            gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-bad \
+            gstreamer1.0-libav \
+            patchelf \
+            pkg-config \
+            xdg-utils \
+            xz-utils
+
+      - name: Install Mac deps
+        if: contains(matrix.platform.runner, 'macos')
+        run: |
+          PREFIX="$RUNNER_TEMP/harbor-mpv-upstream"
+          bash scripts/macos-build-libmpv.sh "$PREFIX"
+          echo "PKG_CONFIG_PATH=$PREFIX/lib/pkgconfig:${PKG_CONFIG_PATH:-}" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            harbor-core
+            src-tauri
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Pokémon engine SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.401"
+
+      - name: Build Pokémon engine and corresponding source bundle
+        run: node tools/pokemon-engine/build.mjs --fetch-source "${{ runner.temp }}/harbor-pokemon-source" --output src-tauri/resources/pokemon-engine --artifacts "${{ runner.temp }}/harbor-pokemon-build"
+
+      # .NET loads this LTTng tracing provider only when present; linuxdeploy fails on its missing liblttng-ust.
+      - name: Drop the optional .NET tracing provider (Linux)
+        if: contains(matrix.platform.runner, 'ubuntu')
+        run: rm -f src-tauri/resources/pokemon-engine/libcoreclrtraceptprovider.so
+
+      - name: Install JS deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify HTTP redirect boundaries
+        env:
+          CARGO_BUILD_JOBS: 2
+        run: cargo test --manifest-path scripts/http-redirect-tests/Cargo.toml --locked --lib
+
+      # The font files are not committed. Without this step a release ships
+      # fonts/ with only the licence files.
+      - name: Fetch bundled subtitle fonts
+        run: pnpm run setup:fonts
+
+      - name: Fetch libmpv (Windows)
+        if: contains(matrix.platform.runner, 'windows')
+        run: pnpm run setup:libmpv
+
+      - name: Stage the VC++ runtime (Windows)
+        if: contains(matrix.platform.runner, 'windows')
+        run: pnpm run setup:vcruntime
+
+      - name: Fetch mpv (Windows x64)
+        if: matrix.platform.target == 'x86_64-pc-windows-msvc'
+        run: pnpm run setup:mpv
+
+      # Same source as app-build's `pnpm run setup`; on macOS, prepare below relinks ffmpeg/ffprobe for the bundle.
+      - name: Fetch external binaries
+        run: pnpm run setup:binaries
+
+      - name: harbor-core check
+        working-directory: harbor-core
+        run: |
+          cargo check
+          cargo test --all-targets
+
+      - name: Detect signing key
+        id: sign
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set, so this release cannot carry signed updater artifacts."
+            exit 1
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY not set — building installers only, no signed updater artifacts."
+          fi
+
+      - name: Detect Apple signing identity
+        if: contains(matrix.platform.runner, 'macos')
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            value="${!name}"
+            if [ -n "$value" ]; then
+              printf '%s<<HARBOR_APPLE_EOF\n%s\nHARBOR_APPLE_EOF\n' "$name" "$value" >> "$GITHUB_ENV"
+            fi
+          done
+          if [ -z "$APPLE_CERTIFICATE" ] && [ -z "$APPLE_SIGNING_IDENTITY" ]; then
+            echo "::warning::No Apple signing secrets, so this macOS bundle is ad-hoc signed: Gatekeeper reports an unidentified developer, the dmg is left unsigned, and users must run xattr -dr com.apple.quarantine on the installed app."
+          elif [ -n "$APPLE_ID" ] && [ -z "$APPLE_TEAM_ID" ]; then
+            echo "::error::APPLE_ID is set without APPLE_TEAM_ID. tauri-bundler rejects that combination after it has already signed the bundle, so the build is stopped here instead."
+            exit 1
+          fi
+
+      - name: Prepare bundled macOS libraries
+        if: contains(matrix.platform.runner, 'macos')
+        id: macos-libraries
+        shell: bash
+        run: |
+          FRAMEWORKS_DIR="$RUNNER_TEMP/harbor-macos-frameworks-${{ matrix.platform.target }}"
+          CONFIG_PATH="$RUNNER_TEMP/tauri-macos-libmpv-${{ matrix.platform.target }}.json"
+          python3 tests/test_macos_mpv_bundle.py
+          python3 tests/test_macos_signature.py
+          python3 tests/test_macos_resign.py
+          python3 tests/test_macos_startup.py
+          python3 tests/test_unrar_cpu_detection.py
+          python3 scripts/macos-bundle-libmpv.py prepare \
+            --frameworks "$FRAMEWORKS_DIR" \
+            --config "$CONFIG_PATH" \
+            --target "${{ matrix.platform.target }}"
+          echo "HARBOR_MACOS_FRAMEWORKS_DIR=$FRAMEWORKS_DIR" >> "$GITHUB_ENV"
+          echo "HARBOR_MACOS_LIB_DIR=$FRAMEWORKS_DIR/link" >> "$GITHUB_ENV"
+          echo "config=--config $CONFIG_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Tauri build (macOS)
+        if: contains(matrix.platform.runner, 'macos')
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tauriScript: pnpm tauri
+          args: --target ${{ matrix.platform.target }} ${{ steps.macos-libraries.outputs.config }}
+
+      - name: Build the Linux .deb and AppImage
+        if: contains(matrix.platform.runner, 'ubuntu')
+        env:
+          # linuxdeploy resolves the bundled JRE's libnio.so and fails unless it can see libjvm.so in lib/server.
+          LD_LIBRARY_PATH: ${{ github.workspace }}/src-tauri/resources/capstan/runtime/lib/server:${{ github.workspace }}/src-tauri/target/${{ matrix.platform.target }}/release/bundle/appimage/Harbor.AppDir/usr/lib/Harbor/resources/capstan/runtime/lib/server
+        run: pnpm tauri build --target ${{ matrix.platform.target }} --bundles deb,appimage --verbose
+
+      - name: Sign the Linux AppImage for the updater
+        if: contains(matrix.platform.runner, 'ubuntu') && steps.sign.outputs.enabled == 'true'
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          image="$(find "src-tauri/target/${{ matrix.platform.target }}/release/bundle/appimage" -maxdepth 1 -name 'Harbor_*.AppImage' -print -quit)"
+          test -n "$image"
+          # An empty password still has to be passed explicitly or the signer prompts and hangs.
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" ]; then
+            pnpm tauri signer sign "$image"
+          else
+            pnpm tauri signer sign "$image" --password=
+          fi
+          test -s "$image.sig"
+
+      - name: Build modular Windows managed installer
+        if: matrix.platform.target == 'x86_64-pc-windows-msvc'
+        shell: pwsh
+        env:
+          CARGO_BUILD_JOBS: 2
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $releaseVersion = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $releaseRoot = 'src-tauri/target/x86_64-pc-windows-msvc/release'
+          pnpm shipyard:modules
+          if ($LASTEXITCODE -ne 0) { throw 'Modular Shipyard build failed' }
+          foreach ($releaseExe in @('src-tauri/target/music-sidecar/release/harbor.exe', 'installer/src-tauri/target/release/harbor-uninstall.exe', 'installer/src-tauri/target/release/harbor-shipyard.exe')) {
+            if ((Get-Item -LiteralPath $releaseExe).VersionInfo.FileVersion -ne $releaseVersion) { throw "Wrong version: $releaseExe" }
+          }
+          $channel = if ($env:HARBOR_CHANNEL -eq 'beta') { 'beta' } else { 'stable' }
+          $installer = "installer/src-tauri/target/release/harbor-shipyard-v${releaseVersion}-${channel}-windows.exe"
+          if (-not (Test-Path -LiteralPath $installer)) { throw "Missing modular installer: $installer" }
+          New-Item -ItemType Directory -Force -Path "$releaseRoot/bundle/managed" | Out-Null
+          Copy-Item -LiteralPath $installer -Destination "$releaseRoot/bundle/managed/harbor-shipyard-v${releaseVersion}-${channel}-windows.exe"
+
+      - name: Sign the Shipyard installer
+        if: matrix.platform.target == 'x86_64-pc-windows-msvc' && steps.sign.outputs.enabled == 'true'
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          exe="$(find src-tauri/target/x86_64-pc-windows-msvc/release/bundle/managed -type f -name 'harbor-shipyard-v*.exe' -print -quit)"
+          if [ -z "$exe" ]; then
+            echo "::error::The Windows leg produced no Shipyard installer to sign"
+            exit 1
+          fi
+          # An empty password still has to be passed explicitly or the signer prompts and hangs.
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" ]; then
+            pnpm tauri signer sign "$exe"
+          else
+            pnpm tauri signer sign "$exe" --password=
+          fi
+          test -s "$exe.sig"
+          echo "::notice::Signed $(basename "$exe")"
+
+      - name: Verify macOS app dependencies
+        if: contains(matrix.platform.runner, 'macos')
+        shell: bash
+        run: |
+          APP_PATH="$(find "src-tauri/target/${{ matrix.platform.target }}/release/bundle" -type d -name 'Harbor.app' -print -quit)"
+          if [ -z "$APP_PATH" ]; then
+            echo "Harbor.app was not produced" >&2
+            exit 1
+          fi
+          python3 scripts/macos-bundle-libmpv.py verify-app --app "$APP_PATH" --target "${{ matrix.platform.target }}"
+          python3 scripts/macos-verify-signature.py --app "$APP_PATH"
+          python3 scripts/macos-startup-check.py --app "$APP_PATH" --output "$RUNNER_TEMP/harbor-macos-startup" --seconds 20
+
+      - name: Preserve macOS startup diagnostics
+        if: always() && contains(matrix.platform.runner, 'macos')
+        uses: actions/upload-artifact@v4
+        with:
+          name: startup-${{ matrix.platform.target }}
+          path: ${{ runner.temp }}/harbor-macos-startup/*.log
+          if-no-files-found: ignore
+
+      - name: Archive and sign the verified macOS app for the updater
+        if: contains(matrix.platform.runner, 'macos')
+        shell: bash
+        env:
+          SIGN: ${{ steps.sign.outputs.enabled }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BUNDLE="src-tauri/target/${{ matrix.platform.target }}/release/bundle"
+          APP_PATH="$(find "$BUNDLE" -type d -name 'Harbor.app' -print -quit)"
+          test -n "$APP_PATH"
+          VERSION="$(node -p "JSON.parse(require('fs').readFileSync('src-tauri/tauri.conf.json')).version")"
+          ARCH="${{ matrix.platform.target }}"
+          ARCH="${ARCH%%-*}"
+          ARCHIVE="$BUNDLE/Harbor_${VERSION}_${ARCH}.app.tar.gz"
+          tar -czf "$ARCHIVE" -C "$(dirname "$APP_PATH")" Harbor.app
+          node scripts/macos-verify-artifact.mjs "$ARCHIVE"
+          # The archive is signed after the bundle is re-signed and verified, so tauri-action must not sign its own copy first.
+          if [ "$SIGN" = "true" ]; then
+            if [ -n "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" ]; then
+              pnpm tauri signer sign "$ARCHIVE"
+            else
+              pnpm tauri signer sign "$ARCHIVE" --password=
+            fi
+            test -s "$ARCHIVE.sig"
+          fi
+
+      - name: Add platform-named macOS bundles
+        if: contains(matrix.platform.runner, 'macos')
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUNDLE="src-tauri/target/${{ matrix.platform.target }}/release/bundle"
+          VERSION="$(node -p "JSON.parse(require('fs').readFileSync('src-tauri/tauri.conf.json')).version")"
+          CHANNEL="${HARBOR_CHANNEL:-stable}"
+          case "${{ matrix.platform.target }}" in
+            aarch64-apple-darwin) PLATFORM="macos-apple-silicon-aarch64" ;;
+            x86_64-apple-darwin) PLATFORM="macos-intel-x64" ;;
+            *) echo "::error::Unknown macOS target ${{ matrix.platform.target }}"; exit 1 ;;
+          esac
+          copied=0
+          for file in "$BUNDLE"/dmg/Harbor_${VERSION}_*.dmg; do
+            [ -f "$file" ] || continue
+            case "$(basename "$file")" in *macos-*) continue ;; esac
+            cp "$file" "$BUNDLE/Harbor_${VERSION}_${CHANNEL}_${PLATFORM}.dmg"
+            copied=$((copied + 1))
+          done
+          for file in "$BUNDLE"/Harbor_${VERSION}_*.app.tar.gz; do
+            [ -f "$file" ] || continue
+            case "$(basename "$file")" in *macos-*) continue ;; esac
+            cp "$file" "$BUNDLE/Harbor_${VERSION}_${CHANNEL}_${PLATFORM}.app.tar.gz"
+            if [ -f "$file.sig" ]; then
+              cp "$file.sig" "$BUNDLE/Harbor_${VERSION}_${CHANNEL}_${PLATFORM}.app.tar.gz.sig"
+            fi
+            copied=$((copied + 1))
+          done
+          if [ "$copied" -eq 0 ]; then
+            echo "::error::No macOS bundle files were found to give a platform name"
+            exit 1
+          fi
+          test -f "$BUNDLE/Harbor_${VERSION}_${CHANNEL}_${PLATFORM}.dmg" || {
+            echo "::error::No macOS dmg was found to give a platform name"
+            exit 1
+          }
+
+      - name: Upload artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harbor-${{ matrix.platform.name }}
+          path: |
+            src-tauri/target/${{ matrix.platform.target }}/release/bundle/**/*.dmg
+            src-tauri/target/${{ matrix.platform.target }}/release/bundle/**/*.deb
+            src-tauri/target/${{ matrix.platform.target }}/release/bundle/**/*.AppImage
+            src-tauri/target/${{ matrix.platform.target }}/release/bundle/**/*.msi
+            src-tauri/target/${{ matrix.platform.target }}/release/bundle/**/*.exe
+            src-tauri/target/${{ matrix.platform.target }}/release/bundle/**/*.app.tar.gz
+            src-tauri/target/${{ matrix.platform.target }}/release/bundle/**/*.sig
+          retention-days: 14
+          if-no-files-found: warn
+
+  publish:
+    name: Publish the release
+    needs: build
+    if: ${{ !inputs.intel-only && !cancelled() && startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download the bundles
+        uses: actions/download-artifact@v4
+        with:
+          pattern: harbor-*
+          path: artifacts
+
+      - name: Create or fill the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          tag_version="${TAG#[vV]}"
+          tag_version="${tag_version%%-*}"
+          if [ "$tag_version" != "$VERSION" ]; then
+            echo "::error::$TAG does not match version $VERSION in src-tauri/tauri.conf.json."
+            exit 1
+          fi
+          mkdir -p upload sigs
+          find artifacts -type f \( -name 'harbor-shipyard-v*-windows.exe' -o -name 'Harbor_*_macos-*.dmg' \
+            -o -name 'Harbor_*_macos-*.app.tar.gz' -o -name 'Harbor_*.AppImage' -o -name 'Harbor_*.deb' \) -exec cp {} upload/ \;
+          find artifacts -type f -name '*.sig' -exec cp {} sigs/ \;
+          shipyard="$(find upload -name 'harbor-shipyard-v*-windows.exe' -print -quit)"
+          if [ -z "$shipyard" ] || [ ! -s "sigs/$(basename "$shipyard").sig" ]; then
+            echo "::error::The Windows leg produced no signed Shipyard installer, so $TAG cannot be published."
+            exit 1
+          fi
+          # Harbor 1.0.2 to 1.0.4 find updates through the releases API and need the installer's .sig beside it.
+          cp "sigs/$(basename "$shipyard").sig" upload/
+
+          previous="$(git describe --tags --abbrev=0 --match 'v*' "$TAG^" 2>/dev/null || true)"
+          if [ -n "$previous" ]; then
+            node scripts/release-notes.mjs "$previous" "$TAG" > changes.md
+          else
+            echo "No changes since the previous release." > changes.md
+          fi
+          existing=false
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > existing.md 2>/dev/null; then
+            existing=true
+          fi
+          # A release written by hand keeps its text, which also becomes the in-app release notes.
+          if [ "$existing" = true ] && grep -q '[^[:space:]]' existing.md; then
+            cp existing.md notes.md
+          else
+            cp changes.md notes.md
+          fi
+          node scripts/updater-manifest.mjs --repo "$GITHUB_REPOSITORY" --tag "$TAG" --version "$VERSION" \
+            --assets upload --sigs sigs --notes notes.md --out upload/latest.json
+          ls -la upload
+
+          if [ "$existing" = true ]; then
+            gh release upload "$TAG" upload/* --repo "$GITHUB_REPOSITORY" --clobber
+            state="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '"\(.isDraft) \(.isPrerelease)"')"
+            if [ "$state" != "false false" ]; then
+              echo "::warning::$TAG is a draft or prerelease. The app reads releases/latest, so it sees this update only once the release is published as the latest release."
+            fi
+          else
+            {
+              echo "## Downloads"
+              echo
+              node scripts/release-assets.mjs "$GITHUB_REPOSITORY" "$TAG" $(ls upload)
+              echo
+              echo "## Changes"
+              echo
+              cat changes.md
+            } > body.md
+            gh release create "$TAG" upload/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "Harbor $VERSION" --notes-file body.md --latest
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'

@@ -1,0 +1,40 @@
+// Studio look: Discover and search.
+const studioDiscover: Record<string, string> = {
+  "Add to library": "إضافة إلى المكتبة",
+  "Also search {n} online services": "البحث أيضًا في {n} من الخدمات عبر الإنترنت",
+  "Manga and eBooks are turned off in this copy of Pier.":
+    "المانغا والكتب الإلكترونية متوقفة في هذه النسخة من Pier.",
+  "Music is not available in this copy of Pier.": "الموسيقى غير متاحة في هذه النسخة من Pier.",
+  "Music needs the Pier app": "الموسيقى تحتاج إلى تطبيق Pier",
+  "No trailer found": "لم يُعثر على إعلان",
+  "Nothing to read here yet": "لا يوجد ما تقرأه هنا بعد",
+  "Pause slideshow": "إيقاف العرض مؤقتًا",
+  "Play slideshow": "تشغيل العرض",
+  "Popular books": "كتب رائجة",
+  "Popular manga": "مانغا رائجة",
+  "Search titles and people": "ابحث عن العناوين والأشخاص",
+  "Show slide {n}": "عرض الشريحة {n}",
+  Slides: "الشرائح",
+  "Stop trailer": "إيقاف الإعلان",
+  "Top albums": "أفضل الألبومات",
+  "Top anime": "أفضل الأنمي",
+  "Top artists": "أفضل الفنانين",
+  "Trending anime": "أنمي رائج",
+  Albums: "الألبومات",
+  Artists: "الفنانون",
+  "Award winners": "الفائزون بالجوائز",
+  "Critically acclaimed": "مشيد به من النقاد",
+  "New on streaming": "جديد على البث",
+  "Popular on IMDb": "رائج على IMDb",
+  "Popular on TMDB": "رائج على TMDB",
+  "You're offline. Only titles from your library and this computer show up.":
+    "أنت غير متصل بالإنترنت. تظهر فقط العناوين الموجودة في مكتبتك وعلى هذا الكمبيوتر.",
+  "Nothing called “{query}” in {name}.": "لا شيء باسم «{query}» في {name}.",
+  "Nothing called “{query}” here.": "لا شيء باسم «{query}» هنا.",
+  "Nothing called “{query}”": "لا شيء باسم «{query}»",
+  "Did you mean one of these?": "هل تقصد أحد هذه؟",
+  "Search for {name}": "البحث عن {name}",
+  "Open collection": "فتح المجموعة",
+};
+
+export default studioDiscover;

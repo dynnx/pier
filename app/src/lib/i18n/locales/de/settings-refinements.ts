@@ -1,0 +1,995 @@
+const settingsRefinements: Record<string, string> = {
+  "Lock controls": "Steuerung sperren",
+  "Change these in Settings.": "Du kannst das in den Einstellungen ändern.",
+  "Hide shortcut in tooltip": "Tastenkürzel im Tooltip ausblenden",
+  "Show shortcut in tooltip": "Tastenkürzel im Tooltip anzeigen",
+  "Show player shortcuts in tooltips": "Player-Tastenkürzel in Tooltips anzeigen",
+  "Display player shortcuts in tooltips throughout the player.":
+    "Player-Tastenkürzel in allen Tooltips des Players anzeigen.",
+  "Prefer IMDb IDs for anime": "IMDb-IDs für Anime bevorzugen",
+  "Use IMDb IDs for anime stream searches when a verified mapping is available. Otherwise, use the usual anime IDs.":
+    "IMDb-IDs für die Suche nach Anime-Streams verwenden, wenn eine bestätigte Zuordnung vorliegt. Andernfalls werden die üblichen Anime-IDs verwendet.",
+  "Playback cache folder": "Ordner für den Wiedergabecache",
+  "Temporary video buffering, including debrid streams. Applies when playback restarts; existing files stay in their current folder.":
+    "Temporärer Videopuffer, auch für Debrid-Streams. Gilt ab dem nächsten Wiedergabestart; vorhandene Dateien bleiben in ihrem bisherigen Ordner.",
+  "1 option formatted correctly": "1 Option korrekt formatiert",
+  "1. Open Movies\n2. Select a title\n3. Press Play\n4. Describe what happens":
+    "1. Filme öffnen\n2. Einen Titel auswählen\n3. Auf Wiedergabe drücken\n4. Beschreiben, was passiert",
+  "3 to 24 letters, numbers, or underscores.": "3 bis 24 Buchstaben, Zahlen oder Unterstriche.",
+  "30 seconds (default)": "30 Sekunden (Standard)",
+  "A feature you need does not work.": "Eine benötigte Funktion funktioniert nicht.",
+  "A little more you.": "Ein bisschen mehr du.",
+  "A small card with artwork beside the song title.":
+    "Eine kleine Karte mit Bild neben dem Songtitel.",
+  "A small steamboat makes its way down the river.":
+    "Ein kleines Dampfschiff fährt den Fluss hinunter.",
+  "About {service}": "Über {service}",
+  "Account & setup": "Konto & Einrichtung",
+  "Activity from adult addons is never shown on Discord.":
+    "Aktivitäten aus Addons mit Inhalten für Erwachsene werden nie auf Discord angezeigt.",
+  "Ad skipping": "Werbung überspringen",
+  "Add TMDB for more catalogs and artwork. Other providers add the features listed below. You can use Pier with Cinemeta without adding a key.":
+    "Füge TMDB für weitere Kataloge und Bilder hinzu. Andere Anbieter ergänzen die unten aufgeführten Funktionen. Pier lässt sich mit Cinemeta auch ohne Schlüssel nutzen.",
+  "Add a timer beside Downloads. Pause playback after a set time or number of episodes.":
+    "Einen Timer neben Downloads hinzufügen. Pausiert die Wiedergabe nach einer festgelegten Zeit oder Anzahl von Folgen.",
+  "Add an API key to use this source.":
+    "Füge einen API-Schlüssel hinzu, um diese Quelle zu nutzen.",
+  "Add language": "Sprache hinzufügen",
+  "Add screenshots, a short recording, or a player log to help explain the problem.":
+    "Füge Screenshots, eine kurze Aufnahme oder ein Player-Protokoll hinzu, um das Problem zu erklären.",
+  "Add {language}": "{language} hinzufügen",
+  "Adds definition to edges. High values can create visible halos.":
+    "Betont Kanten. Hohe Werte können sichtbare Lichthöfe erzeugen.",
+  "Adds the song identification button to the player.":
+    "Fügt dem Player eine Schaltfläche zur Songerkennung hinzu.",
+  "Adjust how HDR video appears on your screen. Auto is recommended.":
+    "Passe die Darstellung von HDR-Videos an deinen Bildschirm an. Automatisch wird empfohlen.",
+  "Adjust subtitle size, color, and position for your TV. The preview follows each change.":
+    "Passe Größe, Farbe und Position der Untertitel auf deinem Fernseher an. Die Vorschau zeigt jede Änderung.",
+  "Adjust the screen edges and the artwork shown while browsing.":
+    "Passe die Bildschirmränder und die beim Stöbern angezeigten Bilder an.",
+  "Adjust the text and background. The preview shows your changes as you make them.":
+    "Passe Text und Hintergrund an. Die Vorschau zeigt deine Änderungen sofort.",
+  "Adjusts middle tones to make dark scenes easier to see.":
+    "Passt Mitteltöne an, damit dunkle Szenen besser erkennbar werden.",
+  "Adjusts the difference between dark and light areas.":
+    "Passt den Unterschied zwischen dunklen und hellen Bereichen an.",
+  "All hands on deck": "Alle an Bord",
+  "All languages have been added.": "Alle Sprachen wurden hinzugefügt.",
+  "All subtitle sources use the same preferred language order.":
+    "Alle Untertitelquellen verwenden dieselbe bevorzugte Sprachreihenfolge.",
+  "Always requests hardware decoding. Switch back to Auto if a video will not play.":
+    "Fordert immer Hardware-Decodierung an. Wechsle zurück zu Automatisch, falls ein Video nicht abgespielt wird.",
+  "Amount of video buffered before playback starts. This is not a fixed loading delay.":
+    "Videomenge, die vor Wiedergabebeginn gepuffert wird. Dies ist keine feste Ladeverzögerung.",
+  "An accent line down the side, with each line revealed as it arrives.":
+    "Eine seitliche Linie in Akzentfarbe; jede Textzeile erscheint, sobald sie eintrifft.",
+  "Anime Shaders": "Anime-Shader",
+  "Anime catalog cache": "Anime-Katalogcache",
+  "Anime title matching": "Abgleich von Anime-Titeln",
+  "App data cache": "App-Datencache",
+  "App data cache usage": "Belegung des App-Datencaches",
+  "App language": "App-Sprache",
+  "Appears in the release notes. Use whatever name you want credit under.":
+    "Wird in den Versionshinweisen angezeigt. Verwende den Namen, unter dem du genannt werden möchtest.",
+  "Apply audio-based corrections automatically": "Audiobasierte Korrekturen automatisch anwenden",
+  "Apply timing corrections estimated from the audio automatically. Leave off to review these suggestions yourself. Verified exact matches still apply automatically.":
+    "Wendet anhand des Tons geschätzte Zeitkorrekturen automatisch an. Lass dies aus, um die Vorschläge selbst zu prüfen. Bestätigte exakte Treffer werden weiterhin automatisch angewendet.",
+  "Applying P2P setting…": "P2P-Einstellung wird angewendet…",
+  "Areas where data already exists let you choose how to combine it.":
+    "In Bereichen mit vorhandenen Daten kannst du wählen, wie sie zusammengeführt werden.",
+  Attachments: "Anhänge",
+  Automatic: "Automatisch",
+  Avatar: "Avatar",
+  "Awards cache": "Auszeichnungscache",
+  "Badge packs": "Abzeichenpakete",
+  "Badge rules": "Abzeichenregeln",
+  "Balance picture quality and performance. Changes apply to the next video you play.":
+    "Stimme Bildqualität und Leistung aufeinander ab. Änderungen gelten für das nächste Video.",
+  "Between episodes": "Zwischen Episoden",
+  "Between episodes on the TV": "Zwischen Episoden auf dem Fernseher",
+  "Bring your anime list into Pier and update your episode count as you watch. Your existing progress is kept.":
+    "Übernimm deine Anime-Liste in Pier und aktualisiere die Episodenzahl beim Schauen. Dein bisheriger Fortschritt bleibt erhalten.",
+  "Bringing your Stremio library?": "Deine Stremio-Mediathek mitnehmen?",
+  "Browse by story arc on supported shows, such as One Piece. Requires a TMDB key.":
+    "Durchsuche unterstützte Serien wie One Piece nach Handlungsbogen. Erfordert einen TMDB-Schlüssel.",
+  "Browse pages": "Seiten durchsuchen",
+  "Browse your anime lists in Pier and update your episode progress as you watch. Sign in to AniList to connect.":
+    "Durchsuche deine Anime-Listen in Pier und aktualisiere deinen Folgenfortschritt beim Ansehen. Melde dich zum Verbinden bei AniList an.",
+  "Browser details": "Browserdetails",
+  "Build a named filter once, then apply it in the source picker to trim a noisy stream list down to exactly what you want.":
+    "Erstelle einen benannten Filter und wende ihn in der Quellenauswahl an, um lange Streamlisten auf deine Wünsche einzugrenzen.",
+  "Buster Keaton sets off to recover his stolen locomotive.":
+    "Buster Keaton macht sich auf, seine gestohlene Lokomotive zurückzuholen.",
+  Canvas: "Hintergrund",
+  "Captions and quiet hints": "Beschriftungen und dezente Hinweise",
+  "Cards need a TMDB key.": "Karten benötigen einen TMDB-Schlüssel.",
+  "Cards need an MDBList key.": "Karten benötigen einen MDBList-Schlüssel.",
+  "Cards need an OMDb key.": "Karten benötigen einen OMDb-Schlüssel.",
+  "Centered along the top edge, clear of the subtitles.":
+    "Mittig am oberen Rand, ohne die Untertitel zu verdecken.",
+  "Change your picture": "Dein Bild ändern",
+  "Check again": "Erneut prüfen",
+  "Check failed": "Prüfung fehlgeschlagen",
+  "Check the SVP installation above before enabling it.":
+    "Prüfe oben die SVP-Installation, bevor du sie aktivierst.",
+  "Check the highlighted values before saving.": "Prüfe die markierten Werte vor dem Speichern.",
+  "Check whether this device can reach the saved server address.":
+    "Prüfe, ob dieses Gerät die gespeicherte Serveradresse erreichen kann.",
+  "Checking SVP installation…": "SVP-Installation wird geprüft…",
+  "Choose a Pier backup and review what it contains before restoring. Your Stremio sign-in stays on this device.":
+    "Wähle eine Pier-Sicherung und prüfe vor der Wiederherstellung ihren Inhalt. Deine Stremio-Anmeldung bleibt auf diesem Gerät.",
+  "Choose a look or adjust each setting. Reset picture restores the original values.":
+    "Wähle einen Look oder passe jede Einstellung an. „Bild zurücksetzen“ stellt die ursprünglichen Werte wieder her.",
+  "Choose a name, then select the resolutions, sources, codecs and audio you prefer.":
+    "Wähle einen Namen und dann deine bevorzugten Auflösungen, Quellen, Codecs und Audioformate.",
+  "Choose a profile": "Profil auswählen",
+  "Choose a profile to switch. Use the pencil to edit its details and access settings.":
+    "Wähle ein Profil zum Wechseln. Mit dem Stift bearbeitest du Profildaten und Zugriffseinstellungen.",
+  "Choose a starting point, then adjust it below.":
+    "Wähle eine Ausgangsbasis und passe sie unten an.",
+  "Choose a theme for Big Picture on your TV, or copy this computer's colors.":
+    "Wähle ein Design für Big Picture auf deinem Fernseher oder übernimm die Farben dieses Computers.",
+  "Choose an image file first.": "Wähle zuerst eine Bilddatei aus.",
+  "Choose the calendars to follow. A release appears once in your alerts, even if several calendars list it.":
+    "Wähle die Kalender, denen du folgen möchtest. Eine Veröffentlichung erscheint nur einmal in deinen Benachrichtigungen, auch wenn mehrere Kalender sie enthalten.",
+  "Choose the exact track and language after picking a source, before the video starts.":
+    "Wähle nach der Quelle die genaue Spur und Sprache aus, bevor das Video startet.",
+  "Choose the sections to save in one file. Your Stremio sign-in is excluded.":
+    "Wähle die Bereiche, die in einer Datei gespeichert werden sollen. Deine Stremio-Anmeldung ist nicht enthalten.",
+  "Choose the services you want to see while browsing on your TV.":
+    "Wähle die Dienste aus, die beim Stöbern auf deinem Fernseher erscheinen sollen.",
+  "Choose the streams you prefer.": "Wähle deine bevorzugten Streams.",
+  "Choose what happens when you close, minimize, or switch away from Pier.":
+    "Lege fest, was beim Schließen, Minimieren oder Verlassen von Pier passiert.",
+  "Choose when Pier asks you to pick a profile. Timed prompts appear when you return to Pier.":
+    "Lege fest, wann Pier nach einem Profil fragt. Zeitgesteuerte Abfragen erscheinen, wenn du zu Pier zurückkehrst.",
+  "Choose when the next episode starts and when Pier checks that you are still watching.":
+    "Lege fest, wann die nächste Episode startet und wann Pier fragt, ob du noch zuschaust.",
+  "Choose where Pier searches for subtitles. Results from enabled sources appear together, with duplicates removed.":
+    "Wähle, wo Pier nach Untertiteln sucht. Ergebnisse aktivierter Quellen werden zusammengeführt und Duplikate entfernt.",
+  "Choose where videos and eBooks are saved, and how their folders are organized.":
+    "Wähle, wo Videos und E-Books gespeichert und wie ihre Ordner organisiert werden.",
+  "Choose whether to block requests to known advertising, analytics, and tracking services.":
+    "Lege fest, ob Anfragen an bekannte Werbe-, Analyse- und Trackingdienste blockiert werden.",
+  "Choose which addon results appear when you pick a stream.":
+    "Wähle, welche Addon-Ergebnisse bei der Streamauswahl erscheinen.",
+  "Choose which controls appear during playback.":
+    "Wähle die während der Wiedergabe sichtbaren Bedienelemente.",
+  "Choose which parts of your setup to save in one backup file. Your Stremio sign-in is excluded.":
+    "Wähle, welche Teile deiner Einrichtung in einer Sicherungsdatei gespeichert werden. Deine Stremio-Anmeldung ist nicht enthalten.",
+  "Choose which ratings appear on cards and detail pages. Locked card ratings need a provider key in Metadata.":
+    "Wähle die Bewertungen für Karten und Detailseiten. Gesperrte Kartenbewertungen benötigen einen Anbieterschlüssel unter Metadaten.",
+  "Choose which releases trigger an alert and where each alert goes.":
+    "Wähle, welche Veröffentlichungen eine Benachrichtigung auslösen und wohin sie gesendet wird.",
+  "Choose which types of releases to include in calendar alerts.":
+    "Wähle die Arten von Veröffentlichungen für Kalenderbenachrichtigungen.",
+  "Choose which videos use motion smoothing. Restart playback to apply.":
+    "Wähle, für welche Videos Bewegungsglättung verwendet wird. Starte die Wiedergabe zum Anwenden neu.",
+  "Choose your home layout, previews, and language for titles.":
+    "Wähle das Layout der Startseite, Vorschauen und die Sprache für Titel.",
+  "Cinemeta supplies titles and descriptions. Turn it off when an installed metadata addon supplies them instead.":
+    "Cinemeta liefert Titel und Beschreibungen. Deaktiviere es, wenn ein installiertes Metadaten-Addon diese stattdessen bereitstellt.",
+  "Claim your @handle, share your themes, and make a profile of your own.":
+    "Sichere dir deinen @Nutzernamen, teile deine Designs und gestalte dein eigenes Profil.",
+  "Clear code": "Code löschen",
+  "Clear this code?": "Diesen Code löschen?",
+  "Clear {name}": "{name} leeren",
+  "Close pages": "Seiten schließen",
+  "Colors your name, your cursor in Watch Together, and the ring around your avatar.":
+    "Färbt deinen Namen, deinen Zeiger in Gemeinsam ansehen und den Ring um deinen Avatar.",
+  "Confirm clearing {name}": "Leeren von {name} bestätigen",
+  "Connect Stremio to bring in your library and addons.":
+    "Verbinde Stremio, um deine Mediathek und Addons zu übernehmen.",
+  "Connect your MyAnimeList account to sync your watch progress and browse your list.":
+    "Verbinde dein MyAnimeList-Konto, um deinen Wiedergabefortschritt zu synchronisieren und deine Liste zu durchsuchen.",
+  "Connect {service}": "{service} verbinden",
+  "Contact & credit": "Kontakt & Namensnennung",
+  "Control what appears on your Discord profile while you use Pier.":
+    "Lege fest, was während der Nutzung von Pier in deinem Discord-Profil erscheint.",
+  "Controls how bright highlights are reduced to fit your display. The diagrams illustrate each curve.":
+    "Steuert, wie helle Bildbereiche an deinen Bildschirm angepasst werden. Die Diagramme zeigen die jeweiligen Kurven.",
+  "Converts video to 8-bit color for compatibility with older graphics cards. This disables HDR.":
+    "Wandelt Videos zur Kompatibilität mit älteren Grafikkarten in 8-Bit-Farbe um. Dadurch wird HDR deaktiviert.",
+  "Copied once — afterwards this profile keeps its own copy. Nothing stays linked to Primary.":
+    "Einmal kopiert — danach behält dieses Profil seine eigene Kopie. Nichts bleibt mit dem Primärprofil verknüpft.",
+  "Copy address": "Adresse kopieren",
+  "Copy any code you want to keep before clearing it.":
+    "Kopiere vor dem Löschen den Code, den du behalten möchtest.",
+  "Copy local address": "Lokale Adresse kopieren",
+  "Copy {label} address": "Adresse von {label} kopieren",
+  "Could not clear temporary files. Close any active downloads or playback and try again.":
+    "Temporäre Dateien konnten nicht gelöscht werden. Beende laufende Downloads oder die Wiedergabe und versuche es erneut.",
+  "Could not clear this cache. Try again.":
+    "Dieser Cache konnte nicht geleert werden. Versuche es erneut.",
+  "Could not load {name}. Try again.": "{name} konnte nicht geladen werden. Versuche es erneut.",
+  "Could not open that folder. Check that the drive is connected.":
+    "Dieser Ordner konnte nicht geöffnet werden. Prüfe, ob das Laufwerk verbunden ist.",
+  "Could not open the folder picker. Try again.":
+    "Die Ordnerauswahl konnte nicht geöffnet werden. Versuche es erneut.",
+  "Could not reach Stremio right now. Try again in a moment.":
+    "Stremio ist gerade nicht erreichbar. Versuche es in einem Moment erneut.",
+  "Could not save {name}. Try again and choose a writable folder.":
+    "{name} konnte nicht gespeichert werden. Versuche es erneut und wähle einen beschreibbaren Ordner.",
+  "Couldn't copy the address. Select it above and copy it manually.":
+    "Die Adresse konnte nicht kopiert werden. Markiere sie oben und kopiere sie manuell.",
+  "Couldn't reach Pier. Check your connection and try again.": "Pier ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
+  "Covers everything. The taskbar is hidden.":
+    "Füllt den ganzen Bildschirm. Die Taskleiste ist ausgeblendet.",
+  "Create a stream filter": "Streamfilter erstellen",
+  "Create a theme or share one you've made with the community.": "Erstelle ein Theme oder teile ein selbst gestaltetes mit der Community.",
+  "Create my account": "Mein Konto erstellen",
+  "Create profiles for the people who use Pier. Each can have its own appearance, settings, and PIN.":
+    "Erstelle Profile für alle, die Pier nutzen. Jedes kann ein eigenes Aussehen, eigene Einstellungen und eine PIN haben.",
+  "Create your community account": "Community-Konto erstellen",
+  "Create your first filter with the stream quality you prefer.":
+    "Erstelle deinen ersten Filter mit deiner bevorzugten Streamqualität.",
+  "Custom color": "Eigene Farbe",
+  "Customize Pier with your own CSS, JavaScript, and HTML. Changes apply as you type.":
+    "Passe Pier mit eigenem CSS, JavaScript und HTML an. Änderungen werden während der Eingabe angewendet.",
+  "Default Downloads folder": "Standard-Downloadordner",
+  "Delete this rule?": "Diese Regel löschen?",
+  "Describe the problem in one sentence.": "Beschreibe das Problem in einem Satz.",
+  "Describe the result you were after.": "Beschreibe das erwartete Ergebnis.",
+  "Describe what Pier did instead, including any message on screen.":
+    "Beschreibe, was Pier stattdessen getan hat, einschließlich angezeigter Meldungen.",
+  "Device compatibility": "Gerätekompatibilität",
+  "Discovery languages": "Sprachen zum Entdecken",
+  "Down the river": "Den Fluss hinab",
+  "Download more of a video ahead of playback to help prevent pauses on an unstable connection.":
+    "Lade mehr Video im Voraus herunter, um Pausen bei instabiler Verbindung zu vermeiden.",
+  "Download started": "Download gestartet",
+  "Download started for {name}.": "Download von {name} gestartet.",
+  "Download {name}": "{name} herunterladen",
+  "Drop attachments here, or click to browse": "Anhänge hier ablegen oder zum Durchsuchen klicken",
+  "Edit {label}": "{label} bearbeiten",
+  "Edit {label} color": "Farbe von {label} bearbeiten",
+  "Elapsed and total": "Verstrichen und gesamt",
+  "Email address or Discord handle": "E-Mail-Adresse oder Discord-Name",
+  "Enable P2P streaming to run the local engine self-test.":
+    "Aktiviere P2P-Streaming, um den Selbsttest der lokalen Engine auszuführen.",
+  "Enter a full http:// or https:// address, or leave blank to use the shared server.": "Gib eine vollständige http://- oder https://-Adresse ein oder lasse das Feld für den Community-Server leer.",
+  "Enter a size of 0 or more.": "Gib eine Größe von mindestens 0 ein.",
+  "Enter a whole number of 0 or more.": "Gib eine ganze Zahl von mindestens 0 ein.",
+  "Enter all 4 digits to save this PIN.": "Gib alle 4 Ziffern ein, um diese PIN zu speichern.",
+  "Enter one mpv option per line, such as brightness=5. These override the video settings on other pages. Incorrect options can affect playback. Restart playback to apply changes.":
+    "Gib pro Zeile eine mpv-Option ein, etwa brightness=5. Sie überschreiben die Videoeinstellungen anderer Seiten. Falsche Optionen können die Wiedergabe beeinträchtigen. Starte sie neu, um Änderungen anzuwenden.",
+  "Every icon and animation drawn for Pier, who drew them, and how to take one with you.":
+    "Alle für Pier gestalteten Symbole und Animationen, ihre Urheber und wie du sie mitnehmen kannst.",
+  "Example scores with your settings.": "Beispielbewertungen mit deinen Einstellungen.",
+  "Excludes streams with fewer seeders or no seeder count. Leave blank or enter 0 for any.":
+    "Schließt Streams mit weniger Seedern oder ohne Seeder-Angabe aus. Leer lassen oder 0 eingeben, um alle zuzulassen.",
+  "Expands the brightness range of standard video. Use only with an HDR display.":
+    "Erweitert den Helligkeitsumfang normaler Videos. Nur mit einem HDR-Display verwenden.",
+  "Fade between available backdrops. A pinned backdrop or reduced-motion preference keeps the image still.":
+    "Blendet zwischen verfügbaren Hintergründen über. Ein angehefteter Hintergrund oder reduzierte Bewegung hält das Bild still.",
+  "Featured titles cache": "Cache hervorgehobener Titel",
+  "Fills the screen, but the title bar and taskbar stay.":
+    "Füllt den Bildschirm, aber Titel- und Taskleiste bleiben sichtbar.",
+  "Find and share verified timing corrections for matching video and subtitle files. Turn on Private mode to stop community lookups and contributions.":
+    "Finde und teile geprüfte Zeitkorrekturen für passende Video- und Untertiteldateien. Aktiviere den privaten Modus, um Community-Abfragen und Beiträge zu stoppen.",
+  "Find subtitles without showing them automatically. You can turn them on in the player.":
+    "Sucht Untertitel, ohne sie automatisch anzuzeigen. Du kannst sie im Player einschalten.",
+  "Finding your Downloads folder…": "Downloadordner wird gesucht…",
+  "Finish setting up the SVP engine above before enabling it.":
+    "Schließe oben die Einrichtung der SVP-Engine ab, bevor du sie aktivierst.",
+  "Forget remote streaming server": "Entfernten Streamingserver vergessen",
+  "Forgot password?": "Passwort vergessen?",
+  "GPU shaders that reshape the picture as it plays: Anime4K upscaling, HDR tone-mapping, neural upscalers, and sharpeners. Download the ones you want and Pier applies them in the mpv engine.":
+    "GPU-Shader verändern das Bild während der Wiedergabe: Anime4K-Skalierung, HDR-Tonemapping, neuronale Skalierung und Schärfung. Lade die gewünschten Shader herunter; Pier wendet sie in mpv an.",
+  "Get SVP": "SVP herunterladen",
+  "Get release alerts in Discord or Telegram. Connect a destination, then choose the sources and rules for your alerts.":
+    "Erhalte Neuerscheinungsbenachrichtigungen in Discord oder Telegram. Verbinde ein Ziel und wähle Quellen und Regeln für deine Meldungen.",
+  "Good picture quality with moderate graphics use. Recommended for most computers.":
+    "Gute Bildqualität bei moderater Grafikauslastung. Für die meisten Computer empfohlen.",
+  "Handles are at least {count} characters.":
+    "Benutzernamen müssen mindestens {count} Zeichen lang sein.",
+  "Handles are at most {count} characters.":
+    "Benutzernamen dürfen höchstens {count} Zeichen lang sein.",
+  "Handles can use letters, numbers, and single hyphens only.":
+    "Benutzernamen dürfen nur Buchstaben, Zahlen und einzelne Bindestriche enthalten.",
+  "Handles cannot contain two hyphens in a row.":
+    "Benutzernamen dürfen keine zwei Bindestriche hintereinander enthalten.",
+  "Handles cannot start or end with a hyphen.":
+    "Benutzernamen dürfen nicht mit einem Bindestrich beginnen oder enden.",
+  "Handles need at least 3 characters.": "Benutzernamen müssen mindestens 3 Zeichen lang sein.",
+  "Handles need at least one letter.":
+    "Benutzernamen müssen mindestens einen Buchstaben enthalten.",
+  "Pier Discover showing Steamboat Willie and The General":
+    "Pier Discover mit Steamboat Willie und The General",
+  "Pier checks the receiving device and uses ffmpeg when the stream needs conversion.":
+    "Pier prüft das empfangende Gerät und nutzt ffmpeg, wenn der Stream umgewandelt werden muss.",
+  "Pier could not apply the P2P setting. Reopen Pier to try again.":
+    "Pier konnte die P2P-Einstellung nicht anwenden. Öffne Pier erneut, um es noch einmal zu versuchen.",
+  "Pier couldn't check the SVP installation. Try again.":
+    "Pier konnte die SVP-Installation nicht prüfen. Versuche es erneut.",
+  "Pier looks for subtitles in this order. Put your preferred language first.":
+    "Pier sucht Untertitel in dieser Reihenfolge. Setze deine bevorzugte Sprache an die erste Stelle.",
+  "Pier on your other devices: the web app, the phone remote, and the manga reader remote.":
+    "Pier auf deinen anderen Geräten: Web-App, Handyfernbedienung und Manga-Leser-Fernbedienung.",
+  "Pier uses a shared community server. You can point it at a server you run yourself.": "Pier nutzt einen gemeinsamen Community-Server. Du kannst stattdessen einen selbst betriebenen Server eintragen.",
+  "Pier's built-in peer-to-peer engine, its self-test, and any streaming server you point it at.":
+    "Piers integrierte Peer-to-Peer-Engine, ihr Selbsttest und deine eingerichteten Streamingserver.",
+  "Pier's licence, the projects it is built on, and the people and services that make it possible.": "Piers Lizenz, die zugrunde liegenden Projekte und die Menschen und Dienste, die es ermöglichen.",
+  "Pier's remote server isn't responding on port {WEB_PORT}. Check that the desktop server is running, or turn this setting off and on to restart it.":
+    "Piers entfernter Server antwortet nicht auf Port {WEB_PORT}. Prüfe, ob der Desktopserver läuft, oder schalte diese Einstellung aus und wieder ein, um ihn neu zu starten.",
+  "Pier, with a few classics.": "Pier mit ein paar Klassikern.",
+  "Help & about": "Hilfe & Info",
+  "Hex color": "Hex-Farbe",
+  "Hide suspicious files, mismatched releases, likely camera recordings and trailers. Also check file sizes and season packs.":
+    "Blendet verdächtige Dateien, unpassende Veröffentlichungen, mögliche Kinoaufnahmen und Trailer aus. Prüft auch Dateigrößen und Staffelpakete.",
+  "Hide {name} from navigation": "{name} in der Navigation ausblenden",
+  "High loads sharper artwork. Choose Balanced if browsing feels slow. This does not affect video quality.":
+    "Hoch lädt schärfere Bilder. Wähle Ausgewogen, wenn das Durchsuchen langsam ist. Die Videoqualität bleibt unverändert.",
+  "How long Pier waits for each addon to return results.":
+    "Wie lange Pier auf Ergebnisse jedes Add-ons wartet.",
+  "How much does this affect your use of Pier?":
+    "Wie stark beeinträchtigt das deine Nutzung von Pier?",
+  "How to connect Discord": "So verbindest du Discord",
+  "How to connect Telegram": "So verbindest du Telegram",
+  "How video plays, how it looks, and what happens between episodes.":
+    "Wie Videos abgespielt werden, wie sie aussehen und was zwischen Folgen passiert.",
+  "Icons & animation": "Symbole & Animationen",
+  "Icons, illustrations, and the cat": "Icons, Illustrationen und die Katze",
+  "Identifies the song with Google Gemini. Get a key at":
+    "Erkennt den Song mit Google Gemini. Einen Schlüssel erhältst du unter",
+  "Identify songs with Gemini on Windows. Your provider's usage limits apply.":
+    "Erkenne Songs mit Gemini unter Windows. Es gelten die Nutzungslimits deines Anbieters.",
+  "If the remote server is unavailable, stop playback instead of streaming over P2P from this device.":
+    "Stoppt die Wiedergabe bei nicht verfügbarem entferntem Server, statt von diesem Gerät aus über P2P zu streamen.",
+  "If your TV cuts off the edges, add a margin to keep everything visible.":
+    "Füge einen Rand hinzu, wenn dein Fernseher die Bildränder abschneidet, damit alles sichtbar bleibt.",
+  "Images, videos, TXT or LOG files. Up to {count} files, 100 MB each.":
+    "Bilder, Videos, TXT- oder LOG-Dateien. Bis zu {count} Dateien mit jeweils 100 MB.",
+  "Included with your report: app and device details, enabled-service counts, the player check, and recent error messages.":
+    "Dein Bericht enthält App- und Gerätedetails, die Anzahl aktivierter Dienste, die Playerprüfung und aktuelle Fehlermeldungen.",
+  "Install SVP and check again before enabling it.":
+    "Installiere SVP und prüfe erneut, bevor du es aktivierst.",
+  "Install SVP with its VapourSynth components, then check again so Pier can find them.":
+    "Installiere SVP mit den VapourSynth-Komponenten und prüfe erneut, damit Pier sie findet.",
+  "Install icon packs or upload your own image for every award. Packs are hosted by their makers, not bundled with Pier.":
+    "Installiere Symbolpakete oder lade für jede Auszeichnung ein eigenes Bild hoch. Die Pakete werden von ihren Erstellern gehostet und nicht mit Pier ausgeliefert.",
+  "Install updates, try beta builds, and keep a copy of your setup.":
+    "Installiere Updates, teste Betaversionen und sichere deine Einrichtung.",
+  "Instant starts the best-ranked stream straight away. Pick a source opens the stream list every time, so you choose the release, quality and provider yourself.":
+    "Sofort startet direkt den bestbewerteten Stream. Quelle wählen öffnet jedes Mal die Streamliste, damit du Veröffentlichung, Qualität und Anbieter selbst auswählst.",
+  "Jump past openings automatically the moment one starts. Seeking back into an intro replays it without skipping again. The Skip button follows the setting above.":
+    "Überspringt Vorspänne automatisch beim Start. Wenn du in einen Vorspann zurückspulst, wird er ohne erneutes Überspringen abgespielt. Die Überspringen-Taste folgt der Einstellung oben.",
+  "When Pier was in full screen before you pressed Play. Otherwise you get your window back.":
+    "Wenn Pier schon vor dem Abspielen im Vollbild war. Sonst bekommst du dein Fenster zurück.",
+  "Keep code": "Code behalten",
+  "Keep my shortcuts": "Meine Tastenkürzel behalten",
+  "Keep rule": "Regel behalten",
+  "Keep the subtitle track included in the video file instead of switching to a downloaded one.":
+    "Behält die Untertitelspur der Videodatei bei, statt zu einer heruntergeladenen zu wechseln.",
+  "Keep the suspicious-file and release checks, but allow more results, including larger files and season packs.":
+    "Behält Prüfungen auf verdächtige Dateien und unpassende Veröffentlichungen bei, erlaubt aber mehr Ergebnisse, auch größere Dateien und Staffelpakete.",
+  "Keep unwatched episode details hidden. Choose what to hide below.":
+    "Blendet Details ungesehener Folgen aus. Wähle unten aus, was verborgen werden soll.",
+  "Keep unwatched episode details hidden. Hover a card in the preview to reveal it temporarily.":
+    "Blendet Details ungesehener Folgen aus. Fahre in der Vorschau über eine Karte, um sie kurz einzublenden.",
+  "Keep your movie, show, and anime lists in sync. Connect with a short code to update Simkl as you watch.":
+    "Halte deine Film-, Serien- und Anime-Listen synchron. Verbinde dich mit einem kurzen Code, um Simkl beim Ansehen zu aktualisieren.",
+  "Keyboard behavior": "Tastaturverhalten",
+  "Keyboard shortcuts": "Tastenkürzel",
+  "Keyboard, controller, remotes, and the big-screen build.":
+    "Tastatur, Controller, Fernbedienungen und die Großbildversion.",
+  "Kids avatar {number}": "Kinderavatar {number}",
+  "Language preference order": "Sprachreihenfolge",
+  "Larger artwork with the song title below it.": "Größeres Cover mit dem Songtitel darunter.",
+  "Leave this on Automatic unless Pier's interface flickers or stutters. This controls the app window, not video playback.":
+    "Lasse dies auf Automatisch, sofern Piers Oberfläche nicht flackert oder ruckelt. Dies steuert das App-Fenster, nicht die Videowiedergabe.",
+  "Let Pier stream over P2P from this device when a debrid link is unavailable. Turn off to prevent local P2P playback. A configured remote server can still stream them.":
+    "Erlaubt Pier, von diesem Gerät aus über P2P zu streamen, wenn kein Debrid-Link verfügbar ist. Deaktiviere dies, um lokale P2P-Wiedergabe zu verhindern. Ein eingerichteter entfernter Server kann sie weiterhin streamen.",
+  Licence: "Lizenz",
+  "Licenses & attribution": "Lizenzen & Urheber",
+  "Lightens or darkens the whole picture.": "Hellt das gesamte Bild auf oder dunkelt es ab.",
+  "List the steps that lead to the problem, starting from when you open Pier.":
+    "Liste die Schritte zum Problem auf, beginnend beim Öffnen von Pier.",
+  "Load failed. Retry": "Laden fehlgeschlagen. Erneut versuchen",
+  "Loading {name}…": "{name} wird geladen…",
+  "Local address for this computer. Connect to a local network to get an address for your other devices.":
+    "Lokale Adresse dieses Computers. Verbinde ihn mit einem lokalen Netzwerk, um eine Adresse für deine anderen Geräte zu erhalten.",
+  "Local P2P streaming": "Lokales P2P-Streaming",
+  "Makes colors more vivid or more muted.": "Macht Farben kräftiger oder blasser.",
+  "Manage relay": "Relay verwalten",
+  "Mark Top 10 titles with a corner ribbon. Bookmarks move down when they share its corner.":
+    "Kennzeichne Top-10-Titel mit einem Band an der Ecke. Lesezeichen rücken nach unten, wenn sie dieselbe Ecke nutzen.",
+  "Match Dolby Vision, HDR10 and HLG streams.": "Erfasst Streams mit Dolby Vision, HDR10 und HLG.",
+  "Match downloaded subtitles to the audio in the mpv player. Embedded subtitle tracks keep their existing timing.":
+    "Passe heruntergeladene Untertitel im mpv-Player an den Ton an. Eingebettete Untertitel behalten ihr bisheriges Timing.",
+  "Match streams marked as cached or already in your debrid library.":
+    "Erfasst Streams, die als zwischengespeichert markiert sind oder bereits in deiner Debrid-Bibliothek liegen.",
+  "Maximum memory used for buffered video.": "Maximaler Arbeitsspeicher für gepufferte Videos.",
+  "Maximum size (GB)": "Maximale Größe (GB)",
+  Merge: "Zusammenführen",
+  "Minimize to preview (Ctrl/Cmd + P)": "Zur Vorschau minimieren (Ctrl/Cmd + P)",
+  "Minimum seeders": "Mindestanzahl an Seedern",
+  Motion: "Bewegung",
+  "Move earlier": "Höher priorisieren",
+  "Move {language} earlier": "{language} höher priorisieren",
+  "Move {name} down": "{name} nach unten verschieben",
+  "Move {name} up": "{name} nach oben verschieben",
+  "No custom options. Pier uses your video settings.":
+    "Keine eigenen Optionen. Pier verwendet deine Videoeinstellungen.",
+  "No default profile": "Kein Standardprofil",
+  "No preferences selected. Edit this filter to choose the streams you prefer.":
+    "Keine Vorlieben ausgewählt. Bearbeite diesen Filter, um deine bevorzugten Streams festzulegen.",
+  "No preferences selected. This filter matches every stream.":
+    "Keine Vorlieben ausgewählt. Dieser Filter erfasst jeden Stream.",
+  "No preferred languages selected.": "Keine bevorzugten Sprachen ausgewählt.",
+  "No rules yet. Add one to choose which releases you hear about.":
+    "Noch keine Regeln. Füge eine hinzu, um festzulegen, über welche Veröffentlichungen du informiert wirst.",
+  "No settings match that.": "Keine passenden Einstellungen gefunden.",
+  "Notification destinations": "Benachrichtigungsziele",
+  "Notification rules": "Benachrichtigungsregeln",
+  "Notification sources": "Benachrichtigungsquellen",
+  "On your local network": "In deinem lokalen Netzwerk",
+  "On-screen controls": "Bildschirmsteuerung",
+  "Open community account": "Community-Konto öffnen",
+  "Open Stremio settings": "Stremio-Einstellungen öffnen",
+  "Open on YouTube": "Auf YouTube öffnen",
+  "Open the cast while you watch and tap anyone for their bio and other titles. You can also enable on-device face matching to show who is on screen. Off by default.":
+    "Öffne beim Anschauen die Besetzung und wähle jemanden aus, um Biografie und weitere Titel zu sehen. Du kannst auch den Gesichtsabgleich auf dem Gerät aktivieren, um zu sehen, wer gerade im Bild ist. Standardmäßig deaktiviert.",
+  "Open this profile at launch. Timed prompts can still appear later. Profiles with a PIN cannot be a default.":
+    "Öffne dieses Profil beim Start. Zeitgesteuerte Abfragen können später weiterhin erscheinen. Profile mit PIN können nicht als Standard verwendet werden.",
+  "Open {label} address": "Adresse für {label} öffnen",
+  "Optional video effects downloaded from their authors. Pier applies enabled shaders in the order shown below.":
+    "Optionale Videoeffekte, die von ihren Entwicklern heruntergeladen werden. Pier wendet aktivierte Shader in der unten gezeigten Reihenfolge an.",
+  "Optional. Leave your contact details if we may follow up, and choose whether you want public credit.":
+    "Optional. Hinterlasse Kontaktdaten, falls wir nachfragen dürfen, und wähle, ob du öffentlich genannt werden möchtest.",
+  "Optional. Used to allow more watch time. Without a PIN, switch profiles when time is up.":
+    "Optional. Damit lässt sich mehr Sehzeit erlauben. Ohne PIN musst du nach Ablauf der Zeit das Profil wechseln.",
+  Pages: "Seiten",
+  "Pause after several episodes and ask before continuing.":
+    "Pausiere nach mehreren Folgen und frage vor dem Fortsetzen nach.",
+  "Pause preview": "Vorschau pausieren",
+  "Pick the playback engine and aspect, shape the audio, and set how episodes skip and advance.":
+    "Wähle Wiedergabe-Engine und Seitenverhältnis, passe den Ton an und lege fest, wie Folgen übersprungen und fortgesetzt werden.",
+  "Picker details": "Details der Quellenauswahl",
+  "Play a trailer in the featured area after a short pause.":
+    "Spiele nach einer kurzen Pause einen Trailer im hervorgehobenen Bereich ab.",
+  "Play preview": "Vorschau abspielen",
+  "Playback and navigation preferences stay as they are.":
+    "Wiedergabe- und Navigationseinstellungen bleiben unverändert.",
+  "Playback buffering": "Wiedergabepuffer",
+  "Playback controls": "Wiedergabesteuerung",
+  "Please check the details you entered and try again.":
+    "Prüfe deine Eingaben und versuche es erneut.",
+  "Please choose a different name.": "Bitte wähle einen anderen Namen.",
+  "Please sign in again to continue.": "Melde dich erneut an, um fortzufahren.",
+  "Poster cards": "Posterkarten",
+  "Prepares cached debrid sources while you browse the picker so Play can start sooner. May create or update transfers on your debrid account before you press Play. P2P sources are excluded.":
+    "Bereitet zwischengespeicherte Debrid-Quellen vor, während du die Auswahl durchsuchst, damit die Wiedergabe schneller startet. Dabei können Übertragungen in deinem Debrid-Konto erstellt oder aktualisiert werden, bevor du auf Wiedergabe drückst. P2P-Quellen sind ausgeschlossen.",
+  "Preparing {name}…": "{name} wird vorbereitet…",
+  "Preview artwork": "Vorschaubild",
+  "Primary text you read": "Primärer Lesetext",
+  "Processes video while it plays. Uses extra graphics power.":
+    "Verarbeitet das Video während der Wiedergabe. Benötigt zusätzliche Grafikleistung.",
+  "Profile preferences": "Profileinstellungen",
+  "Put your preferred language first. The TV tries the others in order.":
+    "Setze deine bevorzugte Sprache an die erste Stelle. Der Fernseher versucht die anderen der Reihe nach.",
+  "Reduce judder during camera movement. The comparison below illustrates the effect.":
+    "Verringere Ruckeln bei Kamerabewegungen. Der Vergleich unten zeigt den Effekt.",
+  "Reduces video processing to help older computers play smoothly and use less power.":
+    "Reduziert die Videoverarbeitung, damit ältere Computer flüssiger wiedergeben und weniger Strom verbrauchen.",
+  "Remap the art for every format badge, write your own match rules, and import packs from the community.":
+    "Ändere die Grafiken aller Formatabzeichen, schreibe eigene Zuordnungsregeln und importiere Pakete aus der Community.",
+  "Remove the saved quality preference. Your other stream settings still apply.":
+    "Entferne die gespeicherte Qualitätsvorliebe. Deine anderen Stream-Einstellungen gelten weiterhin.",
+  "Remove titles you have finished from browse rows.":
+    "Entferne vollständig angesehene Titel aus den Übersichtsreihen.",
+  "Remove {language}": "{language} entfernen",
+  "Reopen a show at the position where you left it, including its episode list.":
+    "Öffne eine Serie wieder an der zuletzt verlassenen Stelle, einschließlich ihrer Folgenliste.",
+  "Repair & diagnostics": "Reparatur und Diagnose",
+  "Report something broken, or support the project.":
+    "Melde einen Fehler oder unterstütze das Projekt.",
+  Required: "Erforderlich",
+  "Reset keyboard shortcuts?": "Tastenkürzel zurücksetzen?",
+  "Reset shortcuts": "Tastenkürzel zurücksetzen",
+  "Reset {setting}": "{setting} zurücksetzen",
+  "Restore did not finish. Some settings may already have changed. Free some storage, then try again.":
+    "Die Wiederherstellung wurde nicht abgeschlossen. Einige Einstellungen könnten bereits geändert sein. Schaffe freien Speicherplatz und versuche es erneut.",
+  "Results appear as they arrive. Increase the wait time if an addon often needs a refresh before its results appear.":
+    "Ergebnisse erscheinen, sobald sie eintreffen. Erhöhe die Wartezeit, wenn die Ergebnisse eines Add-ons oft erst nach dem Aktualisieren sichtbar werden.",
+  "Retry loading {name}": "{name} erneut laden",
+  "Return the window to its previous position. Turn off to center it instead.":
+    "Das Fenster an seine vorherige Position zurücksetzen. Deaktivieren, um es stattdessen zu zentrieren.",
+  "Reveal episode artwork": "Folgenbild aufdecken",
+  "Review error messages": "Fehlermeldungen prüfen",
+  "Review local app data and caches. Cached pages rebuild as you browse; temporary video files are managed separately.":
+    "Prüfe lokale App-Daten und Caches. Zwischengespeicherte Seiten werden beim Browsen neu aufgebaut; temporäre Videodateien werden separat verwaltet.",
+  "Ribbon, award and bookmark preview": "Vorschau für Band, Auszeichnung und Lesezeichen",
+  "Right in the middle of the picture, hard to miss.":
+    "Direkt in der Bildmitte, kaum zu übersehen.",
+  "Rule name": "Regelname",
+  "SVP interpolation": "SVP-Zwischenbildberechnung",
+  "SVP is handling motion smoothing. Turn it off on the SVP page to use Pier's smoothing instead.":
+    "SVP übernimmt die Bewegungsglättung. Deaktiviere es auf der SVP-Seite, um stattdessen Piers Glättung zu verwenden.",
+  "Same coverage, but still a window, so alt-tab stays instant.":
+    "Gleiche Bildschirmfläche, bleibt aber ein Fenster. So reagiert alt-tab sofort.",
+  "Saturation {s}%, brightness {v}%": "Sättigung {s} %, Helligkeit {v} %",
+  "Save the stream quality you prefer. Streams must match every category you set; leave a category blank to accept any value. If nothing matches, everything is shown. In a child's profile, nothing is shown.":
+    "Speichere deine bevorzugte Stream-Qualität. Streams müssen jede festgelegte Kategorie erfüllen; lasse eine Kategorie leer, um jeden Wert zuzulassen. Passt nichts, wird alles angezeigt. In einem Kinderprofil wird nichts angezeigt.",
+  "Save {name} as JSON": "{name} als JSON speichern",
+  "Save {name} as SVG": "{name} als SVG speichern",
+  "Saved {name}.": "{name} gespeichert.",
+  "Saved.": "Gespeichert.",
+  "Saving {name}…": "{name} wird gespeichert…",
+  "Search SUBDL for subtitles in multiple languages. Requires an API key.":
+    "Suche auf SUBDL nach Untertiteln in mehreren Sprachen. Erfordert einen API-Schlüssel.",
+  "Wyzie API key": "Wyzie-API-Schlüssel",
+  "Paste your Wyzie API key": "Füge deinen Wyzie-API-Schlüssel ein",
+  "Wyzie returns nothing until a key is saved here.":
+    "Wyzie liefert erst Ergebnisse, wenn hier ein Schlüssel gespeichert ist.",
+  "Search the Subsource community database. Requires an API key.":
+    "Durchsuche die Community-Datenbank von Subsource. Erfordert einen API-Schlüssel.",
+  "Secondary copy sits here": "Sekundärer Text steht hier",
+  "See the resolution, HDR format and audio while you watch.":
+    "Auflösung, HDR-Format und Audio während der Wiedergabe anzeigen.",
+  "See what Pier stores on this computer and clear caches when you want the space back.":
+    "Sieh dir an, was Pier auf diesem Computer speichert, und leere Caches, wenn du den Platz brauchst.",
+  "Send audio to specific speakers, headphones or a receiver. System default follows your system's audio output.":
+    "Gib Audio über bestimmte Lautsprecher, Kopfhörer oder einen Receiver aus. Systemstandard folgt der Audioausgabe deines Systems.",
+  "Services that record what you watch. Connect the ones you use and tune what each one sends.":
+    "Dienste, die deine angesehenen Titel erfassen. Verbinde die von dir genutzten und passe an, was jeder Dienst sendet.",
+  "Set a password before unlinking, so you don't get locked out.":
+    "Lege vor dem Aufheben der Verknüpfung ein Passwort fest, damit du den Zugang nicht verlierst.",
+  "Set up a destination": "Ziel einrichten",
+  "Set up rating providers": "Bewertungsanbieter einrichten",
+  "Set up song identification": "Songerkennung einrichten",
+  "Set up your television from here. Everything on this page is written to your community account and picked up by Big Picture on the TV, so you never have to type on a remote.": "Richte deinen Fernseher von hier aus ein. Alles auf dieser Seite wird in deinem Community-Konto gespeichert und von Big Picture auf dem Fernseher übernommen. So musst du nie mit der Fernbedienung tippen.",
+  "Sets the age level for the kids space.": "Legt die Altersstufe für den Kinderbereich fest.",
+  "Setting up SVP…": "SVP wird eingerichtet…",
+  "Share your style": "Teile deinen Stil",
+  "Shared preferences": "Gemeinsame Einstellungen",
+  "Sharpen lines and clean up color gradients in anime. Enable Anime4K to download its shader pack and choose a preset.":
+    "Schärfe Linien und verbessere Farbverläufe in Anime. Aktiviere Anime4K, um das Shader-Paket herunterzuladen und eine Vorlage auszuwählen.",
+  "Sharper upscaling and smoother color gradients. Best with a powerful graphics card.":
+    "Schärferes Upscaling und weichere Farbverläufe. Am besten mit einer leistungsstarken Grafikkarte.",
+  "Show a badge and frame rate while Anime4K is running.":
+    "Zeige ein Abzeichen und die Bildrate an, während Anime4K läuft.",
+  "Show a green dot on the player's subtitle button when subtitles are active.":
+    "Zeige einen grünen Punkt auf der Untertiteltaste des Players, wenn Untertitel aktiv sind.",
+  "Show a laurel tab on award-winning titles. Choose its position below.":
+    "Zeige bei ausgezeichneten Titeln eine Lasche mit Lorbeerkranz. Wähle ihre Position unten.",
+  "Show all results returned by addons, including releases that do not match or may be suspicious.":
+    "Zeige alle Ergebnisse der Add-ons, auch unpassende oder möglicherweise verdächtige Veröffentlichungen.",
+  "Show complete addon descriptions in the Stremio picker, downloads, and Big Picture.":
+    "Vollständige Addon-Beschreibungen in der Stremio-Quellenauswahl, bei Downloads und im Großbildmodus anzeigen.",
+  "Show release filenames in the Condensed picker and Big Picture.":
+    "Dateinamen der Releases in der kompakten Quellenauswahl und im Großbildmodus anzeigen.",
+  "Show the song and artist when you identify music in the player. Choose your recognition service in Metadata.":
+    "Zeige Song und Künstler an, wenn du Musik im Player erkennst. Wähle deinen Erkennungsdienst unter Metadaten.",
+  "Show the volume level when you adjust it with the player controls hidden.":
+    "Den Lautstärkepegel beim Ändern anzeigen, wenn die Player-Steuerung ausgeblendet ist.",
+  "Show translated names in the language selected above. Turn off to keep original titles.":
+    "Zeige übersetzte Namen in der oben gewählten Sprache. Deaktiviere dies, um Originaltitel beizubehalten.",
+  "Show two subtitle languages at once. Useful for learning a language or watching together.":
+    "Zeige Untertitel in zwei Sprachen gleichzeitig. Hilfreich beim Sprachenlernen oder gemeinsamen Anschauen.",
+  "Show {name} in navigation": "{name} in der Navigation anzeigen",
+  "Shows elapsed time and how much is left.": "Zeigt die vergangene und verbleibende Zeit.",
+  "Shows elapsed time and the full duration.": "Zeigt die vergangene Zeit und die Gesamtdauer.",
+  "Shows elapsed time without a second time label.":
+    "Zeigt nur die vergangene Zeit, ohne zweite Zeitangabe.",
+  "Sign in to a real Stremio account, not a guest, to verify.":
+    "Melde dich zur Verifizierung mit einem regulären Stremio-Konto an, nicht als Gast.",
+  "Skip live-action video. Turn this off to apply Anime4K to all videos.":
+    "Realfilme überspringen. Deaktiviere dies, um Anime4K auf alle Videos anzuwenden.",
+  "Small outlined pills that slide in under the title.":
+    "Kleine, umrandete Kapseln, die unter dem Titel hineingleiten.",
+  "Smooth motion and where SVP fits in. Frame interpolation for anime lives here; picture shaders moved to their own tab.":
+    "Flüssige Bewegungen und die Rolle von SVP. Hier findest du die Zwischenbildberechnung für Anime; Bild-Shader haben jetzt einen eigenen Tab.",
+  "Smooths camera movement using Pier's player. Works best when your screen refreshes faster than the video's frame rate.":
+    "Glättet Kamerabewegungen mit dem Pier-Player. Funktioniert am besten, wenn die Bildwiederholrate deines Bildschirms höher als die Bildrate des Videos ist.",
+  "Smooths motion using SVP. Restart playback to apply; turn this off if video will not play.":
+    "Glättet Bewegungen mit SVP. Starte die Wiedergabe zum Anwenden neu. Deaktiviere dies, falls sich das Video nicht abspielen lässt.",
+  "Soften the artwork behind the stream picker.":
+    "Das Hintergrundbild der Stream-Auswahl weichzeichnen.",
+  "Some TV settings cannot sync in this build. Your changes remain saved on this computer.":
+    "Einige TV-Einstellungen lassen sich in dieser Version nicht synchronisieren. Deine Änderungen bleiben auf diesem Computer gespeichert.",
+  "Someone released that handle recently. It frees up 14 days after they dropped it.":
+    "Jemand hat diesen Benutzernamen vor Kurzem aufgegeben. Er wird 14 Tage danach wieder verfügbar.",
+  "Something behaves unexpectedly, but you can keep using Pier.":
+    "Etwas verhält sich unerwartet, aber du kannst Pier weiter nutzen.",
+  "Something looks wrong, but the feature still works.":
+    "Etwas sieht falsch aus, aber die Funktion funktioniert weiterhin.",
+  "Something went wrong. Try again.": "Etwas ist schiefgelaufen. Versuche es erneut.",
+  "Source picker": "Quellenauswahl",
+  "Source preferences": "Quellenpräferenzen",
+  "Start eligible peer-to-peer streams without asking for confirmation each time.":
+    "Geeignete Peer-to-Peer-Streams starten, ohne jedes Mal nach einer Bestätigung zu fragen.",
+  "Start with data from {name}": "Mit Daten aus {name} beginnen",
+  "Starter added": "Startvorlage hinzugefügt",
+  "Startup & system": "Start und System",
+  "Stops playback when the daily limit is reached. A parent PIN lets you allow more time.":
+    "Stoppt die Wiedergabe, sobald das Tageslimit erreicht ist. Mit einer Eltern-PIN lässt sich mehr Zeit freigeben.",
+  "Storage, automation, and the settings most people never need.":
+    "Speicher, Automatisierung und Einstellungen, die die meisten nie brauchen.",
+  "Stream details are hidden.": "Stream-Details sind ausgeblendet.",
+  "Stream sorting": "Stream-Sortierung",
+  "Streaming services": "Streamingdienste",
+  "Switch to a better language match if it arrives after playback starts. Leave off to keep the current track.":
+    "Zu einer besser passenden Sprache wechseln, wenn sie nach Wiedergabestart verfügbar wird. Deaktiviert lassen, um die aktuelle Spur beizubehalten.",
+  "TV appearance": "TV-Darstellung",
+  "TV card preview for {title}": "TV-Kartenvorschau für {title}",
+  "TV content": "TV-Inhalte",
+  "TV devices": "TV-Geräte",
+  "TV options": "TV-Optionen",
+  "TV playback": "TV-Wiedergabe",
+  "TV settings for {name}": "TV-Einstellungen für {name}",
+  "TV settings sync": "TV-Einstellungen synchronisieren",
+  "Target amount downloaded ahead, within the memory limit.":
+    "Angestrebte Menge für den Vorausdownload innerhalb des Speicherlimits.",
+  "Tell us what you were doing and what happened. Only the summary is required.":
+    "Beschreibe, was du getan hast und was passiert ist. Nur die Zusammenfassung ist erforderlich.",
+  "Test remote streaming server": "Entfernten Streamingserver testen",
+  "Testing remote streaming server": "Entfernter Streamingserver wird getestet",
+  "Text is enlarged in this preview so you can judge the style.":
+    "Der Text ist in dieser Vorschau vergrößert, damit du den Stil beurteilen kannst.",
+  "That Stremio account is already linked to a different community account. Unlink it there first.": "Dieses Stremio-Konto ist bereits mit einem anderen Community-Konto verknüpft. Hebe die Verknüpfung dort zuerst auf.",
+  "That Stremio sign-in did not go through. Try again.":
+    "Die Anmeldung bei Stremio ist fehlgeschlagen. Versuche es erneut.",
+  "That file could not be read as an image. Try a PNG, JPG, or WEBP.":
+    "Diese Datei konnte nicht als Bild gelesen werden. Probiere eine PNG-, JPG- oder WEBP-Datei.",
+  "That file is not valid JSON.": "Diese Datei enthält kein gültiges JSON.",
+  "That handle is already taken. Try one of the suggestions.":
+    "Dieser Benutzername ist bereits vergeben. Probiere einen der Vorschläge.",
+  "That handle is reserved. Pick a different one.":
+    "Dieser Benutzername ist reserviert. Wähle einen anderen.",
+  "That handle is too long. Use at most 24 characters.":
+    "Dieser Benutzername ist zu lang. Verwende höchstens 24 Zeichen.",
+  "That name has characters that aren't allowed. Stick to letters, numbers, and underscores.":
+    "Dieser Name enthält unzulässige Zeichen. Verwende nur Buchstaben, Zahlen und Unterstriche.",
+  "That name is already taken. Try another.":
+    "Dieser Name ist bereits vergeben. Probiere einen anderen.",
+  "That name is reserved. Pick a different one.":
+    "Dieser Name ist reserviert. Wähle einen anderen.",
+  "That name is too long.": "Dieser Name ist zu lang.",
+  "That name is too short. Use at least 3 characters.":
+    "Dieser Name ist zu kurz. Verwende mindestens 3 Zeichen.",
+  "That text isn't allowed. Try different wording.":
+    "Dieser Text ist nicht erlaubt. Probiere eine andere Formulierung.",
+  "That username and password don't match. Check both and try again.":
+    "Benutzername und Passwort stimmen nicht überein. Prüfe beide und versuche es erneut.",
+  "That username and recovery key don't match.":
+    "Benutzername und Wiederherstellungsschlüssel stimmen nicht überein.",
+  "That username is already taken. Try a different one.":
+    "Dieser Benutzername ist bereits vergeben. Probiere einen anderen.",
+  "That verification attempt expired. Start it again.":
+    "Dieser Verifizierungsversuch ist abgelaufen. Starte ihn erneut.",
+  "The captain interrupts a quiet morning at the wheel.":
+    "Der Kapitän stört einen ruhigen Morgen am Steuerrad.",
+  "The handful of settings most people set once.":
+    "Die wenigen Einstellungen, die die meisten einmal festlegen.",
+  "The handful of settings most people set once. Sign in, choose how Play behaves, and pick your look.":
+    "Die wenigen Einstellungen, die die meisten einmal festlegen. Melde dich an, lege das Verhalten von Abspielen fest und wähle deinen Look.",
+  "The language of Pier's menus, buttons, and labels. Audio, subtitles, and title information have their own language settings.":
+    "Die Sprache der Menüs, Schaltflächen und Beschriftungen von Pier. Audio, Untertitel und Titelinformationen haben eigene Spracheinstellungen.",
+  "The same slow camera pan, with motion smoothing off and on.":
+    "Derselbe langsame Kameraschwenk mit ausgeschalteter und eingeschalteter Bewegungsglättung.",
+  "The saved JavaScript will be removed. Restart Pier to clear any effects from scripts that already ran.":
+    "Das gespeicherte JavaScript wird entfernt. Starte Pier neu, um die Auswirkungen bereits ausgeführter Skripte zu beseitigen.",
+  "The saved {name} will be removed and its changes will stop applying.":
+    "Die gespeicherte Datei {name} wird entfernt und ihre Änderungen werden nicht mehr angewendet.",
+  "The server responded in {ms} ms.": "Der Server hat nach {ms} ms geantwortet.",
+  "The six largest local settings entries, including preferences and lookup data.":
+    "Die sechs größten lokalen Einstellungseinträge, einschließlich Präferenzen und Nachschlagedaten.",
+  "{count} entries": "{count} Einträge",
+  "The volume pop-up is hidden.": "Die Lautstärkeanzeige ist ausgeblendet.",
+  "Theme, the player's own layout, artwork, and what Pier shows on a card.":
+    "Design, Player-Layout, Bilder und was Pier auf einer Karte anzeigt.",
+  "This account has been suspended. Reach out to support if you think that's wrong.":
+    "Dieses Konto wurde gesperrt. Wende dich an den Support, wenn du das für einen Fehler hältst.",
+  "This backup contained nothing restorable.":
+    "Diese Sicherung enthielt nichts, das wiederhergestellt werden konnte.",
+  "This backup has no data in it.": "Diese Sicherung enthält keine Daten.",
+  "This is how your subtitles": "So werden deine Untertitel",
+  "This is how your subtitles will look.": "So werden deine Untertitel aussehen.",
+  "This is not a Pier backup file.": "Dies ist keine Pier-Sicherungsdatei.",
+  "To stream from this computer on another device, copy its local network address and enter it in Remote streaming server on that device.":
+    "Um von diesem Computer auf einem anderen Gerät zu streamen, kopiere seine lokale Netzwerkadresse und trage sie auf dem anderen Gerät unter Entfernter Streamingserver ein.",
+  "Too many attempts in a row. Wait a minute, then try again.":
+    "Zu viele Versuche hintereinander. Warte eine Minute und versuche es dann erneut.",
+  "P2P engine": "P2P-Engine",
+  "Streaming server": "Streaming-Server",
+  "Track what you watch, bring in your watchlist, and see recommendations on Home. Connect with a short code at trakt.tv.":
+    "Erfasse, was du ansiehst, importiere deine Merkliste und erhalte Empfehlungen auf der Startseite. Verbinde dich mit einem kurzen Code auf trakt.tv.",
+  "Try these if video shows a black screen, incorrect colors, or other picture problems.":
+    "Probiere diese Optionen bei schwarzem Bildschirm, falschen Farben oder anderen Bildproblemen aus.",
+  "Try your addon first for titles and descriptions. Use Cinemeta when the addon has no result.":
+    "Für Titel und Beschreibungen zuerst dein Addon verwenden. Cinemeta nutzen, wenn das Addon kein Ergebnis liefert.",
+  "Tucked into the upper corner, clear of the subtitles.":
+    "Dezent in der oberen Ecke, ohne die Untertitel zu verdecken.",
+  "Turn off to keep the controls hidden when you pause or resume with the keyboard.":
+    "Deaktivieren, damit die Steuerung ausgeblendet bleibt, wenn du per Tastatur pausierst oder fortsetzt.",
+  "Turn off to keep your name out of the release notes. Contact details can still be used to follow up.":
+    "Deaktivieren, damit dein Name nicht in den Versionshinweisen erscheint. Deine Kontaktdaten können weiterhin für Rückfragen verwendet werden.",
+  "Turn off {name}": "{name} deaktivieren",
+  "Unknown sizes still match. Leave blank or enter 0 for any.":
+    "Unbekannte Größen werden ebenfalls berücksichtigt. Für beliebige Größen leer lassen oder 0 eingeben.",
+  "Unrecognized file.": "Datei nicht erkannt.",
+  "Untranslated text stays in English. Choose a language, then select Apply and reload.":
+    "Nicht übersetzter Text bleibt auf Englisch. Wähle eine Sprache und dann Anwenden und neu laden.",
+  "Unwatched episodes": "Ungesehene Folgen",
+  "Upload a picture of your own, or pick one from the Pier catalog.":
+    "Lade ein eigenes Bild hoch oder wähle eines aus dem Pier-Katalog.",
+  "Use letters, numbers, and single hyphens only.":
+    "Verwende nur Buchstaben, Zahlen und einzelne Bindestriche.",
+  "Use no saved stream filter": "Keinen gespeicherten Stream-Filter verwenden",
+  "Use sharper artwork for large cards. Uses more data and may load more slowly.":
+    "Schärfere Bilder für große Karten verwenden. Verbraucht mehr Daten und lädt möglicherweise langsamer.",
+  "Use {name}": "{name} verwenden",
+  "Used only if we need one more detail to reproduce the bug.":
+    "Wird nur verwendet, wenn wir eine weitere Angabe benötigen, um den Fehler nachzustellen.",
+  "Uses SVP to smooth motion inside Pier's player. Install SVP once; Pier uses its engine and opens SVP Manager when needed.":
+    "Nutzt SVP zur Bewegungsglättung im Pier-Player. Installiere SVP einmal; Pier verwendet dessen Engine und öffnet bei Bedarf den SVP Manager.",
+  "Uses SVP's motion engine through VapourSynth. Restart playback to apply.":
+    "Verwendet die Bewegungs-Engine von SVP über VapourSynth. Starte die Wiedergabe zum Anwenden neu.",
+  "Uses the graphics card when supported, with a processor fallback. Recommended for most computers.":
+    "Nutzt die Grafikkarte, wenn unterstützt, sonst den Prozessor. Für die meisten Computer empfohlen.",
+  "Uses the modern GPU renderer for higher-quality video processing.":
+    "Verwendet den modernen GPU-Renderer für eine hochwertigere Videoverarbeitung.",
+  "Uses the older GPU renderer for graphics cards that have trouble with the modern renderer.":
+    "Verwendet den älteren GPU-Renderer für Grafikkarten, die mit dem modernen Renderer Probleme haben.",
+  "Uses the processor to decode video. Try this if hardware decoding causes picture problems.":
+    "Verwendet den Prozessor zur Videodekodierung. Probiere dies bei Bildproblemen durch Hardwaredekodierung aus.",
+  "Uses your Linux SVP and VapourSynth installation to smooth motion inside Pier's player.":
+    "Nutzt deine SVP- und VapourSynth-Installation unter Linux zur Bewegungsglättung im Pier-Player.",
+  "Video quality": "Videoqualität",
+  "View generated mpv options": "Erzeugte mpv-Optionen anzeigen",
+  "Volume pop-up": "Lautstärkeanzeige",
+  "We tag this account on the issue so you see the fix land.":
+    "Wir markieren dieses Konto im Fehlerbericht, damit du siehst, wenn die Korrektur verfügbar ist.",
+  "What language Pier speaks, and how subtitles behave.":
+    "Die Sprache von Pier und das Verhalten der Untertitel.",
+  "What language Pier speaks, and which audio tracks it reaches for first.":
+    "Die Sprache von Pier und welche Audiospuren bevorzugt werden.",
+  "Where streams come from, how they are filtered, and the metadata behind them.":
+    "Woher Streams kommen, wie sie gefiltert werden und welche Metadaten dahinterstecken.",
+  "Where the laurel tab sits relative to the score chips on the poster.":
+    "Position des Lorbeer-Tabs im Verhältnis zu den Bewertungsfeldern auf dem Poster.",
+  "Which languages, where they come from, how they sync, and how they look.":
+    "Untertitelsprachen, Quellen, Synchronisierung und Darstellung.",
+  "Which top corner of the poster the ribbon folds over.":
+    "Über welche obere Posterecke sich das Band legt.",
+  "Who drew our Art": "Wer unsere Grafiken gezeichnet hat",
+  "Window behavior": "Fensterverhalten",
+  "You can also turn off Rule is active to pause it without deleting it.":
+    "Du kannst auch Regel ist aktiv deaktivieren, um sie zu pausieren, ohne sie zu löschen.",
+  "You cannot use Pier.": "Du kannst Pier nicht nutzen.",
+  "You changed your handle recently. You can change it again after the cooldown.":
+    "Du hast deinen Benutzernamen vor Kurzem geändert. Nach der Wartezeit kannst du ihn erneut ändern.",
+  "You have unsaved changes that will be lost when switching player styles. Continue?":
+    "Du hast ungespeicherte Änderungen, die beim Wechsel des Player-Stils verloren gehen. Fortfahren?",
+  "You're doing that too fast. Wait a moment and try again.":
+    "Du machst das zu schnell hintereinander. Warte einen Moment und versuche es erneut.",
+  "Your handle is locked. Contact support to change it.":
+    "Dein Benutzername ist gesperrt. Wende dich an den Support, um ihn zu ändern.",
+  "Your password needs to be at least 8 characters.":
+    "Dein Passwort muss mindestens 8 Zeichen lang sein.",
+  "Your profile": "Dein Profil",
+  "Your session expired. Sign in again.": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
+  "Your sign-in, the services that track what you watch, and your relay.":
+    "Deine Anmeldung, Dienste zur Erfassung deiner Wiedergaben und dein Relay.",
+  "Your {n} custom shortcuts will return to their defaults.":
+    "Deine {n} angepassten Tastenkürzel werden auf die Standardbelegung zurückgesetzt.",
+  code: "Code",
+  "each poster": "jedes Poster",
+  "on hover": "beim Darüberfahren",
+  "poster image": "Posterbild",
+  username: "Benutzername",
+  "will look on your TV.": "auf deinem Fernseher aussehen.",
+  "{app} is open source. Browse existing fixes or contribute a patch for the problem you found.":
+    "{app} ist Open Source. Sieh dir vorhandene Lösungen an oder steuere eine Korrektur für dein Problem bei.",
+  "{key} is used for {action}. Press another key or cancel.":
+    "{key} wird für {action} verwendet. Drücke eine andere Taste oder brich ab.",
+  "{label} color": "Farbe: {label}",
+  "{name} cleared": "{name} geleert",
+  "{name} is not an image, video, or text log.":
+    "{name} ist weder ein Bild noch ein Video oder Textprotokoll.",
+  "{name} will be removed. Alerts from your other rules will continue.":
+    "{name} wird entfernt. Benachrichtigungen deiner anderen Regeln bleiben aktiv.",
+  "{n} options formatted correctly": "{n} Optionen korrekt formatiert",
+  "{seconds} seconds": "{seconds} Sekunden",
+  "{used} used within a {quota} storage allowance. Video downloads and other files on disk are not included.":
+    "{used} von {quota} verfügbarem Speicher belegt. Heruntergeladene Videos und andere Dateien auf dem Laufwerk sind nicht enthalten.",
+  "Public-domain books for the eBook library.": "Gemeinfreie Bücher für die E-Book-Bibliothek.",
+  "Searchable catalog for Project Gutenberg books.":
+    "Durchsuchbarer Katalog der Bücher von Project Gutenberg.",
+  "Game metadata, artwork and release dates.":
+    "Spielmetadaten, Bilder und Veröffentlichungstermine.",
+  "Live scores, schedules and standings.": "Live-Ergebnisse, Spielpläne und Tabellen.",
+  "Sports metadata, fixtures and results.": "Sportmetadaten, Spieltermine und Ergebnisse.",
+  "Subtitle search and download.": "Untertitel suchen und herunterladen.",
+  "Intro, recap and credits timings for television.":
+    "Zeitmarken für Vorspann, Rückblick und Abspann von Serien.",
+  "Intro, recap, credits and preview timings.":
+    "Zeitmarken für Vorspann, Rückblick, Abspann und Vorschau.",
+  "Service status for installed addons.": "Dienststatus für installierte Addons.",
+  "Please include artist credit if you intend to reuse these.":
+    "Bitte nenne den Künstler, wenn du diese Werke weiterverwenden möchtest.",
+  "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
+    "Die Seitenleiste der Einstellungen verwendet einen separaten Symbolsatz, der nicht von Abiyyu gezeichnet wurde.",
+  "Controller button glyphs:": "Controller-Tastensymbole:",
+  "Previous season": "Vorherige Staffel",
+  "Next season": "Nächste Staffel",
+  "Jump to the next unwatched episode": "Zur nächsten ungesehenen Folge springen",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "Scrollt die Folgenliste zur ersten nicht gesehenen Folge, wenn du eine Serie öffnest oder die Staffel wechselst.",
+  "Loading releases…": "Veröffentlichungen werden geladen…",
+  "Checking {done} of {total} titles": "{done} von {total} Titeln geprüft",
+  "Undo skip": "Überspringen rückgängig machen",
+  "Hide Undo skip": "„Überspringen rückgängig machen“ ausblenden",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Zurück zur Stelle vor dem letzten Überspringen, solange „Überspringen rückgängig machen“ angezeigt wird.",
+  "Skip intro / credits": "Intro / Abspann überspringen",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Das gerade laufende Intro, die Rückblende, den Abspann oder die Werbung überspringen.",
+  "Auto-skip": "Automatisch überspringen",
+  Recaps: "Rückblicke",
+  Credits: "Abspann",
+  "Injected ads": "Eingefügte Werbung",
+  "Scroll over the speed button to change speed":
+    "Über der Geschwindigkeitstaste scrollen, um die Geschwindigkeit zu ändern",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Nach oben scrollen beschleunigt, nach unten verlangsamt die Wiedergabe, um den Geschwindigkeitsschritt oben.",
+  Resumed: "Fortgesetzt",
+  "Speed pop-up": "Geschwindigkeitsanzeige",
+  "Speed pop-up while watching": "Geschwindigkeits-Pop-up während der Wiedergabe",
+  "Speed pop-up position": "Position der Geschwindigkeitsanzeige",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Zeigt die Wiedergabegeschwindigkeit, wenn du sie per Tastenkürzel oder Geschwindigkeitsmenü änderst.",
+  "Refresh the Pier remote page to update the reader controls.":
+    "Lade die Pier-Fernsteuerungsseite neu, um die Lesesteuerung zu aktualisieren.",
+  "This remote isn't paired. Scan the QR code in Pier's settings on your computer again.":
+    "Diese Fernbedienung ist nicht gekoppelt. Scanne den QR-Code in den Pier-Einstellungen auf deinem Computer erneut.",
+  "Pair {name} with this Pier?": "{name} mit diesem Pier koppeln?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "Gib diesen Code auf dem anderen Computer ein. Kopple nur Computer, denen du vertraust.",
+  "Another computer": "Ein anderer Computer",
+  "Paired computers": "Gekoppelte Computer",
+  "These computers paired with this Pier and can send it titles with Play on.":
+    "Diese Computer sind mit diesem Pier gekoppelt und können ihm mit Play on Titel senden.",
+  "No computer has paired with this Pier yet.":
+    "Noch kein Computer ist mit diesem Pier gekoppelt.",
+  "This theme's script is turned off": "Das Skript dieses Themes ist ausgeschaltet",
+  "This theme's script is running": "Das Skript dieses Themes läuft",
+  "Theme scripts get full access to Pier and your files. Only run a script from a theme you trust.":
+    "Theme-Skripte erhalten vollen Zugriff auf Pier und deine Dateien. Führe nur das Skript eines Themes aus, dem du vertraust.",
+  "Run this theme's script": "Skript dieses Themes ausführen",
+  "Turn off script": "Skript ausschalten",
+  "Previous channel (Live TV)": "Vorheriger Sender (Live-TV)",
+  "Stop GIF recording": "GIF-Aufnahme beenden",
+  "Save the last {n} seconds": "Die letzten {n} Sekunden speichern",
+  "Clip length": "Cliplänge",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "Wie viele Sekunden „Videoclip speichern“ behält, rückwärts gezählt ab der aktuellen Stelle.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Pier.": "Speichert die letzten Sekunden des Videos (laut Cliplänge) als Clip mit Ton, wahlweise mit oder ohne Untertitel. Speichert in Pictures/Pier.",
+  "Cycle subtitles backward": "Untertitel rückwärts durchschalten",
+  "Cycle through subtitle tracks in reverse order.":
+    "Untertitelspuren in umgekehrter Reihenfolge durchschalten.",
+  "Set loop start (A)": "Schleifenstart setzen (A)",
+  "Mark where the A-B loop starts.": "Markiert, wo die A-B-Schleife beginnt.",
+  "Set loop end (B)": "Schleifenende setzen (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Markiert, wo die A-B-Schleife endet; danach wird zwischen beiden Marken wiederholt.",
+  "Clear the A-B loop and play on normally.": "A-B-Schleife löschen und normal weiterspielen.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Klicke auf eine Belegung, um sie zu ändern. Drücke Esc während der Aufnahme zum Abbrechen. Umschalt zählt mit, K und Umschalt+K können also Unterschiedliches tun.",
+  "A-B loop": "A-B-Schleife",
+  "Looping {a} – {b}": "Schleife {a} – {b}",
+  "Start set at {a}": "Start bei {a}",
+  "Show stats": "Statistik anzeigen",
+  "Hide stats": "Statistik ausblenden",
+  "Open search": "Suche öffnen",
+  "Open or close the search overlay.": "Öffnet oder schließt die Suche.",
+  "Next room": "Nächster Bereich",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "Wechselt zum nächsten Bereich in der Seitenleiste. Im Player aus.",
+  "Previous room": "Vorheriger Bereich",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "Wechselt zum vorherigen Bereich in der Seitenleiste. Im Player aus.",
+  "Go to room 1-9": "Zu Bereich 1-9",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "Halte diese Taste und drücke 1-9, um diesen Bereich der Seitenleiste zu öffnen. Zum Ändern drücke eine Ziffer mit der gewünschten Zusatztaste oder Entf zum Ausschalten. Im Player aus.",
+  "Toggle window fullscreen": "Fenster-Vollbild umschalten",
+  "Make Pier's window fill the screen, or restore it.":
+    "Lässt Piers Fenster den Bildschirm füllen oder stellt es wieder her.",
+  "Toggle memory monitor": "Speichermonitor umschalten",
+  "Show or hide the memory and cache monitor.":
+    "Zeigt oder verbirgt den Speicher- und Cache-Monitor.",
+  "Show test error page": "Test-Fehlerseite anzeigen",
+  "Open Pier's error page with a sample error, to check how it looks.":
+    "Öffnet Piers Fehlerseite mit einem Beispielfehler, um ihr Aussehen zu prüfen.",
+  "Jump through video 0-9": "Im Video springen 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want, or Delete to turn it off.":
+    "Drücke 0-9, um zu diesem Zehntel des Videos zu springen (0 ist der Anfang, 5 die Mitte). Zum Ändern drücke eine Ziffer mit der gewünschten Zusatztaste oder Entf zum Ausschalten.",
+  "Write a chat message": "Chatnachricht schreiben",
+  "Open the watch-party chat box (in a Together room).":
+    "Öffnet das Chatfeld der Watch-Party (in einem Together-Raum).",
+  "Enter or exit fullscreen while reading.": "Vollbild beim Lesen ein- oder ausschalten.",
+  "Press {key}": "{key} drücken",
+  "Press a modifier + digit…": "Zusatztaste + Ziffer drücken…",
+  Developer: "Entwickler",
+  "Jump to {time}": "Zu {time} springen",
+  "Start set": "Start gesetzt",
+  "End set": "Ende gesetzt",
+  "Checking GitHub for a newer build.": "Auf GitHub wird nach einer neueren Version gesucht.",
+  "Pier checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Pier sucht auf GitHub nach neuen Versionen und installiert sie direkt über die vorhandene Version. Es wird nichts installiert, bevor du dich dafür entscheidest, und ein abgelehntes Update wird dir nie wieder angeboten.",
+  "Pier offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Pier bietet bei der nächsten Suche erneut den neuesten Build an. Lehne dieses Update ab, um bei der früheren Version zu bleiben.",
+  "Disk cache": "Festplatten-Cache",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Streams in einem Ordner auf der Festplatte statt im Arbeitsspeicher puffern. Nützlich auf Computern mit wenig Arbeitsspeicher oder für große Remuxes. Aus puffert weiter im Arbeitsspeicher.",
+  "Cache streams on disk": "Streams auf der Festplatte zwischenspeichern",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Pier closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv schreibt gepuffertes Video bis zur Größengrenze in den Cache-Ordner. Der Ordner wird beim Schließen von Pier geleert und beim Ausschalten entfernt. Gilt beim nächsten Start der Wiedergabe.",
+  "Cache size limit": "Größengrenze des Caches",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Maximaler Speicherplatz für den Cache eines Videos, voraus und zurück.",
+  "Pick a drive with room to spare. Pier only writes inside its own subfolder.":
+    "Wähle ein Laufwerk mit genug freiem Platz. Pier schreibt nur in seinen eigenen Unterordner.",
+  "Disk cache folder": "Ordner für den Festplatten-Cache",
+  "Local subtitles": "Lokale Untertitel",
+  "Choose a folder to automatically load matching subtitles for movies and episodes.":
+    "Wähle einen Ordner aus, um passende Untertitel für Filme und Folgen automatisch zu laden.",
+  "Subtitle folder": "Untertitelordner",
+  "No folder selected": "Kein Ordner ausgewählt",
+  "Pier can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Pier kann diesen Ordner nicht lesen, daher werden keine Untertitel daraus geladen. Wähle ihn erneut oder einen anderen Ordner.",
+  "Pier couldn't find this episode's file in this source. Pick another source.":
+    "Pier konnte die Datei dieser Folge in dieser Quelle nicht finden. Wähle eine andere Quelle.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Dein Debrid-Dienst konnte die ausgewählte Datei aus dieser Quelle nicht bereitstellen. Wähle eine andere Quelle.",
+  "Send anyway": "Trotzdem senden",
+  "Discard message": "Nachricht verwerfen",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "Diese Nachricht wurde möglicherweise bereits zugestellt. Erneutes Senden kann sie doppelt posten.",
+  "Save the last": "Die letzten",
+  Shorter: "Kürzer",
+  Longer: "Länger",
+  "Right-click or hold for more options": "Rechtsklick oder gedrückt halten für weitere Optionen",
+  "Short seek": "Kurzer Sprung",
+  "Change seek steps": "Sprungweiten ändern",
+  Started: "Gestartet",
+  Screenshots: "Screenshots",
+  GIFs: "GIFs",
+  "Video clips": "Videoclips",
+  "Player captures": "Player-Aufnahmen",
+  "Pictures/Pier": "Bilder/Pier",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "Speichert das aktuelle Bild (nur Video, ohne Untertitel) als PNG im Ordner für Screenshots.",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "Startet oder beendet die Aufnahme eines GIFs des Videos (ohne Untertitel). Speichert im Ordner für GIFs.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "Speichert die letzten Sekunden des Videos (laut Cliplänge) als Clip mit Ton, wahlweise mit oder ohne Untertitel. Speichert im Ordner für Videoclips.",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "Startet den Download des laufenden Videos oder bricht einen laufenden Download ab.",
+  "Open the list of devices to cast to.": "Öffnet die Liste der Geräte zum Streamen.",
+  "Cycle audio tracks backward": "Audiospuren rückwärts durchschalten",
+  "Switch to the previous audio track.": "Wechselt zur vorherigen Audiospur.",
+  "Drop here": "Hier ablegen",
+  "Drop here to hide": "Zum Ausblenden hier ablegen",
+  "Click any control to edit it, or drag it to a new spot.":
+    "Klicke auf ein Steuerelement, um es zu bearbeiten, oder zieh es an eine neue Stelle.",
+  "Show {label}, or drag it onto the player": "{label} einblenden oder auf den Player ziehen",
+  "Open the layout editor over the video, without leaving playback.":
+    "Öffnet den Layout-Editor über dem Video, ohne die Wiedergabe zu verlassen.",
+  Example: "Beispiel",
+  "Ask who's watching when Pier opens": "Beim Öffnen von Pier fragen, wer zuschaut",
+  "Use on all my devices": "Auf allen meinen Geräten verwenden",
+  "Use everywhere": "Überall verwenden",
+  "Done. Your other devices change the next time they sync.":
+    "Fertig. Deine anderen Geräte ändern sich bei der nächsten Synchronisierung.",
+  "Turns the question off on every device in your Pier account.":
+    "Schaltet die Frage auf allen Geräten in deinem Pier-Konto aus.",
+  "Turns the question on for every device in your Pier account.":
+    "Schaltet die Frage auf allen Geräten in deinem Pier-Konto ein.",
+  "The Studio look has its own top bar, so this changes nothing there.":
+    "Der Studio-Look hat eine eigene obere Leiste, deshalb ändert das dort nichts.",
+};
+
+export default settingsRefinements;

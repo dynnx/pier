@@ -1,0 +1,8 @@
+Libavcodec	https://github.com/mpvkit/MPVKit/releases/download/1.1.0-n9.0.2/Libavcodec.xcframework.zip	d516e904490c711c2875dd238d7d8d9f4f46e335829cb8ee7e0e1623e952e372
+Libavdevice	https://github.com/mpvkit/MPVKit/releases/download/1.1.0-n9.0.2/Libavdevice.xcframework.zip	f29bde9d8f788337996f8b2759645a6e22e9056e4bc1e3494458193405f50a5d
+Libavfilter	https://github.com/mpvkit/MPVKit/releases/download/1.1.0-n9.0.2/Libavfilter.xcframework.zip	e764dc3b3d36abb26d6d0ae2f0c6a1de0b80a453f3ca4bf2bb6596c0f6464b19
+Libavformat	https://github.com/mpvkit/MPVKit/releases/download/1.1.0-n9.0.2/Libavformat.xcframework.zip	0a840424d7a2d971687d6e96d995e21420cce1b27dae74687ff4f5f31dc36e73
+Libavutil	https://github.com/mpvkit/MPVKit/releases/download/1.1.0-n9.0.2/Libavutil.xcframework.zip	0ca518d2a3eab22763310d8bcdc977494ddb3daf3dc3b73a2ed84c5eefc13f75
+Libswresample	https://github.com/mpvkit/MPVKit/releases/download/1.1.0-n9.0.2/Libswresample.xcframework.zip	49edabb3c2e7fb97e6458f2e6a2fea66ab567b55258141e598fecfcd29cd9eeb
+Libswscale	https://github.com/mpvkit/MPVKit/releases/download/1.1.0-n9.0.2/Libswscale.xcframework.zip	5aebc8107219d518d8e89f0af97365ff9758f91b3096a7d5c1a16e092745de39
+Libmpv	https://github.com/mpvkit/MPVKit/releases/download/1.1.0-n9.0.2/Libmpv.xcframework.zip	1d8651bebfe467bd5408751647de692cdacb1d19ba825e11785d770bc88c3225

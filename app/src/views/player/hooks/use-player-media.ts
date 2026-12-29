@@ -1,0 +1,549 @@
+import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
+import { useAuth } from "@/lib/auth";
+import { canSaveVideos } from "@/lib/download/can-save";
+import { finishedWatching, notePlaying } from "@/lib/download/watched-copy";
+import { downloadText } from "@/lib/download-text";
+import { getCuesAnySource, subtitleDownloadError } from "@/lib/subtitles/extract";
+import { invoke } from "@tauri-apps/api/core";
+import { toSrt } from "@/lib/subtitles/serialize";
+import { isWindowsDesktop } from "@/lib/platform";
+import { isAssTrack, isImageSubTrack } from "@/lib/player/sub-format";
+import { hasCustomMpvSubtitleStyle } from "@/lib/player/mpv-tuning";
+import { clearImportedSubs } from "@/lib/player/imported-subs";
+import { readPlayerVolume } from "@/lib/player-volume";
+import { playerMagnetUrl, setPlayerActions } from "@/lib/player-actions";
+import { useSceneSearchOpener } from "@/lib/player/scene-search-state";
+import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
+import { useSettings } from "@/lib/settings";
+import { isAnimePlayback, watchedThreshold } from "@/lib/watched-threshold";
+import { useSimklScrobble } from "@/lib/simkl/scrobble-hook";
+import { useTraktScrobble } from "@/lib/trakt/scrobble-hook";
+import { usePublicMetaDbScrobble } from "@/lib/publicmetadb/scrobble-hook";
+import { useFreshSignIn } from "@/lib/own-servers/use-fresh-sign-in";
+import { useListeningProgress } from "@/lib/own-servers/use-listening-progress";
+import { useMediaServerProgress } from "@/lib/media-server/progress-sync";
+import { useNuvioScrobble } from "@/lib/nuvio/nuvio-scrobble-hook";
+import {
+  claimTorrentPlaybackHandoff,
+  confirmTorrentUsage,
+  localEngineStreamRef,
+  releaseTorrentUsage,
+  retainTorrentUsage,
+} from "@/lib/torrent/local-engine";
+import {
+  startFullDownload,
+  stopAllFullDownloads,
+  stopFullDownload,
+} from "@/lib/torrent/full-download";
+import { leavesNoTrace, unrecorded } from "@/lib/own-channels/tune";
+import type { PlayerSrc } from "@/lib/view";
+import { useExitSnapshot } from "./use-exit-snapshot";
+import { usePowerInhibit } from "./use-power-inhibit";
+import { useResumeAutosave } from "./use-resume-autosave";
+import { useLiveScrobbleResolution } from "@/lib/identity/use-live-scrobble";
+import { useActualPlayback } from "./use-actual-playback";
+import { useStremioSync } from "./use-stremio-sync";
+import { useSubDrop } from "./use-sub-drop";
+import { useSubStyleApply } from "./use-sub-style-apply";
+import { useSubtitleLiftCover } from "@/lib/player/controls-inset";
+import { useAssNormalize } from "./use-ass-normalize";
+import { useTrackAutoload } from "./use-track-autoload";
+import { useSecondarySub } from "./use-secondary-sub";
+import { useAutoSync } from "./use-auto-sync";
+import { publishAutoSync } from "@/components/player/autosync/autosync-store";
+import { useVideoDownload } from "./use-video-download";
+import { useWebviewMemory } from "./use-webview-memory";
+import { useCaptionsPopoutOpen } from "@/lib/player/captions-popout-state";
+import { useSublingLineShown } from "@/lib/subling/state";
+import { sdhSafeForLanguage } from "@/lib/subtitles/sdh-filter";
+
+const HDR_NATIVE_GAMMAS = new Set(["pq", "hlg"]);
+
+export function usePlayerMedia(params: {
+  embedActive: boolean;
+  src: PlayerSrc;
+  snap: PlayerSnapshot;
+  /** What the ones that keep the place are told (use-looking-back.ts). */
+  savedSnap: PlayerSnapshot;
+  engine: "html5" | "mpv";
+  settings: ReturnType<typeof useSettings>["settings"];
+  authKey: ReturnType<typeof useAuth>["authKey"];
+  bridgeRef: RefObject<PlayerBridge | null>;
+  bridgeReady: boolean;
+  bridgeKey: string | number;
+  svpActive: boolean;
+  videoMountRef: RefObject<HTMLDivElement | null>;
+  toggleFullscreen: () => void;
+  returnToPlayer: (
+    options?: import("@/lib/player/return-to-playback").PlayerReturnOptions,
+  ) => Promise<void>;
+  onEnterSync: () => void | Promise<void>;
+  castActiveRef: RefObject<boolean>;
+  season: number | undefined;
+  episode: number | undefined;
+}) {
+  const {
+    src,
+    snap,
+    savedSnap,
+    engine,
+    settings,
+    authKey,
+    bridgeRef,
+    bridgeReady,
+    bridgeKey,
+    svpActive,
+    videoMountRef,
+    toggleFullscreen,
+    returnToPlayer,
+    onEnterSync,
+    castActiveRef,
+    season,
+    episode,
+  } = params;
+  const watchedThresholdRatio = watchedThreshold(settings, isAnimePlayback(src), 90) / 100;
+
+  useWebviewMemory(engine === "mpv");
+  const progressRef = useRef(0);
+  const torrentPlaybackStartedRef = useRef(false);
+  const torrentPlaybackArmedRef = useRef(false);
+  useEffect(() => {
+    torrentPlaybackStartedRef.current = false;
+    torrentPlaybackArmedRef.current = false;
+  }, [src.url]);
+  // Whether this film was seen from before its end on, so that a late tick of the last one
+  // never counts for the next.
+  const begunRef = useRef(false);
+  const watchedRef = useRef(false);
+  const { update } = useSettings();
+  const quietRef = useRef(false);
+  quietRef.current = leavesNoTrace(src);
+  const deleteWatchedRef = useRef(settings);
+  deleteWatchedRef.current = settings;
+  useEffect(() => {
+    begunRef.current = false;
+    watchedRef.current = false;
+    notePlaying(src.url);
+    // As it was while this one played: what plays now may be something else.
+    const quiet = quietRef.current;
+    return () => {
+      notePlaying(null);
+      const { deleteWatchedDownloads, deleteWatchedAgreed } = deleteWatchedRef.current;
+      if (
+        deleteWatchedDownloads &&
+        watchedRef.current &&
+        !quiet &&
+        !castActiveRef.current
+      )
+        finishedWatching(src.url, deleteWatchedAgreed, update);
+    };
+  }, [src.url]);
+  useEffect(() => {
+    if (snap.durationSec > 0 && snap.positionSec > 0) {
+      const seen = snap.positionSec / snap.durationSec >= watchedThresholdRatio;
+      if (!seen) begunRef.current = true;
+      watchedRef.current = seen && begunRef.current;
+    }
+    progressRef.current = snap.durationSec > 0 ? snap.positionSec / snap.durationSec : 0;
+    const ready = snap.firstFrameReady || snap.positionSec > 0.3;
+    if (!ready) {
+      torrentPlaybackArmedRef.current = true;
+      return;
+    }
+    if (torrentPlaybackArmedRef.current && !torrentPlaybackStartedRef.current) {
+      const engineRef = localEngineStreamRef(src.url);
+      if (engineRef) confirmTorrentUsage(engineRef.infoHash);
+      torrentPlaybackStartedRef.current = true;
+    }
+  }, [src.url, snap.firstFrameReady, snap.positionSec, snap.durationSec, watchedThresholdRatio]);
+
+  const torrentOwnerRef = useRef(`player:${Math.random().toString(36).slice(2)}`);
+  useEffect(() => {
+    const engineRef = localEngineStreamRef(src.url);
+    if (!engineRef) return;
+    const hash = engineRef.infoHash;
+    const ownerId = torrentOwnerRef.current;
+    const keepBg = settings.keepStreamDownloadsInBackground;
+    const purge = () =>
+      !torrentPlaybackStartedRef.current ||
+      settings.streamCacheRetentionHours === 0 ||
+      (settings.deleteWatchedDownloads && progressRef.current >= watchedThresholdRatio);
+    retainTorrentUsage(hash, ownerId, { preservePendingDelete: true });
+    claimTorrentPlaybackHandoff(hash);
+    if (settings.torrentFullDownload) startFullDownload(hash, src.url);
+    return () => {
+      stopFullDownload(hash);
+      releaseTorrentUsage(hash, ownerId, {
+        deleteFiles: purge(),
+        removeWhenUnused: !keepBg,
+      });
+    };
+  }, [
+    src.url,
+    settings.torrentFullDownload,
+    settings.keepStreamDownloadsInBackground,
+    settings.streamCacheRetentionHours,
+    settings.deleteWatchedDownloads,
+    watchedThresholdRatio,
+  ]);
+
+  useEffect(() => () => stopAllFullDownloads(), []);
+
+  const volumeRestoredRef = useRef(false);
+  useEffect(() => {
+    if (!bridgeReady) {
+      volumeRestoredRef.current = false;
+      return;
+    }
+    if (volumeRestoredRef.current) return;
+    if (snap.status !== "playing" && snap.status !== "paused") return;
+    const b = bridgeRef.current;
+    if (!b) return;
+    const saved = readPlayerVolume();
+    b.setVolume(saved.volume);
+    b.setMuted(saved.muted);
+    volumeRestoredRef.current = true;
+  }, [bridgeReady, bridgeKey, snap.status]);
+
+  const {
+    resolvedImdbId,
+    resolvedImdbVerified,
+    resolutionSettled,
+    subtitleSearchActive,
+    subtitlePreflightSettled,
+  } = useTrackAutoload({
+    bridgeRef,
+    bridgeReady,
+    bridgeKey,
+    src,
+    snap,
+    engine,
+    settings,
+    authKey,
+  });
+
+  const autoSync = useAutoSync({
+    bridgeRef,
+    src,
+    snap,
+    engine,
+    settings,
+    authKey,
+    subtitlePreflightSettled,
+  });
+  const {
+    status: asStatus,
+    offer: asOffer,
+    reason: asReason,
+    moonshineModelRequest: asMoonshineRequest,
+    downloadMoonshineModel: asDownloadMoonshine,
+    dismissMoonshineModel: asDismissMoonshine,
+    listen: asListen,
+    applyOffer: asApply,
+    revert: asRevert,
+    retry: asRetry,
+    run: asRun,
+    stop: asStop,
+    prepareLiveSync,
+    feedback: asFeedback,
+  } = autoSync;
+  useEffect(() => {
+    publishAutoSync({
+      status: asStatus,
+      offer: asOffer,
+      reason: asReason,
+      moonshineModelRequest: asMoonshineRequest,
+      downloadMoonshineModel: asDownloadMoonshine,
+      dismissMoonshineModel: asDismissMoonshine,
+      listen: asListen,
+      applyOffer: asApply,
+      revert: asRevert,
+      retry: asRetry,
+      run: asRun,
+      stop: asStop,
+      prepareLiveSync,
+      feedback: asFeedback,
+    });
+    return () => publishAutoSync(null);
+  }, [
+    asStatus,
+    asOffer,
+    asReason,
+    asMoonshineRequest,
+    asDownloadMoonshine,
+    asDismissMoonshine,
+    asListen,
+    asApply,
+    asRevert,
+    asRetry,
+    asRun,
+    asStop,
+    asFeedback,
+    prepareLiveSync,
+  ]);
+
+  // Whether the video actually renders inside Harbor's webview. This mirrors the
+  // `embedActive` value the player bridge sends to mpv (use-player-bridge.ts):
+  // embedded only when mpv is set to embed AND HDR is not forcing its own opaque
+  // window. "True HDR, separate window" keeps playerMpvEmbed on but moves the
+  // video to a separate VO window, so keying only off playerMpvEmbed drew the
+  // HTML subtitle overlay on the Harbor window while mpv played elsewhere.
+  const videoInHarborWebview = engine === "mpv" && params.embedActive;
+  const subEmbed = engine === "mpv" && videoInHarborWebview;
+  const mpvNativeWindow = engine === "mpv" && !videoInHarborWebview;
+  const hdrNativeSurface =
+    engine === "mpv" &&
+    isWindowsDesktop() &&
+    !settings.playerHdrToSdr &&
+    HDR_NATIVE_GAMMAS.has(snap.hdrGamma) &&
+    (settings.playerHdrOpaqueWindow ||
+      (settings.playerMpvEmbed && settings.playerHdrStage !== "off"));
+  const selectedSubTrack = snap.subtitleTracks.find((t) => t.selected) ?? null;
+  const subAssOverridden = settings.subAssOverride !== "no" && settings.subAssOverride !== "scale";
+  const selectedAssSub = isAssTrack(selectedSubTrack);
+  const selectedImageSub = isImageSubTrack(selectedSubTrack);
+  // Addon ASS subtitles render in mpv like embedded ones, so "Use my style" keeps signs in place.
+  // Harbor's HTML overlay only has their plain text and would move every sign to the bottom.
+  const subAssNative = subEmbed && selectedAssSub;
+  // Advanced mpv.conf subtitle styling needs libmpv's native renderer:
+  // the HTML cue overlay cannot interpret those options.
+  const customNativeSubStyle = subEmbed && hasCustomMpvSubtitleStyle(settings.mpvExtraOptions);
+  const subNativeRender =
+    hdrNativeSurface ||
+    subAssNative ||
+    mpvNativeWindow ||
+    customNativeSubStyle ||
+    (subEmbed && selectedImageSub);
+  const assNativeActive = selectedAssSub && (subNativeRender || !subEmbed);
+  const imageNativeActive = selectedImageSub && (subNativeRender || !subEmbed);
+  const assNormalizeScale = useAssNormalize({
+    enabled:
+      engine === "mpv" && settings.subAssNormalizeSize && assNativeActive && !subAssOverridden,
+    sourceUrl: src.url ?? null,
+    headers: src.headers,
+    track: selectedSubTrack,
+    tracks: snap.subtitleTracks,
+    targetFontSize: settings.subFontSize,
+  });
+  const mpvMediaReadyForStyle =
+    snap.status !== "idle" &&
+    snap.status !== "loading" &&
+    (snap.durationSec > 0 ||
+      snap.videoWidth > 0 ||
+      snap.audioTracks.length > 0 ||
+      snap.subtitleTracks.length > 0);
+  const suppressHtmlSubs = subNativeRender;
+  const sdhFilterAllowed =
+    !selectedSubTrack?.forced &&
+    !selectedSubTrack?.foreignOnly &&
+    sdhSafeForLanguage(selectedSubTrack?.lang);
+  const hideSdh = settings.subHideSdh && sdhFilterAllowed;
+  const controlsInset = useSubtitleLiftCover(settings.subLiftAboveControls, settings.subMarginY);
+  const subLiftPct = useSubStyleApply({
+    embedActive: params.embedActive,
+    engine,
+    settings,
+    assNativeActive,
+    imageNativeActive,
+    subNativeRender,
+    controlsInset,
+    bridgeReady,
+    mediaReady: mpvMediaReadyForStyle,
+    sourceGamma: snap.hdrGamma,
+    bridgeKey,
+    svpActive,
+    assScale: assNormalizeScale,
+    subTrackId: selectedSubTrack?.id,
+    sdhFilterAllowed,
+  });
+  const captionsPopout = useCaptionsPopoutOpen();
+  const sublingLine = useSublingLineShown();
+  useEffect(() => {
+    if (!subEmbed && !hdrNativeSurface && !mpvNativeWindow) return;
+    if (!bridgeReady) return;
+    bridgeRef.current?.setSubVisible(subNativeRender && !captionsPopout && !sublingLine);
+  }, [
+    subEmbed,
+    mpvNativeWindow,
+    hdrNativeSurface,
+    subNativeRender,
+    selectedSubTrack?.id,
+    bridgeReady,
+    bridgeKey,
+    captionsPopout,
+    sublingLine,
+  ]);
+  useEffect(() => {
+    if (engine !== "html5") return;
+    if (!bridgeReady) return;
+    bridgeRef.current?.setSubHideSdh?.(hideSdh);
+  }, [engine, bridgeReady, bridgeKey, hideSdh]);
+  useSecondarySub({
+    bridgeRef,
+    snap,
+    sourceUrl: src.url,
+    lang: settings.secondarySubLang,
+    nativeReady: engine === "mpv" && bridgeReady && mpvMediaReadyForStyle,
+    nativeRender: hdrNativeSurface && !captionsPopout,
+    bridgeKey,
+    placement: settings.subSecondaryPlacement,
+    marginY: settings.subMarginY,
+    liftPct: subLiftPct,
+  });
+  useEffect(() => {
+    clearImportedSubs();
+  }, [src.meta.id]);
+
+  // Everything that records what was watched gets this one, also what is added here later.
+  const recordedSrc = useMemo(() => unrecorded(src), [src]);
+  const recordedImdbId = quietRef.current ? null : resolvedImdbId;
+  const recordedSeason = recordedSrc.episode && season;
+  const recordedEpisode = recordedSrc.episode && episode;
+
+  const { captureExitSnapshot } = useExitSnapshot({
+    src: recordedSrc,
+    engine,
+    status: snap.status,
+    durationSec: snap.durationSec,
+    videoMountRef,
+    resolvedImdbId: recordedImdbId,
+    resolvedImdbVerified,
+    seekPreviewEnabled: settings.seekPreviewEnabled,
+  });
+
+  // Resolve once per playback identity, then share the proof with all five
+  // providers. Never change the player's own resume/library source metadata.
+  const liveScrobble = useLiveScrobbleResolution({
+    src: recordedSrc,
+    enabledSetting: settings.animeIdentityEnabled && settings.animeIdentityLiveScrobbleEnabled,
+  });
+  const trackerSrc = useMemo(
+    () =>
+      liveScrobble.proof ? { ...recordedSrc, episode: liveScrobble.proof.episode } : recordedSrc,
+    [recordedSrc, liveScrobble.proof],
+  );
+  useTraktScrobble({ src: trackerSrc, snap: savedSnap, liveScrobble });
+  useSimklScrobble({ src: trackerSrc, snap: savedSnap, liveScrobble });
+  usePublicMetaDbScrobble({ src: trackerSrc, snap: savedSnap, liveScrobble });
+  useMediaServerProgress({ src: recordedSrc, snap: savedSnap });
+  useListeningProgress({ src: recordedSrc, snap: savedSnap });
+  useFreshSignIn({ bridgeRef, src, snap });
+  useNuvioScrobble({
+    src: recordedSrc,
+    snap: savedSnap,
+    season: recordedSeason,
+    episode: recordedEpisode,
+  });
+  const download = useVideoDownload({
+    url: src.url,
+    meta: src.meta,
+    episode: src.episode,
+    headers: src.headers,
+  });
+
+  const doDownloadSubtitle = useCallback(async () => {
+    const b = bridgeRef.current;
+    if (!b) return;
+    const base = src.episode
+      ? `${src.meta.name ?? "Subtitle"} S${src.episode.season}E${src.episode.episode}`
+      : (src.meta.name ?? "Subtitle");
+    const fileName = `${base.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Subtitle"}.srt`;
+    const res = await getCuesAnySource(b, src.url, src.headers);
+    if (!res.ok) {
+      const message = subtitleDownloadError(res.reason);
+      if (engine === "mpv") {
+        void invoke("mpv_command", {
+          cmd: ["print-text", `[harbor/subtitle-export] ${message}`],
+        }).catch(() => {});
+      }
+      throw new Error(message);
+    }
+    await downloadText(fileName, toSrt(res.source.cues), ["srt"], "Subtitle", {
+      nativeFailure: "throw",
+    });
+  }, [bridgeRef, engine, src.meta.name, src.episode, src.url, src.headers]);
+  const canDownloadSub = snap.subtitleTracks.some((trk) => trk.selected);
+
+  const sceneSearch = useSceneSearchOpener() ?? undefined;
+  useEffect(() => {
+    setPlayerActions({
+      download: download.start,
+      toggleFullscreen,
+      canDownload: !!src.url && canSaveVideos(),
+      downloadSubtitle: doDownloadSubtitle,
+      canDownloadSubtitle: canDownloadSub,
+      streamUrl: src.url ?? null,
+      infoHash: src.streamRef?.infoHash ?? null,
+      magnetUrl: playerMagnetUrl(src.streamRef?.infoHash),
+      liveSync: onEnterSync,
+      canLiveSync: canDownloadSub,
+      sceneSearch,
+      src,
+      returnToPlayer,
+    });
+    return () => setPlayerActions(null);
+  }, [
+    download.start,
+    toggleFullscreen,
+    src.url,
+    src.streamRef?.infoHash,
+    doDownloadSubtitle,
+    canDownloadSub,
+    src,
+    returnToPlayer,
+    onEnterSync,
+    sceneSearch,
+  ]);
+
+  useActualPlayback(recordedSrc, savedSnap);
+  useResumeAutosave({
+    src: recordedSrc,
+    snap: savedSnap,
+    season: recordedSeason,
+    episode: recordedEpisode,
+    resolvedImdbId: recordedImdbId,
+    resolvedImdbVerified,
+    liveScrobble,
+    castActiveRef,
+  });
+  useStremioSync({
+    src: recordedSrc,
+    snap: savedSnap,
+    authKey,
+    resolvedImdbId: recordedImdbId,
+    resolvedImdbVerified,
+    resolutionSettled,
+    castActiveRef,
+  });
+  usePowerInhibit(snap);
+  const subDropToast = useSubDrop(
+    bridgeRef,
+    src.meta.id,
+    `${src.meta.id}|${src.episode?.season ?? ""}|${src.episode?.episode ?? ""}`,
+  );
+
+  useEffect(() => {
+    const name = src.meta.name ?? "";
+    const mediaTitle = src.episode
+      ? `${name} · S${src.episode.imdbSeason ?? src.episode.season}E${src.episode.imdbEpisode ?? src.episode.episode}${src.episode.name ? ` · ${src.episode.name}` : ""}`
+      : name;
+    if (!mediaTitle) return;
+    bridgeRef.current?.setMediaInfo?.({
+      title: mediaTitle,
+      // The system asks for this picture without the sign-in an own server needs.
+      artwork: src.ownServer ? undefined : (src.meta.poster ?? undefined),
+    });
+  }, [engine, src.url, src.meta.name, src.meta.poster, src.episode, src.ownServer, snap.durationSec]);
+
+  return {
+    resolvedImdbId,
+    resolvedImdbVerified,
+    suspendAutoSyncForManualTiming: autoSync.suspendForManualTiming,
+    subtitleSearchActive,
+    subAssNative: suppressHtmlSubs,
+    captureExitSnapshot,
+    download: canSaveVideos() ? download : undefined,
+    subDropToast,
+    prepareLiveSync,
+  };
+}

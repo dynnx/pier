@@ -1,0 +1,899 @@
+import { describe } from "@/lib/my-languages/catalog";
+import { PLAYS_FROM_NAME } from "@/lib/source-kinds-setting";
+import { canPictureInPicture } from "@/lib/android-tv/tools";
+import { isChristmasSeason } from "@/lib/christmas-season";
+import { isFestiveSeason } from "@/lib/festive";
+import { LANGUAGES } from "@/lib/i18n";
+import { SERVICES } from "@/lib/providers/streaming";
+import type { StreamingService } from "@/lib/settings";
+import type { Settings } from "@/lib/settings/types";
+import { homeDevices } from "@/lib/player/home-allowed";
+import { STALL_WAIT_OPTIONS, stallWaitSec } from "@/lib/player/stall-wait";
+import { readTheIntroDbKey } from "@/lib/skip-intro/theintrodb";
+import { sponsorBlockEnabled } from "@/lib/sponsorblock";
+import { ALL_LANGUAGE_NAMES } from "@/lib/subtitles/language";
+import { mediaServerConnections } from "@/lib/media-server/connections";
+import { CLASSIC_THEME_ID, getThemeById } from "@/lib/theme";
+import { bpBarStyle } from "./bp-bar-style";
+import { bpTvShell } from "./bp-logic";
+import { bpMenuCollapsed, bpMenuIsLeft } from "./bp-menu-side";
+import { bpSublingControls } from "./subling/bp-subling-settings";
+
+export type BpCatId =
+  | "picture"
+  | "language"
+  | "subtitles"
+  | "playback"
+  | "home"
+  | "appearance"
+  | "services"
+  | "setup"
+  | "interface";
+
+export type BpPane =
+  | "connect"
+  | "debrid"
+  | "introdb"
+  | "wyzie"
+  | "live"
+  | "updates"
+  | "support"
+  | "backup"
+  | "home-rows"
+  | "home-tiles"
+  | "menu"
+  | "sources"
+  | "languages"
+  | "subling-words"
+  | "subling-sync";
+
+export type BpT = (key: string, vars?: Record<string, string | number>) => string;
+
+export type BpOption = { value: string; label: string };
+export type BpMultiItem = { value: string; label: string; on: boolean; rank: number };
+
+export type BpControl =
+  | {
+      kind: "options";
+      id: string;
+      label: string;
+      value: string;
+      options: BpOption[];
+      /** Draw each cell as the glyph at its own value rather than as a word. */
+      letter?: boolean;
+      /** Split choices into real focus rows instead of one scrolling rail. */
+      columns?: 2;
+      /** What to know of it: the first stands under its row, all of them under its choices. */
+      notes?: string[];
+    }
+  | { kind: "multi"; id: string; label: string; render: "logo" | "text"; items: BpMultiItem[] }
+  | { kind: "push"; id: string; label: string; detail: string; pane: BpPane }
+  | { kind: "action"; id: string; label: string };
+
+export type BpCategory = { id: BpCatId; label: string; summary: string };
+
+export const BP_CAT_IDS: readonly BpCatId[] = [
+  "picture",
+  "language",
+  "subtitles",
+  "playback",
+  "home",
+  "appearance",
+  "services",
+  "setup",
+  "interface",
+];
+
+// Whole percentages, because this is aimed at someone squinting at a crop from
+// a sofa rather than at a pixel budget. 0 is correct for every HDMI set made in
+// the last decade, so it leads.
+export const BP_OVERSCAN_VALUES = ["0", "0.02", "0.035", "0.05"] as const;
+
+const SUB_SIZES = ["24", "32", "44", "60"] as const;
+
+// Proper-cased on purpose. The stored value is a lowercase enum member and
+// running that through t() returned the enum itself in every language, which
+// CSS then uppercased into "GLASS". These four already exist in the catalogs.
+const SOUND_LABELS: Record<string, string> = {
+  none: "Off",
+  glass: "Glass",
+  modern: "Modern",
+  cinematic: "Cinematic",
+  retro: "Retro",
+};
+
+export const SOUND_VALUES = ["none", "glass", "modern", "cinematic", "retro"] as const;
+
+export function bpSoundLabel(t: BpT, value: string): string {
+  return t(SOUND_LABELS[value] ?? "Off");
+}
+
+const SUB_LANG_COMMON = 24;
+
+function onOff(t: BpT): BpOption[] {
+  return [
+    { value: "on", label: t("On") },
+    { value: "off", label: t("Off") },
+  ];
+}
+
+function boolValue(on: boolean): string {
+  return on ? "on" : "off";
+}
+
+/** What the desktop's Spoilers section holds, in the same words and order. */
+function spoilerControls(s: Settings, t: BpT): BpControl[] {
+  const one = (id: string, label: string, on: boolean): BpControl => ({
+    kind: "options",
+    id,
+    label,
+    value: boolValue(on),
+    options: onOff(t),
+  });
+  return [
+    one("hideSpoilers", t("Blur spoilers"), s.hideSpoilers),
+    ...(s.hideSpoilers
+      ? [
+          one("spoilerHideThumbnails", t("Blur thumbnails"), s.spoilerHideThumbnails),
+          one("spoilerHideTitles", t("Blur titles"), s.spoilerHideTitles),
+          one("spoilerHideDescriptions", t("Blur descriptions"), s.spoilerHideDescriptions),
+          one("spoilerSkipNext", t("Keep the next episode visible"), s.spoilerSkipNext),
+        ]
+      : []),
+  ];
+}
+
+export function bpOverscanLabel(t: BpT, value: number): string {
+  return value === 0 ? t("Off") : `${Math.round(value * 1000) / 10}%`;
+}
+
+function nearestOverscan(value: number): string {
+  let best: string = BP_OVERSCAN_VALUES[0];
+  for (const v of BP_OVERSCAN_VALUES) {
+    if (Math.abs(Number(v) - value) < Math.abs(Number(best) - value)) best = v;
+  }
+  return best;
+}
+
+function nearestSubSize(px: number): string {
+  let best: string = SUB_SIZES[0];
+  for (const v of SUB_SIZES) {
+    if (Math.abs(Number(v) - px) < Math.abs(Number(best) - px)) best = v;
+  }
+  return best;
+}
+
+export function bpSubLangItems(s: Settings): BpMultiItem[] {
+  const common = ALL_LANGUAGE_NAMES.slice(0, SUB_LANG_COMMON);
+  // A language chosen elsewhere but outside the common set still needs a cell,
+  // otherwise this screen can select it away but never give it back.
+  const all = [...common, ...s.preferredSubLangs.filter((l) => !common.includes(l))];
+  return all.map((lang) => {
+    const at = s.preferredSubLangs.indexOf(lang);
+    return { value: lang, label: lang, on: at >= 0, rank: at + 1 };
+  });
+}
+
+export function bpServiceItems(s: Settings): BpMultiItem[] {
+  return (Object.keys(SERVICES) as StreamingService[]).map((svc) => ({
+    value: svc,
+    label: SERVICES[svc].name,
+    on: s.streaming[svc],
+    rank: 0,
+  }));
+}
+
+/** Studio in its two colours and Harbor classic, plus the theme in use when it is another one. */
+export function bpThemeOptions(s: Settings, t: BpT): BpOption[] {
+  const now = s.theme.preset;
+  const ids: string[] = ["studio", "studio-grey", CLASSIC_THEME_ID];
+  if (!ids.includes(now)) ids.push(now);
+  return ids.map((id) => ({ value: id, label: getThemeById(id)?.name ?? t("Custom") }));
+}
+
+export function bpConnectedNames(facts: {
+  tmdbKey: string;
+  stremioName: string | null;
+  harborName: string | null;
+}): string[] {
+  return [
+    facts.tmdbKey.trim() ? "TMDB" : null,
+    facts.stremioName ? "Stremio" : null,
+    facts.harborName ? "Pier" : null,
+  ].filter((v): v is string => v !== null);
+}
+
+export function bpSettingsControls(
+  id: BpCatId,
+  s: Settings,
+  t: BpT,
+  overscan: number,
+  sportsShown: boolean,
+  studio: boolean,
+): BpControl[] {
+  if (id === "picture") {
+    return [
+      {
+        kind: "options",
+        id: "overscan",
+        label: t("Edge margin"),
+        value: nearestOverscan(overscan),
+        options: BP_OVERSCAN_VALUES.map((v) => ({
+          value: v,
+          label: bpOverscanLabel(t, Number(v)),
+        })),
+      },
+      {
+        kind: "options",
+        id: "quality",
+        label: t("Picture quality"),
+        value: s.posterQuality,
+        options: [
+          { value: "balanced", label: t("Balanced") },
+          { value: "high", label: t("High") },
+          { value: "max", label: t("Max") },
+        ],
+      },
+      {
+        kind: "options",
+        id: "backdrop",
+        label: t("Backdrop mosaic"),
+        value: boolValue(s.bigPictureMosaic),
+        options: onOff(t),
+      },
+      {
+        kind: "options",
+        id: "backdropZoom",
+        label: t("Backdrop zoom"),
+        value: boolValue(s.bigPictureBackdropZoom),
+        options: onOff(t),
+      },
+    ];
+  }
+
+  if (id === "language") {
+    return [
+      {
+        kind: "options",
+        id: "uiLanguage",
+        label: t("Display language"),
+        value: s.uiLanguage,
+        options: LANGUAGES.map((l) => ({ value: l.code, label: l.nativeLabel })),
+      },
+      {
+        kind: "push",
+        id: "languages",
+        label: t("Languages I understand"),
+        detail: (s.preferredLanguages ?? []).map((l) => describe(l, s.uiLanguage).local).join(", "),
+        pane: "languages",
+      },
+    ];
+  }
+
+  if (id === "subtitles") {
+    return [
+      {
+        kind: "multi",
+        id: "subLang",
+        label: t("Subtitle languages"),
+        render: "text",
+        items: bpSubLangItems(s),
+      },
+      {
+        kind: "options",
+        id: "subSize",
+        label: t("Size"),
+        value: nearestSubSize(s.subFontSize),
+        letter: true,
+        options: SUB_SIZES.map((v) => ({ value: v, label: `${v}px` })),
+      },
+      ...bpSublingControls(s, t),
+      {
+        kind: "push",
+        id: "wyzie",
+        label: t("Wyzie API key"),
+        detail: t(s.wyzieApiKey.trim() ? "Saved" : "Not connected"),
+        pane: "wyzie",
+      },
+    ];
+  }
+
+  if (id === "playback") {
+    return [
+      {
+        kind: "options",
+        id: "playbackSource",
+        label: t("Play button behavior"),
+        value: s.playbackSourcePreference,
+        options: [
+          { value: "ask", label: t("Ask every time") },
+          { value: "online", label: t("Online streams") },
+          { value: "local", label: t("Local Library") },
+          { value: "home-server", label: t("Home server") },
+        ],
+        columns: 2 as const,
+      },
+      {
+        kind: "push",
+        id: "sources",
+        label: t("Where titles play from"),
+        detail: s.animeSourceSwitch
+          ? t(s.animeSourceStart === "all" ? "All" : PLAYS_FROM_NAME[s.animeSourceStart])
+          : t("Off"),
+        pane: "sources",
+      },
+      ...(s.playbackSourcePreference === "home-server"
+        ? [
+            {
+              kind: "options" as const,
+              id: "preferredMediaServer",
+              label: t("Preferred home server"),
+              value: s.preferredMediaServerId ?? "",
+              options: [
+                { value: "", label: t("Ask which server") },
+                ...mediaServerConnections()
+                  .filter((connection) => connection.enabled)
+                  .map((connection) => ({ value: connection.id, label: connection.name })),
+              ],
+              columns: 2 as const,
+            },
+          ]
+        : []),
+      {
+        kind: "options",
+        id: "engine",
+        label: t("Player engine"),
+        value: s.playerEngine,
+        options: [
+          { value: "auto", label: t("Auto") },
+          { value: "mpv", label: "mpv" },
+          { value: "html5", label: "HTML5" },
+        ],
+      },
+      {
+        kind: "options",
+        id: "hwdec",
+        label: t("Hardware acceleration"),
+        value: s.mpvHwdec,
+        options: [
+          { value: "auto", label: t("Auto") },
+          { value: "on", label: t("On") },
+          { value: "off", label: t("Off") },
+        ],
+      },
+      {
+        kind: "options",
+        id: "passthrough",
+        label: t("Send Dolby and DTS sound untouched"),
+        value: boolValue(s.audioPassthrough),
+        options: onOff(t),
+      },
+      {
+        kind: "options",
+        id: "deinterlace",
+        label: t("Remove comb lines"),
+        value: s.mpvDeinterlace,
+        options: [
+          { value: "auto", label: t("When needed") },
+          { value: "on", label: t("Always") },
+          { value: "off", label: t("Off") },
+        ],
+      },
+      {
+        kind: "options",
+        id: "stall",
+        label: t("Auto-skip stalled streams"),
+        value: s.autoNextStreamOnStall ? String(stallWaitSec(s.autoNextStreamOnStallSec)) : "off",
+        options: [
+          ...STALL_WAIT_OPTIONS.map((sec) => ({
+            value: String(sec),
+            label: sec >= 60 ? t("1 min") : t("{n} sec", { n: sec }),
+          })),
+          { value: "off", label: t("Off") },
+        ],
+      },
+      {
+        kind: "options",
+        id: "seasonSource",
+        label: t("Stay on one source for a season"),
+        value: boolValue(s.seasonSourceLock),
+        options: onOff(t),
+      },
+      {
+        kind: "options",
+        id: "skipIntro",
+        label: t("Skip intros"),
+        value: boolValue(s.autoSkipIntro),
+        options: onOff(t),
+      },
+      {
+        kind: "options",
+        id: "skipRecap",
+        label: t("Auto-skip recaps"),
+        value: boolValue(s.autoSkipRecap),
+        options: onOff(t),
+      },
+      {
+        kind: "options",
+        id: "recapOffers",
+        label: t("Catch me up after a long break"),
+        value: boolValue(s.recapOffers),
+        options: onOff(t),
+      },
+      {
+        kind: "options",
+        id: "skipOutro",
+        label: t("Auto-skip credit outros"),
+        value: boolValue(s.autoSkipOutro),
+        options: onOff(t),
+      },
+      {
+        kind: "options",
+        id: "skipSponsors",
+        // The name is the credit its makers ask for (lib/sponsorblock.ts).
+        label: `${t("Skip sponsor segments in YouTube videos")} (SponsorBlock)`,
+        value: boolValue(sponsorBlockEnabled()),
+        options: onOff(t),
+      },
+      {
+        kind: "options",
+        id: "autoNext",
+        label: t("Auto-play next episode"),
+        value: boolValue(s.autoPlayNextEpisode),
+        options: onOff(t),
+      },
+      {
+        kind: "options",
+        id: "skipFiller",
+        label: t("Skip filler episodes"),
+        notes: [t("Pier goes straight to the next episode that is part of the story.")],
+        value: boolValue(s.skipFiller),
+        options: onOff(t),
+      },
+      // bp-detail.tsx:192 reads instantPlay to decide whether Play picks a
+      // source silently or shows the list. With it on and no control here, a
+      // viewer on a television can never reach the source list at all.
+      {
+        kind: "options",
+        id: "instantPlay",
+        label: t("Instant play"),
+        value: boolValue(s.instantPlay),
+        options: onOff(t),
+      },
+      {
+        kind: "options",
+        id: "torrents",
+        label: t("Torrents"),
+        value: boolValue(!s.torrentsDisabled),
+        options: onOff(t),
+      },
+      ...(s.torrentsDisabled
+        ? []
+        : [
+            {
+              kind: "options" as const,
+              id: "torrentsDirect",
+              label: t("Play torrents without debrid"),
+              value: boolValue(s.directTorrentStream),
+              options: onOff(t),
+            },
+            {
+              kind: "options" as const,
+              id: "neverWithoutDebrid",
+              label: t("Never play without debrid"),
+              value: boolValue(s.neverWithoutDebrid),
+              options: onOff(t),
+            },
+          ]),
+      ...(homeDevices().length > 0
+        ? [
+            {
+              kind: "multi" as const,
+              id: "homeDevices",
+              label: t("Devices in your home"),
+              render: "text" as const,
+              items: homeDevices().map(({ address, on }) => ({
+                value: address,
+                label: address,
+                on,
+                rank: 0,
+              })),
+            },
+          ]
+        : []),
+      ...(canPictureInPicture()
+        ? [
+            {
+              kind: "options" as const,
+              id: "pipOnHome",
+              label: t("Keep the video in a corner when you press Home"),
+              value: boolValue(s.pipOnHome),
+              options: onOff(t),
+            },
+          ]
+        : []),
+      {
+        kind: "push",
+        id: "introdb",
+        label: t("TheIntroDB · intro and credits timing"),
+        detail: t(readTheIntroDbKey(s) ? "Saved" : "Not connected"),
+        pane: "introdb",
+      },
+    ];
+  }
+
+  if (id === "home") {
+    return [
+      {
+        kind: "options",
+        id: "homeMode",
+        label: t("Home layout"),
+        value: s.homeMode,
+        options: [
+          { value: "harbor", label: t("Pier") },
+          { value: "classic", label: t("Classic") },
+        ],
+      },
+      {
+        kind: "options",
+        id: "hideWatched",
+        label: t("Hide watched in catalogs"),
+        value: boolValue(s.hideWatchedInCatalogs),
+        options: onOff(t),
+      },
+      ...spoilerControls(s, t),
+      ...(studio
+        ? [
+            {
+              kind: "push" as const,
+              id: "home-rows",
+              label: t("Customize home"),
+              detail: t("Rows, the top banner and Continue Watching"),
+              pane: "home-rows" as const,
+            },
+          ]
+        : []),
+      // The plain Home has no place for tiles.
+      ...(studio && s.homeMode !== "classic"
+        ? [
+            {
+              kind: "push" as const,
+              id: "home-tiles",
+              label: t("Your Home"),
+              detail: t("Build your own Home out of tiles"),
+              pane: "home-tiles" as const,
+            },
+          ]
+        : []),
+    ];
+  }
+
+  // Theme, then the same two settings as the desktop app's Appearance → Interface → Menu:
+  // theme.menuPosition (Left unless Top is picked) and the collapse (bp-menu-side.ts).
+  // Across the top, Studio asks for a bar style instead, and only "Full" can collapse.
+  if (id === "appearance") {
+    const left = bpMenuIsLeft(s.theme.menuPosition);
+    const barStyle = bpBarStyle(s);
+    return [
+      {
+        kind: "options",
+        id: "theme",
+        label: t("Theme"),
+        value: s.theme.preset,
+        options: bpThemeOptions(s, t),
+      },
+      ...(s.theme.preset === CLASSIC_THEME_ID
+        ? [
+            {
+              kind: "options" as const,
+              id: "ownLayouts",
+              label: t("Use each theme's own layout"),
+              value: boolValue(s.theme.ownLayouts === true),
+              options: onOff(t),
+            },
+          ]
+        : []),
+      {
+        kind: "options",
+        id: "menuPosition",
+        label: t("Menu position"),
+        value: left ? "left" : "top",
+        options: [
+          { value: "left", label: t("Left") },
+          { value: "top", label: t("Top") },
+        ],
+      },
+      ...(studio && !left
+        ? [
+            {
+              kind: "options" as const,
+              id: "topBarStyle",
+              label: t("Top bar style"),
+              value: barStyle,
+              options: [
+                { value: "icons", label: t("Icons") },
+                { value: "apple", label: t("Apple") },
+                { value: "words", label: t("Words") },
+                { value: "one", label: t("One word") },
+                { value: "slide", label: t("Slide") },
+                { value: "full", label: t("Full") },
+              ],
+            },
+          ]
+        : []),
+      ...(studio && left
+        ? [
+            {
+              kind: "options" as const,
+              id: "menuStyle",
+              label: t("Menu style"),
+              value: s.studioMenuStyle === "floating" ? "floating" : "classic",
+              options: [
+                { value: "classic", label: t("Classic") },
+                { value: "floating", label: t("Floating") },
+              ],
+            },
+          ]
+        : []),
+      ...(!studio || left || barStyle === "full"
+        ? [
+            {
+              kind: "options" as const,
+              id: "menuCollapse",
+              label: t("Collapse menu"),
+              value: boolValue(bpMenuCollapsed(s, studio)),
+              options: onOff(t),
+            },
+          ]
+        : []),
+      {
+        kind: "options" as const,
+        id: "hidePosterTitles",
+        label: t("Hide titles under posters"),
+        value: boolValue(s.hidePosterTitles),
+        options: onOff(t),
+      },
+      ...(studio
+        ? [
+            {
+              kind: "options" as const,
+              id: "cardLabels",
+              label: t("New and dub labels on cards"),
+              value: boolValue(s.studioCardLabels),
+              options: onOff(t),
+            },
+            {
+              kind: "push" as const,
+              id: "menu",
+              label: t("Customize menu"),
+              detail: t("Move or hide pages"),
+              pane: "menu" as const,
+            },
+          ]
+        : []),
+      ...(studio ? festiveControls(s, t) : []),
+    ];
+  }
+
+  if (id === "services") {
+    return [
+      {
+        kind: "multi",
+        id: "service",
+        label: t("Turn off what you do not have"),
+        render: "logo",
+        items: bpServiceItems(s),
+      },
+    ];
+  }
+
+  if (id === "setup") {
+    return [
+      {
+        kind: "push",
+        id: "connect",
+        label: t("Accounts and TMDB"),
+        detail: t("Nothing connected yet. Scan a code with your phone."),
+        pane: "connect",
+      },
+      {
+        kind: "push",
+        id: "debrid",
+        label: t("Debrid services"),
+        detail: t("Real-Debrid, TorBox, AllDebrid, Premiumize, Debrid-Link"),
+        pane: "debrid",
+      },
+      {
+        kind: "push",
+        id: "live",
+        label: t("Live TV playlists"),
+        detail: t("Add an M3U link or Xtream Codes login"),
+        pane: "live",
+      },
+      {
+        kind: "options",
+        id: "sportsTab",
+        label: t("Show Sports"),
+        value: boolValue(sportsShown),
+        options: onOff(t),
+      },
+      { kind: "action", id: "sportsNotice", label: t("Review Sports notice") },
+      ...(sportsShown
+        ? [
+            {
+              kind: "options" as const,
+              id: "sportsTeamReminders",
+              label: t("Tell me before my teams play"),
+              value: boolValue(s.sportsTeamReminders),
+              options: onOff(t),
+            },
+            {
+              kind: "options" as const,
+              id: "sportsScoreAlerts",
+              label: t("Scores of games I follow, over whatever is on"),
+              value: boolValue(s.sportsScoreAlerts),
+              options: onOff(t),
+            },
+            {
+              kind: "options" as const,
+              id: "sportsScoreStrip",
+              label: t("Score strip"),
+              value: boolValue(s.sportsScoreStrip),
+              options: onOff(t),
+            },
+          ]
+        : []),
+    ];
+  }
+
+  return [
+    {
+      kind: "options",
+      id: "sound",
+      label: t("Interface sounds"),
+      value: s.bigPictureSound,
+      options: SOUND_VALUES.map((v) => ({ value: v, label: t(SOUND_LABELS[v]) })),
+    },
+    {
+      kind: "options",
+      id: "controller",
+      label: t("Controller navigation"),
+      value: boolValue(s.tvNavigation),
+      options: onOff(t),
+    },
+    // A television runs nothing but Big Picture, updates itself (src/lib/tv-update) and backs up to
+    // a phone; the desktop app does both in its own Settings, and Big Picture can be left there.
+    ...(bpTvShell()
+      ? [backupRow(t), updatesRow(t), supportRow(t)]
+      : [supportRow(t), ...leaving(s, t)]),
+  ];
+}
+
+/** The note under this row. Rows with the same one share it, under the last of them. */
+export function bpRowNote(controls: BpControl[], at: number): string | undefined {
+  const noteOf = (one: BpControl | undefined) =>
+    one?.kind === "options" ? one.notes?.[0] : undefined;
+  const note = noteOf(controls[at]);
+  return note === noteOf(controls[at + 1]) ? undefined : note;
+}
+
+/** The seasonal look, and the Christmas switches of every Pier while their season is on. */
+function festiveControls(s: Settings, t: BpT): BpControl[] {
+  const row = (id: string, label: string, on: boolean): BpControl => ({
+    kind: "options",
+    id,
+    label,
+    value: boolValue(on),
+    options: onOff(t),
+  });
+  return [
+    {
+      kind: "options",
+      id: "seasonalLook",
+      label: t("Seasonal look"),
+      value: s.festiveSnow ? s.seasonPick : "off",
+      options: [
+        { value: "auto", label: t("Follow the calendar") },
+        { value: "winter", label: t("Winter") },
+        { value: "halloween", label: t("Halloween") },
+        { value: "summer", label: t("Summer") },
+        { value: "off", label: t("Off") },
+      ],
+    },
+    ...(isChristmasSeason()
+      ? [row("christmasBanner", t("Christmas Picks"), s.christmasBanner !== "disabled")]
+      : []),
+    ...(isFestiveSeason()
+      ? [
+          row("festiveCountdown", t("Days until Christmas"), s.festiveCountdown),
+          row("festivePalette", t("Christmas colors"), s.festivePalette),
+        ]
+      : []),
+  ];
+}
+
+function backupRow(t: BpT): BpControl {
+  return {
+    kind: "push",
+    id: "backup",
+    label: t("Backup and restore"),
+    detail: t("Profiles, settings, lists, sports teams and manga, in one file on your phone."),
+    pane: "backup",
+  };
+}
+
+function updatesRow(t: BpT): BpControl {
+  return {
+    kind: "push",
+    id: "updates",
+    label: t("Updates"),
+    detail: t("Public or Beta, and check for a new version"),
+    pane: "updates",
+  };
+}
+
+/** One quiet row on the television; the pane shows a code to open on a phone. */
+function supportRow(t: BpT): BpControl {
+  return {
+    kind: "push",
+    id: "support",
+    label: t("Support Pier"),
+    detail: t("Pier is free and made by one person. If you enjoy it, you can support development."),
+    pane: "support",
+  };
+}
+
+function leaving(s: Settings, t: BpT): BpControl[] {
+  return [
+    {
+      kind: "options",
+      id: "autoStart",
+      label: t("Open in Big Picture"),
+      value: boolValue(s.bigPictureAutoStart),
+      options: onOff(t),
+    },
+    { kind: "action", id: "leave", label: t("Leave Big Picture") },
+  ];
+}
+
+export function bpSettingsCategories(
+  s: Settings,
+  t: BpT,
+  overscan: number,
+  connected: string[],
+  studio: boolean,
+): BpCategory[] {
+  const subLang = s.preferredSubLangs[0];
+  const services = bpServiceItems(s).filter((i) => i.on).length;
+  const language = LANGUAGES.find((l) => l.code === s.uiLanguage);
+  const label: Record<BpCatId, string> = {
+    picture: t("Picture"),
+    language: t("Language"),
+    subtitles: t("Subtitles"),
+    playback: t("Playback"),
+    home: t("Home"),
+    appearance: t("Appearance"),
+    services: t("Your services"),
+    setup: t("Setup"),
+    interface: t("Interface"),
+  };
+  const summary: Record<BpCatId, string> = {
+    picture: `${bpOverscanLabel(t, overscan)} / ${t(
+      s.posterQuality === "balanced" ? "Balanced" : s.posterQuality === "high" ? "High" : "Max",
+    )}`,
+    language: language?.nativeLabel ?? s.uiLanguage,
+    subtitles: subLang ? `${subLang} / ${s.subFontSize}px` : t("Off"),
+    playback: `${s.playerEngine === "auto" ? t("Auto") : s.playerEngine === "mpv" ? "mpv" : "HTML5"}`,
+    home: s.homeMode === "harbor" ? t("Pier") : t("Classic"),
+    appearance: `${bpMenuIsLeft(s.theme.menuPosition) ? t("Left") : t("Top")}${
+      bpMenuCollapsed(s, studio) &&
+      (!studio || bpMenuIsLeft(s.theme.menuPosition) || bpBarStyle(s) === "full")
+        ? ` / ${t("Collapse menu")}`
+        : ""
+    }`,
+    services: t("{n} on", { n: services }),
+    setup: connected.length > 0 ? connected.join(", ") : t("None"),
+    interface: bpSoundLabel(t, s.bigPictureSound),
+  };
+  return BP_CAT_IDS.map((id) => ({ id, label: label[id], summary: summary[id] }));
+}

@@ -1,0 +1,41 @@
+// Studio look: Settings.
+const studioSettings: Record<string, string> = {
+  Studio: "Studio",
+  "Near black and quiet. Pier's default look.":
+    "Quase preto e discreto. O visual padrão do Pier.",
+  "Studio grey": "Studio cinza",
+  "The softer grey Studio had at first.":
+    "O cinza mais suave que o Studio tinha no começo.",
+  Academy: "Academy",
+  Aero: "Aero",
+  Cyanotype: "Cyanotype",
+  Petal: "Petal",
+  Phantom: "Phantom",
+  Preferences: "Preferências",
+  Automation: "Automação",
+  "Engine & storage": "Motor e armazenamento",
+  "Controls & screens": "Controles e telas",
+  "{name} on Pier Server": "{name} no Pier Server",
+  "{name} on the web": "{name} na web",
+  "{name} on this computer": "{name} neste computador",
+  Personal: "Pessoal",
+  "Custom colors": "Cores personalizadas",
+  "Another theme": "Outro tema",
+  "You are using another Pier theme. Pick a look here to switch back.":
+    "Você está usando outro tema do Pier. Escolha um visual aqui para voltar.",
+  "More themes": "Mais temas",
+  "Every Pier theme, your own themes, fonts and the app icon.":
+    "Todos os temas do Pier, seus próprios temas, fontes e o ícone do app.",
+  "Bright and clear, with snowy peaks and a blue accent.":
+    "Claro e luminoso, com picos nevados e um toque de azul.",
+  "Glassy blue panels over a sunny sky.":
+    "Painéis azuis de vidro sobre um céu ensolarado.",
+  "Deep blueprint blue with pale ink, like a sun print.":
+    "Azul de planta profundo com tinta clara, como uma cianotipia.",
+  "Soft lilac with pink highlights and outlined boxes.":
+    "Lilás suave com toques de rosa e caixas contornadas.",
+  "Black and red, loud headings and a jagged edge.":
+    "Preto e vermelho, títulos marcantes e uma borda serrilhada.",
+};
+
+export default studioSettings;

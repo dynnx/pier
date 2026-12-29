@@ -1,0 +1,35 @@
+// Studio look: Home.
+const studioHome: Record<string, string> = {
+  "studioHome.seasonEpisode": "Musim {season}, Episode {episode}",
+  "studioHome.liveWatched": "Live, ditonton {ago}",
+  "Show labels and scores on Home posters": "Tampilkan label dan skor di poster Beranda",
+  "studioHome.newEpisodesCaption": "Dari acara yang sedang kamu tonton",
+  "studioHome.becauseYouWatched": "Karena Anda menonton {title}",
+  "Because you finished it": "Karena Anda sudah menyelesaikannya",
+  "For this time of day": "Untuk waktu ini",
+  "More for this time of day": "Lainnya untuk waktu ini",
+  "An easy start to the day": "Awal hari yang santai",
+  "A slow weekend morning": "Pagi akhir pekan yang santai",
+  "Short episodes for breakfast": "Episode pendek untuk sarapan",
+  "For the whole family": "Untuk seluruh keluarga",
+  "An afternoon adventure": "Petualangan sore hari",
+  "Good films for tonight": "Film bagus untuk malam ini",
+  "A series for the evening": "Serial untuk malam hari",
+  "Movie night": "Malam nonton film",
+  "Shorter films for late": "Film lebih pendek untuk larut malam",
+  "Short episodes before bed": "Episode pendek sebelum tidur",
+  "Mysteries for a late night": "Misteri untuk larut malam",
+  "studioHome.becauseYouFinished": "Karena Anda menyelesaikan {title}",
+  "Anime This Season": "Anime musim ini",
+  "studioHome.comingUpCaption": "Dalam dua minggu ke depan",
+  "New Releases": "Rilisan baru",
+  "Coming Up": "Mendatang",
+  "studioHome.readingCaption": "Manga, buku, dan light novel",
+  "studioHome.pauseSlideshow": "Jeda tayangan slide",
+  "studioHome.playSlideshow": "Putar tayangan slide",
+  "studioHome.liveInContinue": "TV langsung di Lanjutkan Menonton",
+  "studioHome.liveInContinueHint":
+    "Menampilkan saluran langsung yang kamu tonton dalam sehari terakhir. Matikan agar hanya film dan serial yang tampil.",
+};
+
+export default studioHome;

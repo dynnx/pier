@@ -1,0 +1,10 @@
+.poster-wall-column {
+  animation: poster-wall linear infinite;
+  will-change: transform;
+}
+
+@keyframes poster-wall {
+  to {
+    transform: translateY(-50%);
+  }
+}

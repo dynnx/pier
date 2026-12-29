@@ -1,0 +1,2299 @@
+import { libraryGroupHomeRows } from "@/lib/library-groups";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { BackToTop } from "@/components/back-to-top";
+import { HeroCarousel, type Slide } from "@/components/hero-carousel";
+import { Profiled } from "@/components/profiled";
+import { isProfilerRunning, recordRender } from "@/lib/memory-profiler";
+import { CollectionsRow } from "@/components/collections-row";
+import { Row, ScrollRootContext } from "@/components/row";
+import {
+  bannerSlidesOf,
+  leadBanner,
+  MIX_BANNER,
+  PICKS_BANNER,
+  readTiles,
+  tileCustomization,
+  tilesFromHome,
+} from "@/lib/home-tiles";
+import {
+  applyHomeRowCustomization,
+  effectiveOrder,
+  homeRowAddonLabel,
+  isRowHidden,
+  isRowRanked,
+  leadWithUnplacedRows,
+  resetHomeRows,
+} from "@/lib/home-customization";
+import {
+  BECAUSE_ROW,
+  FINISHED_ROW,
+  MOOD_MORE_ROW,
+  MOOD_ROW,
+  dropHomeRepeats,
+  homeTop10,
+  orderHomeDefaults,
+  splitHomeDefaults,
+  usesHomeDefaults,
+} from "@/lib/home-defaults";
+import { useCustomLists } from "@/lib/custom-lists";
+import { useCollectionRowsForPage } from "@/lib/page-collection-rows";
+import { useHideAnimeRows, useHideAnimeSlides } from "@/lib/anime-hide";
+import { StreamingRail } from "@/components/streaming-rail";
+import { RankRow } from "./home/mixed/catalog-mix-row";
+import { HomeLook, homeRadius } from "./home/mixed/home-look";
+import { StreamingMixRow } from "./home/mixed/streaming-row";
+import { GetStartedCard } from "./home/mixed/get-started";
+import { TopRankCard } from "@/components/top-rank-card";
+import { setTop10Metas } from "@/lib/top10-set";
+import { fetchHeroFeed } from "@/lib/feed/hero-pool";
+import { loadAddonRows, type AddonRow } from "@/lib/addons";
+import { isAnimeRow } from "@/views/anime";
+import { buildArabicHomeRows } from "@/lib/arabic/home-rows";
+import { buildRussianHomeRows } from "@/lib/russian/home-rows";
+import { resolveAddonOrigin } from "@/lib/nuvio/nuvio-addon-registry";
+import {
+  deleteWatchProgressFromNuvio,
+  isNuvioProviderActive,
+  resolveNuvioProfileIndex,
+} from "@/lib/nuvio/nuvio-sync";
+import { isNuvioSignedIn } from "@/lib/nuvio/nuvio-client";
+import { useAuth } from "@/lib/auth";
+import { useChildOpen } from "@/lib/child-open";
+import { anyProfileSharesStremioWith, useActiveKid, useProfiles } from "@/lib/profiles";
+import { type Meta } from "@/lib/cinemeta";
+import { t, useT, useUiLanguage } from "@/lib/i18n";
+import { useSettings, type StreamingService } from "@/lib/settings";
+import { startupMarkOnce } from "@/lib/startup-trace";
+import { useContentDrag } from "@/lib/window-drag";
+import { trackEvent } from "@/lib/discover";
+import { publishResumeStates } from "@/lib/hover-preview/store";
+import { clearResume, readResumeEntry, saveResumeBatch } from "@/lib/resume";
+import { dismissCw, isCwDismissed, useCwDismissVersion } from "@/lib/cw-dismiss";
+import {
+  clearLocalCw,
+  listLocalCwMerged,
+  localCwSourceEnabled,
+  localCwVersion,
+  subscribeLocalCw,
+} from "@/lib/local-cw";
+import {
+  dismissManualWatched,
+  manualWatchedLibraryItems,
+  manualWatchedVersion,
+  subscribeManualWatched,
+} from "@/lib/manual-watched";
+import { repairLibraryNames } from "@/lib/stremio-repair";
+import { reconcileRemoteWatched } from "@/lib/stremio-watched-pull";
+import { isCorruptAnimeEntry } from "@/lib/anime-cw-repair";
+import { absorbCloudAnimeCw } from "@/lib/anime-cw-absorb";
+import { animeCwIdsVersion, subscribeAnimeCwIds } from "@/lib/anime-cw-ids";
+import {
+  cwTitleKey,
+  cwWarmIdentityKey,
+  dedupeAnimeCw,
+  warmCwAnimeIdentities,
+} from "@/lib/cw-anime-identity";
+import { sortCwFinal } from "@/lib/cw-order";
+import { isFurther } from "@/lib/cw-dedupe";
+import { buildCwShareSnapshot } from "@/lib/cw-share-snapshot";
+import { copyText } from "@/lib/clipboard-text";
+import {
+  reconcileCompletedMovies,
+  movieCompletionAliasWarmRows,
+  isCompletedMovieCheckpoint,
+} from "@/lib/cw-movie-completion";
+import { cwCacheOwnerKey } from "@/lib/cw-derived-caches";
+import {
+  cwAnimeVersion,
+  cwAnimeWarmEnd,
+  cwAnimeWarmStart,
+  cwCaptureCohort,
+  cwMarkEmptyState,
+  cwMarkFirstVisible,
+  cwMutation,
+} from "@/lib/cw-instrumentation";
+import {
+  ANIME_CLOUD_ID,
+  cwFinishedRatio,
+  cwSortKey,
+  episodeFromVideoId,
+  isAnimeCwItem,
+  isCwAdvanceSource,
+  isCwMember,
+  libraryIfChanged,
+  type LibraryItem,
+} from "@/lib/stremio";
+import { useTrakt } from "@/lib/trakt/provider";
+import { buildTraktHomeRows } from "@/lib/trakt/home-rails";
+import { fetchWatchedKeySet } from "@/lib/trakt/history";
+import { peekTraktWatched } from "@/lib/trakt/watched-keys";
+import { recentlyPlayed, subscribePlayback, type WatchedSet } from "@/lib/playback-history";
+import { collapseWatchedKeys, isTitleWatched } from "@/lib/watched-title";
+import { useWatchedFlagIds } from "@/lib/watched-flag";
+import { useMovieWatchedIds } from "@/lib/movie-watched";
+import {
+  detectAnimeForCw,
+  useDetectedAnimeVersion,
+  warmCwAnimeRoomAliases,
+} from "@/lib/anime-detect";
+import { buildSimklHomeRows } from "@/lib/simkl/home-rails";
+import {
+  loadSimklWatchedMap,
+  loadSimklStatusMap,
+  simklWatchedForId,
+  statusForId,
+  peekSimklWatchedMap,
+  type WatchlistStatus,
+} from "@/lib/simkl/list-status";
+import { removeExternalCwItem, setExternalCwSources, useExternalCw } from "@/lib/feed/external-cw";
+import { useSimkl } from "@/lib/simkl/provider";
+import { useAnilist } from "@/lib/anilist/provider";
+import { loadAnilistWatchedMap } from "@/lib/anilist/watched-map";
+import { useLetterboxd } from "@/lib/stremboxd/provider";
+import { buildLetterboxdHomeRows } from "@/lib/stremboxd/home-rails";
+import { useMediaFavorites, type MediaEntry } from "@/lib/media-favorites";
+import { useLocalWatchlist } from "@/lib/local-watchlist";
+import { useScrollMemory, useHomeResetTick } from "@/lib/view";
+import { CustomizableRows, RowAddonTag } from "./home/customizable-rows";
+import { CustomizeBar } from "./home/customize-bar";
+import { CWSection } from "./home/cw-section";
+import { NewEpisodesSection } from "./home/new-episodes-section";
+import { useAccountItems } from "./home/hooks/use-account-items";
+import { useNewEpisodes } from "./home/hooks/use-new-episodes";
+import { useEpisodeRows } from "./home/hooks/use-episode-rows";
+import { useEpisodeNotices } from "@/lib/episode-notices";
+import { setHomeStuck } from "@/lib/offline-mode";
+import { useCwAdvance } from "./home/hooks/use-cw-advance";
+import { usePinnedRows } from "./home/hooks/use-pinned-rows";
+import { useHomeRowEdits } from "./home/hooks/use-home-row-edits";
+import {
+  buildAnimeHomeRows,
+  buildCinemetaRows,
+  buildTmdbRows,
+  isStreamingServiceRow,
+  MAX_PER_ROW,
+  mergeRows,
+} from "./home/home-rows";
+import type { HomeRow } from "./home/home-types";
+import { useFinishedRow } from "./home/hooks/use-finished-row";
+import { useMoodRows } from "./home/hooks/use-mood-rows";
+import { useBecauseRow } from "./home/hooks/use-because-row";
+import { useLearnRow, useLovedRow } from "./home/hooks/use-first-run-rows";
+import { useExtraRows } from "./home/hooks/use-extra-rows";
+import { mergeLoadedHomeRows } from "./home/merge-loaded-rows";
+import { RowSkeleton } from "./home/row-skeleton";
+import { newRowKeys, noteKnownRows, readKnownRows } from "@/lib/home-new-rows";
+import { HomeTiles } from "./home/tiles/home-tiles";
+import { TileBar } from "./home/tiles/tile-bar";
+import { TileBoard } from "./home/tiles/tile-board";
+import { TilePicker } from "./home/tiles/tile-picker";
+import { useTileEdits } from "./home/tiles/use-tile-edits";
+import { withWatching } from "./home/tiles/watching-metas";
+import { AddSourceModal } from "@/components/add-source-modal";
+import type { SourceRow } from "@/lib/custom-sources";
+import { useIsStudio } from "@/chrome/studio/use-studio";
+import { noteLoadedTitles } from "@/lib/loaded-titles";
+import { interleave } from "@/lib/search-wall";
+import { StudioHero, buildStudioHeroSlides } from "./home/studio/studio-hero";
+import { useRecentLiveChannels } from "./home/studio/live-channels";
+
+function baseCwId(id: string): string {
+  return id.replace(/^(series|movie|tmdb):/, "").trim();
+}
+
+/** A manual/local card belongs to the same title as an existing row when any
+ *  canonical id matches or the normalized display title is identical. */
+function sameCwCard(a: LibraryItem, b: LibraryItem): boolean {
+  const aIds = new Set([a._id, ...(a.altIds ?? [])].map((id) => baseCwId(id)).filter(Boolean));
+  for (const id of [b._id, ...(b.altIds ?? [])]) {
+    if (id && aIds.has(baseCwId(id))) return true;
+  }
+  const aTitle = cwTitleKey(a);
+  return !!aTitle && aTitle === cwTitleKey(b);
+}
+
+function unrepresentedCwItems(manual: LibraryItem[], pool: LibraryItem[]): LibraryItem[] {
+  const out: LibraryItem[] = [];
+  for (const item of manual) {
+    if (pool.some((existing) => sameCwCard(existing, item))) continue;
+    if (out.some((existing) => sameCwCard(existing, item))) continue;
+    out.push(item);
+  }
+  return out;
+}
+
+const NO_SEASONAL_ROWS: HomeRow[] = [];
+
+export function Home({
+  active = true,
+  onReady,
+  seasonalInvitation,
+  seasonalInvitationPlacement = "small",
+  seasonalRows = NO_SEASONAL_ROWS,
+}: {
+  active?: boolean;
+  onReady?: () => void;
+  seasonalInvitation?: ReactNode;
+  seasonalInvitationPlacement?: "small" | "below-hero";
+  /** Rows a seasonal event adds to Home; they can be moved and hidden like any other row. */
+  seasonalRows?: HomeRow[];
+}) {
+  const selfStarted = isProfilerRunning() ? performance.now() : null;
+  const { authKey, user } = useAuth();
+  const { activeProfile, profiles } = useProfiles();
+  const { settings, update } = useSettings();
+  const isNuvioProvider = settings.accountProvider === "nuvio";
+  const hideSharedCw =
+    !isNuvioProvider &&
+    settings.cwPerProfile &&
+    anyProfileSharesStremioWith(activeProfile, profiles);
+  const heroFull = settings.heroFull;
+  const contentDrag = useContentDrag();
+  const t = useT();
+  const uiLang = useUiLanguage();
+  const [editMode, setEditMode] = useState(false);
+  const [isAddSourceModalOpen, setAddSourceModalOpen] = useState(false);
+  const [rows, setRows] = useState<HomeRow[]>([]);
+  const [animeRows, setAnimeRows] = useState<HomeRow[]>([]);
+  const [arabicRows, setArabicRows] = useState<HomeRow[]>([]);
+  const [russianRows, setRussianRows] = useState<HomeRow[]>([]);
+  const [traktRows, setTraktRows] = useState<HomeRow[]>([]);
+  const [simklRows, setSimklRows] = useState<HomeRow[]>([]);
+  const [letterboxdRows, setLetterboxdRows] = useState<HomeRow[]>([]);
+  const externalCw = useExternalCw(
+    isNuvioProvider ||
+      (!hideSharedCw &&
+        (settings.cwSources.trakt || settings.cwSources.simkl || settings.cwSources.publicmetadb)),
+  );
+  useEffect(() => {
+    setExternalCwSources({
+      trakt: settings.cwSources.trakt,
+      simkl: settings.cwSources.simkl,
+      publicmetadb: settings.cwSources.publicmetadb,
+      nuvio: isNuvioProvider,
+    });
+  }, [
+    settings.cwSources.trakt,
+    settings.cwSources.simkl,
+    settings.cwSources.publicmetadb,
+    isNuvioProvider,
+  ]);
+  const [traktWatched, setTraktWatched] = useState<Set<string>>(() => peekTraktWatched());
+  const [simklWatchedMap, setSimklWatchedMap] = useState<Map<string, Set<string>>>(() =>
+    peekSimklWatchedMap(),
+  );
+  const [simklStatusMap, setSimklStatusMap] = useState<Map<string, WatchlistStatus>>(
+    () => new Map(),
+  );
+  const [anilistWatchedMap, setAnilistWatchedMap] = useState<Map<string, Set<string>>>(
+    () => new Map(),
+  );
+  const [localWatched, setLocalWatched] = useState<WatchedSet>(() => recentlyPlayed());
+  useEffect(() => subscribePlayback(() => setLocalWatched(recentlyPlayed())), []);
+  const [heroPool, setHeroPool] = useState<Meta[]>([]);
+  const [heroRows, setHeroRows] = useState<string[]>([]);
+  const [heroReady, setHeroReady] = useState(false);
+  useEffect(() => {
+    if (rows.length > 0) startupMarkOnce("home.rows-committed");
+  }, [rows]);
+  useEffect(() => {
+    if (heroReady) startupMarkOnce("home.hero-ready");
+  }, [heroReady]);
+  useEffect(() => {
+    if (!active || !heroReady) return;
+    startupMarkOnce("home.ready");
+    onReady?.();
+  }, [active, heroReady, onReady]);
+  const [items, setItems] = useAccountItems<LibraryItem>(authKey);
+  const cwVersion = useCwDismissVersion();
+  const animeIdsVersion = useSyncExternalStore(subscribeAnimeCwIds, animeCwIdsVersion);
+  const [addonsTick, setAddonsTick] = useState(0);
+  const child = useChildOpen();
+  // A grown-up's rows don't stay on screen while a child's are made.
+  const [rowsFor, setRowsFor] = useState(child);
+  if (rowsFor !== child) {
+    setRowsFor(child);
+    setRows([]);
+  }
+  const [buildTick, setBuildTick] = useState(0);
+  const { isConnected: traktConnected, session: traktSession } = useTrakt();
+  const { isConnected: simklConnected } = useSimkl();
+  const { isConnected: anilistConnected, session: anilistSession } = useAnilist();
+  const letterboxd = useLetterboxd();
+  const rowsRef = useRef<HomeRow[]>([]);
+  const loadingRef = useRef(new Map<string, NonNullable<HomeRow["fetcher"]>>());
+  useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
+
+  const loadMore = useCallback((rowKey: string) => {
+    const row = rowsRef.current.find((r) => r.key === rowKey);
+    if (!row || !row.fetcher || !row.hasMore || row.metas.length === 0) return;
+    if (loadingRef.current.get(rowKey) === row.fetcher) return;
+    if (row.metas.length >= MAX_PER_ROW) return;
+    loadingRef.current.set(rowKey, row.fetcher);
+    const next = row.page + 1;
+    row
+      .fetcher(next)
+      .then((more) => {
+        setRows((rs) =>
+          rs.map((r) => {
+            if (r.key !== rowKey || r.fetcher !== row.fetcher) return r;
+            const ids = new Set(r.metas.map((m) => m.id));
+            const fresh = more.filter((m) => !ids.has(m.id));
+            const combined = [...r.metas, ...fresh];
+            const reachedCap = combined.length >= MAX_PER_ROW;
+            return {
+              ...r,
+              metas: reachedCap ? combined.slice(0, MAX_PER_ROW) : combined,
+              page: next,
+              hasMore: !reachedCap && fresh.length > 0,
+            };
+          }),
+        );
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (loadingRef.current.get(rowKey) === row.fetcher) loadingRef.current.delete(rowKey);
+      });
+  }, []);
+
+  useEffect(() => {
+    const onAddonsChanged = () => setAddonsTick((t) => t + 1);
+    window.addEventListener("harbor:addons-changed", onAddonsChanged);
+    window.addEventListener("harbor:active-profile-changed", onAddonsChanged);
+    return () => {
+      window.removeEventListener("harbor:addons-changed", onAddonsChanged);
+      window.removeEventListener("harbor:active-profile-changed", onAddonsChanged);
+    };
+  }, []);
+
+  const buildRetryRef = useRef(0);
+  useEffect(() => {
+    let cancelled = false;
+    let retryTimer: number | null = null;
+    (async () => {
+      startupMarkOnce("home.build-start");
+      const isClassic = settings.homeMode === "classic";
+
+      let built: { rows: HomeRow[]; hero: Meta[]; heroRows?: string[]; failed?: number } = {
+        rows: [],
+        hero: [],
+      };
+      if (!isClassic) {
+        built = settings.tmdbKey
+          ? await buildTmdbRows(settings).catch(() => ({
+              rows: [] as HomeRow[],
+              hero: [] as Meta[],
+              failed: 1,
+            }))
+          : await buildCinemetaRows().catch(() => ({
+              rows: [] as HomeRow[],
+              hero: [] as Meta[],
+              failed: 1,
+            }));
+        if (built.rows.length === 0) {
+          built = await buildCinemetaRows().catch(() => ({
+            rows: [] as HomeRow[],
+            hero: [] as Meta[],
+            failed: 1,
+          }));
+        }
+      }
+      if (cancelled) return;
+      startupMarkOnce("home.build-done");
+      startupMarkOnce("home.data-ready");
+      let degraded = (built.failed ?? 0) > 0;
+      const commitRows = (next: HomeRow[]) =>
+        startTransition(() =>
+          setRows((prev) =>
+            degraded && next.length === 0 && prev.length > 0
+              ? prev
+              : mergeLoadedHomeRows(prev, next),
+          ),
+        );
+      commitRows(mergeRows(built.rows, []));
+      if (!degraded || built.hero.length > 0) {
+        setHeroPool(built.hero);
+        setHeroRows(built.heroRows ?? []);
+      }
+      setHeroReady(true);
+      if (settings.heroFeed && settings.heroFeed !== "classic") {
+        const feed = await fetchHeroFeed(settings.heroFeed).catch(() => [] as Meta[]);
+        if (!cancelled && feed.length >= 4) {
+          setHeroPool(feed);
+          setHeroRows([]);
+        }
+      }
+
+      const dedupRows = isClassic ? false : !settings.homeShowAllAddonRows;
+      const addons = await loadAddonRows(authKey, {
+        dedup: dedupRows,
+        onFailed: (n) => {
+          if (n > 0) degraded = true;
+        },
+      }).catch(() => {
+        degraded = true;
+        return [] as AddonRow[];
+      });
+      if (cancelled) return;
+      const classicSource = settings.classicCatalogSource;
+      const classicFiltered =
+        classicSource === "all"
+          ? addons
+          : classicSource === "nuvio"
+            ? addons.filter((a) => {
+                const o = resolveAddonOrigin(a.more?.base || a.key);
+                return o === "nuvio" || o === "both";
+              })
+            : addons.filter((a) => {
+                const o = resolveAddonOrigin(a.more?.base || a.key);
+                return o === "stremio" || o === "both";
+              });
+      const usable = isClassic
+        ? classicFiltered
+        : addons.filter((a) => !isAnimeRow(a) && !isStreamingServiceRow(a.name));
+      const nextRows = mergeRows(built.rows, usable, { dedup: dedupRows });
+      startTransition(() => {
+        commitRows(nextRows);
+      });
+      const halfMissing = nextRows.length === 0 || (!isClassic && built.rows.length === 0);
+      if (!degraded || !halfMissing) {
+        buildRetryRef.current = 0;
+        setHomeStuck(false);
+      } else if (buildRetryRef.current < 3) {
+        const attempt = buildRetryRef.current;
+        buildRetryRef.current = attempt + 1;
+        retryTimer = window.setTimeout(() => setBuildTick((n) => n + 1), 1500 * 2 ** attempt);
+      } else if (nextRows.length === 0 && rowsRef.current.length === 0) {
+        setHomeStuck(true);
+      }
+    })().catch(console.error);
+    return () => {
+      cancelled = true;
+      if (retryTimer != null) window.clearTimeout(retryTimer);
+    };
+  }, [
+    authKey,
+    settings.tmdbKey,
+    settings.tmdbLanguage,
+    settings.region,
+    settings.homeMode,
+    settings.classicCatalogSource,
+    settings.homeShowAllAddonRows,
+    settings.heroFeed,
+    addonsTick,
+    buildTick,
+    child,
+  ]);
+
+  useEffect(() => {
+    if (!active) return;
+    const rebuildIfEmpty = () => {
+      if (rowsRef.current.length > 0) return;
+      buildRetryRef.current = 0;
+      setBuildTick((n) => n + 1);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") rebuildIfEmpty();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", rebuildIfEmpty);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", rebuildIfEmpty);
+    };
+  }, [active]);
+
+  useEffect(() => {
+    if (settings.hideContent.anime || settings.homeMode === "classic") {
+      setAnimeRows([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const built = await buildAnimeHomeRows();
+      if (cancelled) return;
+      setAnimeRows(built);
+    })().catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [settings.hideContent.anime, settings.homeMode]);
+
+  useEffect(() => {
+    if (uiLang !== "ar" || settings.homeMode === "classic" || !settings.tmdbKey) {
+      setArabicRows([]);
+      return;
+    }
+    let cancelled = false;
+    buildArabicHomeRows(settings.tmdbKey)
+      .then((rs) => {
+        if (!cancelled) setArabicRows(rs);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [uiLang, settings.homeMode, settings.tmdbKey, settings.tmdbLanguage]);
+
+  useEffect(() => {
+    if (uiLang !== "ru" || settings.homeMode === "classic" || !settings.tmdbKey) {
+      setRussianRows([]);
+      return;
+    }
+    let cancelled = false;
+    buildRussianHomeRows(settings.tmdbKey)
+      .then((rs) => {
+        if (!cancelled) setRussianRows(rs);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [uiLang, settings.homeMode, settings.tmdbKey, settings.tmdbLanguage]);
+
+  useEffect(() => {
+    if (!traktConnected) {
+      setTraktRows([]);
+      setTraktWatched(new Set());
+      return;
+    }
+    let cancelled = false;
+    buildTraktHomeRows(settings.tmdbKey)
+      .then((rs) => {
+        if (!cancelled) setTraktRows(rs);
+      })
+      .catch(() => {});
+    fetchWatchedKeySet()
+      .then((set) => {
+        if (!cancelled) {
+          setTraktWatched(set);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [traktConnected, traktSession, activeProfile?.id, settings.tmdbKey]);
+
+  useEffect(() => {
+    if (!simklConnected) {
+      setSimklRows([]);
+      return;
+    }
+    let cancelled = false;
+    buildSimklHomeRows(settings)
+      .then((rs) => {
+        if (!cancelled) setSimklRows(rs);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    simklConnected,
+    settings.tmdbKey,
+    settings.simklHomeRailsEnabled,
+    settings.simklUpNextRailEnabled,
+    settings.simklTrendingRailEnabled,
+    settings.simklGranularFilters,
+  ]);
+
+  useEffect(() => {
+    if (!simklConnected) {
+      setSimklWatchedMap(new Map());
+      setSimklStatusMap(new Map());
+      return;
+    }
+    let cancelled = false;
+    loadSimklWatchedMap()
+      .then((map) => {
+        if (!cancelled) setSimklWatchedMap(map);
+      })
+      .catch(() => {});
+    loadSimklStatusMap()
+      .then((map) => {
+        if (!cancelled) setSimklStatusMap(map);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [simklConnected]);
+
+  useEffect(() => {
+    if (!letterboxd.isActive) {
+      setLetterboxdRows([]);
+      return;
+    }
+    if (letterboxd.mode === "full" && !letterboxd.session) {
+      setLetterboxdRows([]);
+      return;
+    }
+    if (letterboxd.mode === "public" && !letterboxd.configSegment) {
+      setLetterboxdRows([]);
+      return;
+    }
+    let cancelled = false;
+    buildLetterboxdHomeRows({
+      configSegment: letterboxd.configSegment,
+      selectedCatalogs: letterboxd.selectedCatalogs,
+      hiddenCatalogs: letterboxd.hiddenCatalogs,
+      catalogOrder: letterboxd.catalogOrder,
+      session: letterboxd.session,
+      listRefs: letterboxd.listRefs,
+    })
+      .then((rs) => {
+        if (!cancelled) setLetterboxdRows(rs);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    letterboxd.isActive,
+    letterboxd.mode,
+    letterboxd.configSegment,
+    letterboxd.selectedCatalogs,
+    letterboxd.hiddenCatalogs,
+    letterboxd.catalogOrder,
+    letterboxd.session,
+    letterboxd.listRefs,
+  ]);
+
+  const trackedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (isNuvioProvider || !authKey) {
+      setItems([]);
+      return;
+    }
+    let cancelled = false;
+    const load = () => {
+      libraryIfChanged(authKey)
+        .then((libItems) => {
+          if (cancelled) return;
+          const view = libItems.some(isCorruptAnimeEntry)
+            ? libItems.filter((i) => !isCorruptAnimeEntry(i))
+            : libItems;
+          setItems(view);
+          if (!hideSharedCw && !isNuvioProvider) absorbCloudAnimeCw(view);
+          if (!isNuvioProvider) reconcileRemoteWatched(view);
+          const importKey = `harbor.discover.libImported.${user?._id ?? "anon"}`;
+          let importedSince = 0;
+          try {
+            importedSince = Number(localStorage.getItem(importKey) ?? 0) || 0;
+          } catch {}
+          const resumeEntries: {
+            id: string;
+            ms: number;
+            season?: number;
+            episode?: number;
+            t?: number;
+          }[] = [];
+          for (const i of libItems) {
+            const rawMt = i._mtime as unknown;
+            const mt = typeof rawMt === "number" ? rawMt : Date.parse(String(rawMt ?? ""));
+            // A dismissed card must not get its resume re-created from a library
+            // timestamp; genuine progress is already visible to isCwDismissed.
+            if (i.state?.timeOffset && i.state.timeOffset > 0 && !isCwDismissed(i)) {
+              const vid = i.state.video_id ?? "";
+              const kitsuThreeSeg =
+                /^(kitsu|mal|anilist|anidb):/.test(i._id) && vid.split(":").length === 3;
+              const se = kitsuThreeSeg ? null : episodeFromVideoId(i.state.video_id);
+              const s = i.state.season ?? (kitsuThreeSeg ? 1 : se?.season);
+              const e =
+                i.state.episode ?? (kitsuThreeSeg ? Number(vid.split(":")[2]) : se?.episode);
+              const local = readResumeEntry(i._id, s, e);
+              if (!local || (Number.isFinite(mt) && mt > local.t)) {
+                resumeEntries.push({
+                  id: i._id,
+                  ms: i.state.timeOffset,
+                  season: s,
+                  episode: e,
+                  t: Number.isFinite(mt) ? mt : undefined,
+                });
+              }
+            }
+            if ((i.removed && !i.temp) || trackedRef.current.has(i._id)) continue;
+            trackedRef.current.add(i._id);
+            if (!Number.isFinite(mt) || Date.now() - mt > 14 * 864e5) continue;
+            if (importedSince > 0 && mt <= importedSince) continue;
+            const offset = i.state?.timeOffset ?? 0;
+            const duration = i.state?.duration ?? 0;
+            const progress = duration > 0 ? offset / duration : 0;
+            const flagged = (i.state?.flaggedWatched ?? 0) > 0;
+            if (flagged || progress > 0.85) trackEvent(i._id, "watched", undefined, mt);
+            else if (progress > 0.05) trackEvent(i._id, "play", undefined, mt);
+            else if (!i.temp) trackEvent(i._id, "watchlist", undefined, mt);
+          }
+          saveResumeBatch(resumeEntries);
+          try {
+            localStorage.setItem(importKey, String(Date.now()));
+          } catch {}
+          void repairLibraryNames(authKey, libItems, user?._id ?? "", settings.tmdbKey);
+        })
+        .catch(console.error);
+    };
+    load();
+    if (active) {
+      let debounce: number | null = null;
+      const refresh = () => {
+        if (document.visibilityState !== "visible" || debounce != null) return;
+        debounce = window.setTimeout(() => {
+          debounce = null;
+          load();
+        }, 600);
+      };
+      window.addEventListener("focus", refresh);
+      document.addEventListener("visibilitychange", refresh);
+      const poll = window.setInterval(refresh, 30000);
+      return () => {
+        cancelled = true;
+        if (debounce != null) window.clearTimeout(debounce);
+        window.removeEventListener("focus", refresh);
+        document.removeEventListener("visibilitychange", refresh);
+        window.clearInterval(poll);
+      };
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [authKey, active, hideSharedCw, isNuvioProvider]);
+
+  const [nuvioProfileSwitching, setNuvioProfileSwitching] = useState(false);
+  useEffect(() => {
+    let timer: any = null;
+    const onProfile = () => {
+      setNuvioProfileSwitching(true);
+      setBuildTick((n) => n + 1);
+      clearTimeout(timer);
+      timer = setTimeout(() => setNuvioProfileSwitching(false), 300);
+    };
+    window.addEventListener("harbor:nuvio-profile-changed", onProfile);
+    window.addEventListener("harbor:account-provider-changed", onProfile);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("harbor:nuvio-profile-changed", onProfile);
+      window.removeEventListener("harbor:account-provider-changed", onProfile);
+    };
+  }, []);
+
+  const localCwVer = useSyncExternalStore(subscribeLocalCw, localCwVersion);
+  const manualWatchedVer = useSyncExternalStore(subscribeManualWatched, manualWatchedVersion);
+  const animeDetectVer = useDetectedAnimeVersion();
+  const stremioWatchedIds = useMemo(() => {
+    const s = new Set<string>();
+    for (const i of items) if ((i.state?.flaggedWatched ?? 0) > 0) s.add(i._id);
+    return s;
+  }, [items]);
+  const localCwItems = useMemo<LibraryItem[]>(() => {
+    void localCwVer;
+    return listLocalCwMerged(isNuvioProvider ? false : hideSharedCw)
+      .filter((e) => isNuvioProvider || localCwSourceEnabled(e, settings.cwSources))
+      .map((e) => ({
+        _id: e.id,
+        type: e.type,
+        name: e.name,
+        poster: e.poster,
+        background: e.background,
+        isAnime: e.isAnime,
+        state: {
+          timeOffset: e.positionMs,
+          duration: e.durationMs,
+          season: e.season,
+          episode: e.episode,
+          video_id:
+            e.videoId ??
+            (e.season != null && e.episode != null
+              ? `${e.id}:${e.season}:${e.episode}`
+              : undefined),
+          flaggedWatched:
+            e.durationMs > 0 &&
+            e.positionMs / e.durationMs >=
+              cwFinishedRatio({ _id: e.id, type: e.type, isAnime: e.isAnime })
+              ? 1
+              : 0,
+          lastWatched: new Date(e.t).toISOString(),
+        },
+        upNext: e.type === "series" && e.positionMs === 0,
+        external: (e as any).external,
+        removed: false,
+        temp: false,
+        _ctime: new Date(e.t).toISOString(),
+        _mtime: new Date(e.t).toISOString(),
+        local: true,
+      }));
+  }, [localCwVer, hideSharedCw, activeProfile?.id, isNuvioProvider, settings.cwSources]);
+  // Warm only potential completed/incomplete movie pairs. Matching titles are
+  // discovery hints, NEVER proof; suppression needs verified IMDb/TMDB aliases.
+  useEffect(() => {
+    if (isNuvioProvider) return;
+    const pool = [
+      ...(!hideSharedCw && settings.cwSources.library
+        ? items.filter((i) => !ANIME_CLOUD_ID.test(i._id))
+        : []),
+      ...localCwItems.filter((i) => i.external !== "nuvio"),
+    ];
+    if (!hideSharedCw)
+      pool.push(
+        ...externalCw.filter((row) =>
+          row.external === "trakt"
+            ? settings.cwSources.trakt
+            : row.external === "simkl"
+              ? settings.cwSources.simkl
+              : row.external === "publicmetadb"
+                ? settings.cwSources.publicmetadb
+                : false,
+        ),
+      );
+    const candidates = movieCompletionAliasWarmRows(pool);
+    if (candidates.length > 0)
+      void warmCwAnimeIdentities(candidates, { tmdbKey: settings.tmdbKey }).catch(() => {});
+  }, [
+    items,
+    externalCw,
+    localCwItems,
+    hideSharedCw,
+    isNuvioProvider,
+    settings.cwSources,
+    settings.tmdbKey,
+  ]);
+
+  const continueWatching = useMemo(() => {
+    const disabledSources = new Set<string>();
+    if (!settings.cwSources.simkl) disabledSources.add("simkl");
+    if (!settings.cwSources.trakt) disabledSources.add("trakt");
+    if (!settings.cwSources.publicmetadb) disabledSources.add("publicmetadb");
+
+    const externalAllowed = externalCw.filter((i) => {
+      if (!i.external) return false;
+      if (i.external === "nuvio") return true;
+      if (disabledSources.has(i.external)) return false;
+      if (hideSharedCw) return false;
+      if (i.external === "simkl" || i.external === "trakt" || i.external === "publicmetadb") {
+        if (i.upNext || i.waitingForAir || i.caughtUp) return true;
+        // Completion evidence from an enabled tracker must remain in the pool
+        // until the older local/IMDb/TMDB checkpoint is reconciled.
+        if (isCompletedMovieCheckpoint(i)) return true;
+        // A finished series checkpoint is advancement input, never a static card: keep it so the worker resolves it; display hides it meanwhile.
+        if (i.type === "series") return true;
+        const offset = i.state?.timeOffset ?? 0;
+        const dur = i.state?.duration ?? 0;
+        if (offset <= 0 || (i.state?.flaggedWatched ?? 0) > 0) return false;
+        if (dur > 0 && offset / dur >= cwFinishedRatio(i)) return false;
+      }
+      return true;
+    });
+
+    // Local checkpoints are a source too, since the Nuvio cloud row can lag: a further episode wins, a same-episode pause only when newer.
+    const eligibleExternal: LibraryItem[] = [];
+    const externalByKey = new Map<string, LibraryItem>();
+    for (const i of externalAllowed) {
+      // Only an eligible external checkpoint may suppress the local fallback; a dismissed or filtered row must not hide a valid local one.
+      if (isCwDismissed(i)) continue;
+      if (!isCwMember(i) && !isCwAdvanceSource(i)) continue;
+      if ((settings.animeOnlyInAnimeRoom || settings.hideContent.anime) && isAnimeCwItem(i))
+        continue;
+      eligibleExternal.push(i);
+      for (const key of [i._id, i._id.replace(/^(series|movie|tmdb):/, ""), ...(i.altIds ?? [])])
+        if (!externalByKey.has(key)) externalByKey.set(key, i);
+    }
+    const rankOf = (i: LibraryItem): number =>
+      (i.state?.season ?? 0) * 100000 + (i.state?.episode ?? 0);
+    const suppressedExternal = new Set<LibraryItem>();
+    const localSources = localCwItems.filter((i) => {
+      if (i.type !== "series" || (i.state?.timeOffset ?? 0) <= 0) return false;
+      const keys = [i._id, i._id.replace(/^(series|movie|tmdb):/, ""), ...(i.altIds ?? [])];
+      const ext = keys.map((key) => externalByKey.get(key)).find(Boolean);
+      if (!ext) return true;
+      const localWins = rankOf(i) > rankOf(ext) || (rankOf(i) === rankOf(ext) && isFurther(i, ext));
+      if (localWins) suppressedExternal.add(ext);
+      return localWins;
+    });
+    const effectiveExternal = eligibleExternal.filter((i) => !suppressedExternal.has(i));
+    const cwBase = isNuvioProvider
+      ? [...effectiveExternal, ...localSources]
+      : hideSharedCw
+        ? []
+        : [
+            ...(settings.cwSources.library ? items.filter((i) => !ANIME_CLOUD_ID.test(i._id)) : []),
+            ...effectiveExternal.filter((i) => i.external !== "nuvio"),
+          ];
+    // A finished movie must remain in the source pool long enough to veto an
+    // OLDER incomplete checkpoint (including one under a verified IMDb/TMDB
+    // alias). isCwMember discards finished movies, so reconcile BEFORE it.
+    const cwPool = isNuvioProvider
+      ? cwBase
+      : [...cwBase, ...localCwItems.filter((i) => i.external !== "nuvio")];
+    const eligible = reconcileCompletedMovies(cwPool)
+      .rows.filter(
+        (i) =>
+          (i.type as string) !== "other" &&
+          !i._id.startsWith("iptv:") &&
+          !isCwDismissed(i) &&
+          (isCwMember(i) || isCwAdvanceSource(i)) &&
+          (!isNuvioProvider ? i.external !== "nuvio" : true) &&
+          !((settings.animeOnlyInAnimeRoom || settings.hideContent.anime) && isAnimeCwItem(i)),
+      )
+      .map((i) => ({ i, k: cwSortKey(i) }))
+      .sort((a, b) => b.k - a.k)
+      .map((e) => e.i);
+
+    const manual = manualWatchedLibraryItems();
+    let candidateEligible = eligible;
+    if (manual.length > 0 && !isNuvioProvider) {
+      const manualToAdd: LibraryItem[] = [];
+      for (const m of manual) {
+        if (!isCwMember(m) || isCwDismissed(m) || m.external === "nuvio") continue;
+        if ((settings.animeOnlyInAnimeRoom || settings.hideContent.anime) && isAnimeCwItem(m)) {
+          continue;
+        }
+        if (eligible.some((e) => sameCwCard(e, m))) continue;
+        if (manualToAdd.some((e) => sameCwCard(e, m))) continue;
+        manualToAdd.push(m);
+      }
+      if (manualToAdd.length > 0) candidateEligible = [...eligible, ...manualToAdd];
+    }
+
+    return sortCwFinal(dedupeAnimeCw(candidateEligible)).slice(0, 100);
+  }, [
+    items,
+    externalCw,
+    localCwItems,
+    cwVersion,
+    animeIdsVersion,
+    settings.animeOnlyInAnimeRoom,
+    settings.hideContent.anime,
+    settings.cwSources.trakt,
+    settings.cwSources.simkl,
+    settings.cwSources.publicmetadb,
+    hideSharedCw,
+    animeDetectVer,
+    manualWatchedVer,
+    isNuvioProvider,
+    settings.cwSources,
+  ]);
+  useEffect(() => {
+    cwAnimeVersion(animeIdsVersion);
+  }, [animeIdsVersion]);
+  // Equivalent card arrays may be recreated by provider updates and deduping.
+  // Warm only when a source identity/checkpoint or the account owner changes.
+  const cwWarmBatchKey = useMemo(
+    () =>
+      continueWatching
+        .map((item) => cwWarmIdentityKey(item))
+        .sort()
+        .join("||"),
+    [continueWatching],
+  );
+  const cwWarmOwner = cwCacheOwnerKey();
+  const cwWarmItemsRef = useRef(continueWatching);
+  cwWarmItemsRef.current = continueWatching;
+  useEffect(() => {
+    if (!cwWarmBatchKey) return;
+    cwAnimeWarmStart();
+    void warmCwAnimeIdentities(cwWarmItemsRef.current, { tmdbKey: settings.tmdbKey })
+      .catch(() => {})
+      .finally(cwAnimeWarmEnd);
+  }, [cwWarmBatchKey, cwWarmOwner, settings.tmdbKey]);
+  const resurfaceLibrary = useMemo(() => {
+    const disabledSources = new Set<string>();
+    if (!settings.cwSources.simkl) disabledSources.add("simkl");
+    if (!settings.cwSources.trakt) disabledSources.add("trakt");
+    if (!settings.cwSources.publicmetadb) disabledSources.add("publicmetadb");
+
+    const manual = manualWatchedLibraryItems();
+    if (isNuvioProvider) {
+      const externalSeries = externalCw.filter((i) => {
+        if (!i.external || i.type !== "series") return false;
+        if (disabledSources.has(i.external)) return false;
+        if (i.external === "simkl" || i.external === "trakt" || i.external === "publicmetadb") {
+          if (i.upNext || i.waitingForAir || i.caughtUp) return true;
+          // Finished series checkpoints stay available as advancement inputs.
+          if (i.type === "series") return true;
+          const offset = i.state?.timeOffset ?? 0;
+          const dur = i.state?.duration ?? 0;
+          if (offset <= 0 || (i.state?.flaggedWatched ?? 0) > 0) return false;
+          if (dur > 0 && offset / dur >= cwFinishedRatio(i)) return false;
+        }
+        return i.external === "nuvio" || i.external === "trakt" || i.external === "simkl";
+      });
+      const externalIds = new Set(externalSeries.map((i) => i._id));
+      const cleanExternalIds = new Set(
+        externalSeries.map((i) => i._id.replace(/^(series|movie|tmdb):/, "")),
+      );
+      const nuvioPool = [
+        ...externalSeries,
+        ...localCwItems.filter(
+          (i) =>
+            i.type === "series" &&
+            !externalIds.has(i._id) &&
+            !cleanExternalIds.has(i._id.replace(/^(series|movie|tmdb):/, "")),
+        ),
+      ];
+      if (manual.length === 0) return nuvioPool;
+      const usable = unrepresentedCwItems(manual, nuvioPool);
+      if (usable.length === 0) return nuvioPool;
+      const overrideIds = new Set(usable.map((i) => i._id));
+      return [...nuvioPool.filter((i) => !overrideIds.has(i._id)), ...usable];
+    }
+    const externalForStremio = hideSharedCw
+      ? []
+      : externalCw.filter((i) => {
+          if (!i.external || i.external === "nuvio" || i.type !== "series") return false;
+          return !disabledSources.has(i.external);
+        });
+    const pool = [
+      ...(hideSharedCw || !settings.cwSources.library
+        ? []
+        : items.filter((i) => !ANIME_CLOUD_ID.test(i._id))),
+      ...localCwItems.filter((i) => i.type === "series" && i.external !== "nuvio"),
+      ...externalForStremio,
+    ];
+    if (manual.length === 0) return pool;
+    const usable = unrepresentedCwItems(manual, pool);
+    if (usable.length === 0) return pool;
+    const overrideIds = new Set(usable.map((i) => i._id));
+    return [...pool.filter((i) => !overrideIds.has(i._id)), ...usable];
+  }, [
+    items,
+    localCwItems,
+    manualWatchedVer,
+    isNuvioProvider,
+    externalCw,
+    settings.cwSources,
+    hideSharedCw,
+  ]);
+  const anilistCwIds = useMemo(
+    () =>
+      [
+        ...new Set(
+          continueWatching.filter((i) => /^(kitsu|mal|anilist):/.test(i._id)).map((i) => i._id),
+        ),
+      ].sort(),
+    [continueWatching],
+  );
+  const anilistCwIdsKey = anilistCwIds.join("|");
+  useEffect(() => {
+    if (!anilistConnected) {
+      setAnilistWatchedMap((prev) => (prev.size ? new Map() : prev));
+      return;
+    }
+    let cancelled = false;
+    loadAnilistWatchedMap(anilistCwIds)
+      .then((m) => {
+        if (cancelled) return;
+        setAnilistWatchedMap((prev) => {
+          if (prev.size !== m.size) return m;
+          for (const [id, watched] of m) {
+            const old = prev.get(id);
+            if (!old || old.size !== watched.size) return m;
+            for (const episode of watched) if (!old.has(episode)) return m;
+          }
+          return prev;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [anilistConnected, anilistCwIdsKey, anilistSession]);
+
+  const cwProgressPool = useMemo(
+    () => [...items, ...localCwItems, ...externalCw],
+    [items, localCwItems, externalCw],
+  );
+  const cwItems = useCwAdvance(
+    continueWatching,
+    settings.tmdbKey,
+    settings.cwAdvanceNext,
+    resurfaceLibrary,
+    settings.animeOnlyInAnimeRoom || settings.hideContent.anime ? "exclude" : "all",
+    manualWatchedVer,
+    traktWatched,
+    simklWatchedMap,
+    anilistWatchedMap,
+    simklStatusMap,
+    animeDetectVer,
+    settings.episodeHiding,
+    settings.animeCwEnd,
+    cwProgressPool,
+  );
+
+  const copyCurrentCw = useCallback(async (): Promise<boolean> => {
+    const sources = {
+      library:
+        !isNuvioProvider && !hideSharedCw && settings.cwSources.library
+          ? items.filter((item) => !ANIME_CLOUD_ID.test(item._id))
+          : [],
+      local: isNuvioProvider ? [] : localCwItems.filter((item) => item.external !== "nuvio"),
+      external: externalCw.filter((item) =>
+        item.external === "nuvio"
+          ? isNuvioProvider
+          : !isNuvioProvider &&
+            !hideSharedCw &&
+            (item.external === "simkl"
+              ? settings.cwSources.simkl
+              : item.external === "trakt"
+                ? settings.cwSources.trakt
+                : item.external === "publicmetadb"
+                  ? settings.cwSources.publicmetadb
+                  : false),
+      ),
+      manual: isNuvioProvider ? [] : manualWatchedLibraryItems(),
+    };
+    const snapshot = buildCwShareSnapshot({
+      sources,
+      eligible: continueWatching,
+      displayed: cwItems,
+      flags: {
+        perProfile: settings.cwPerProfile,
+        sharedHidden: hideSharedCw,
+        accountProvider: settings.accountProvider,
+        enabledSources: {
+          library: settings.cwSources.library,
+          local: settings.cwSources.local,
+          trakt: settings.cwSources.trakt,
+          simkl: settings.cwSources.simkl,
+          publicmetadb: settings.cwSources.publicmetadb,
+        },
+      },
+    });
+    return copyText(JSON.stringify(snapshot, null, 2));
+  }, [
+    items,
+    localCwItems,
+    externalCw,
+    continueWatching,
+    cwItems,
+    isNuvioProvider,
+    hideSharedCw,
+    settings.cwSources,
+    settings.accountProvider,
+    settings.cwPerProfile,
+  ]);
+
+  useEffect(() => {
+    void detectAnimeForCw(items);
+  }, [items]);
+
+  // The IMDb anime can be detected while its TMDB CW alias is still unknown.
+  // Verify external IDs for watched entries, then re-filter on detection bump.
+  useEffect(() => {
+    if (!settings.animeOnlyInAnimeRoom && !settings.hideContent.anime) return;
+    void warmCwAnimeRoomAliases(
+      cwProgressPool.filter((item) => isCwMember(item)),
+      settings.tmdbKey,
+    );
+  }, [
+    cwProgressPool,
+    settings.animeOnlyInAnimeRoom,
+    settings.hideContent.anime,
+    settings.tmdbKey,
+    animeDetectVer,
+  ]);
+
+  useEffect(() => {
+    publishResumeStates(cwItems);
+  }, [cwItems]);
+
+  const onDismissCw = useCallback(
+    (item: LibraryItem) => {
+      if (item.cwMembers?.length) return dismissCw(item, authKey);
+      if (item.manualWatched) {
+        dismissManualWatched(item._id, { acknowledged: true });
+        return;
+      }
+      if (
+        isNuvioProvider ||
+        item.external === "nuvio" ||
+        (isNuvioSignedIn() && isNuvioProviderActive())
+      ) {
+        const slot = resolveNuvioProfileIndex();
+        removeExternalCwItem(item);
+        clearLocalCw(item._id, `nuvio-${slot}`);
+        clearLocalCw(item._id);
+        const se = episodeFromVideoId(item.state?.video_id);
+        const season = item.state?.season ?? se?.season;
+        const episode = item.state?.episode ?? se?.episode;
+        clearResume(item._id, undefined, undefined, `nuvio-${slot}`);
+        clearResume(item._id);
+        dismissCw(item, authKey);
+        void deleteWatchProgressFromNuvio(slot, item._id, undefined, season, episode);
+        return;
+      }
+      if (item.local) {
+        clearLocalCw(item._id);
+        dismissCw(item, authKey);
+        return;
+      }
+      clearLocalCw(item._id, { acknowledged: true });
+      dismissCw(item, authKey, { acknowledged: true });
+    },
+    [authKey, isNuvioProvider],
+  );
+
+  const { items: favItems } = useMediaFavorites();
+  const { items: localItems } = useLocalWatchlist();
+  const personalRows = useMemo<HomeRow[]>(() => {
+    const toMetas = (m: Map<string, MediaEntry>): Meta[] =>
+      [...m.values()]
+        .sort((a, b) => b.addedAt - a.addedAt)
+        .map((e) => ({
+          id: e.id,
+          type: e.type,
+          name: e.name,
+          poster: e.poster,
+          addonOrigin: e.addonOrigin,
+          videos: e.videos,
+        }));
+    const out: HomeRow[] = [];
+    if (favItems.size > 0) {
+      out.push({
+        key: "harbor-favorites",
+        type: "movie",
+        name: "Favorites",
+        metas: toMetas(favItems),
+        page: 1,
+        hasMore: false,
+        noDedup: true,
+      });
+    }
+    if (localItems.size > 0) {
+      out.push({
+        key: "harbor-watchlist",
+        type: "movie",
+        name: "My Watchlist",
+        metas: toMetas(localItems),
+        page: 1,
+        hasMore: false,
+        noDedup: true,
+      });
+    }
+    return out;
+  }, [favItems, localItems]);
+
+  const studio = useIsStudio();
+  const kid = useActiveKid() != null;
+  // A Home of the user's own tiles takes the place of the usual one. A kid's Home stays as it is.
+  const tilesAllowed = !kid && settings.homeMode !== "classic";
+  const tilesOn = tilesAllowed && !!settings.homeRows.tilesOn;
+  const tiles = useMemo(() => readTiles(settings.homeRows.tiles), [settings.homeRows.tiles]);
+  const savedHomeRows = useMemo(
+    () => (tilesOn ? tileCustomization(settings.homeRows, tiles) : settings.homeRows),
+    [tilesOn, settings.homeRows, tiles],
+  );
+
+  const heroSourceRow = useMemo<HomeRow | null>(() => {
+    const key = savedHomeRows.heroSource;
+    if (!key) return null;
+    const all = [
+      ...seasonalRows,
+      ...personalRows,
+      ...traktRows,
+      ...simklRows,
+      ...letterboxdRows,
+      ...rows,
+      ...animeRows,
+    ];
+    const hit = all.find((r) => r.key === key);
+    return hit && hit.metas.some((m) => m.background || m.poster) ? hit : null;
+  }, [
+    savedHomeRows.heroSource,
+    seasonalRows,
+    personalRows,
+    traktRows,
+    simklRows,
+    letterboxdRows,
+    rows,
+    animeRows,
+  ]);
+
+  const watchedFlags = useWatchedFlagIds();
+  const movieWatchedIds = useMovieWatchedIds();
+  const heroWatched = useMemo(() => {
+    const traktKeys = collapseWatchedKeys(traktWatched);
+    return (m: Meta) =>
+      isTitleWatched(m, {
+        traktKeys,
+        localWatched,
+        stremioWatched: stremioWatchedIds,
+        watchedFlags,
+        movieWatched: movieWatchedIds,
+      }) ||
+      simklWatchedForId(simklWatchedMap, m.id).size > 0 ||
+      (m.type === "movie" && statusForId(simklStatusMap, m.id) === "completed");
+  }, [
+    traktWatched,
+    localWatched,
+    stremioWatchedIds,
+    simklWatchedMap,
+    simklStatusMap,
+    watchedFlags,
+    movieWatchedIds,
+  ]);
+
+  const heroSlides = useMemo<Slide[]>(() => {
+    const skipWatched = settings.hideWatchedInHero;
+    const watched = (m: Meta) => skipWatched && heroWatched(m);
+    const seen = new Set<string>();
+    const out: Slide[] = [];
+    const push = (m: Meta) => {
+      if (typeof m.id !== "string" || seen.has(m.id)) return;
+      seen.add(m.id);
+      const fm = m as typeof m & {
+        rank?: number;
+        rankLabel?: string;
+        sources?: Array<{ label: string; rank: number }>;
+      };
+      out.push({
+        meta: m,
+        rank: {
+          label: fm.rankLabel ?? (m.type === "series" ? "TV" : "Movies"),
+          position: fm.rank ?? out.length + 1,
+          sources: fm.sources,
+        },
+      });
+    };
+    const ordered = (metas: Meta[]) => [
+      ...metas.filter((m) => m.background),
+      ...metas.filter((m) => !m.background && m.poster),
+    ];
+    if (heroSourceRow) {
+      for (const m of ordered(heroSourceRow.metas)) {
+        if (watched(m)) continue;
+        push(m);
+        if (out.length >= 4) break;
+      }
+    } else if (skipWatched && heroRows.length > 0) {
+      for (const key of heroRows) {
+        const row = rows.find((r) => r.key === key);
+        const next = row?.metas.find(
+          (m) =>
+            typeof m.id === "string" &&
+            (m.background || m.poster) &&
+            !seen.has(m.id) &&
+            !watched(m),
+        );
+        if (next) push(next);
+        if (out.length >= 4) break;
+      }
+      // A degraded rebuild can drop the remembered source rows while the pool is
+      // still valid; fall back to it so the hero never disappears this way.
+      if (out.length < 4) {
+        for (const m of heroPool) {
+          if (watched(m)) continue;
+          push(m);
+          if (out.length >= 4) break;
+        }
+      }
+    } else {
+      for (const m of heroPool) {
+        if (watched(m)) continue;
+        push(m);
+        if (out.length >= 4) break;
+      }
+    }
+    return out;
+  }, [heroPool, heroSourceRow, heroRows, rows, settings.hideWatchedInHero, heroWatched]);
+
+  const scrollRef = useRef<HTMLElement>(null);
+  const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
+  const scrollCb = useCallback((el: HTMLElement | null) => {
+    (scrollRef as { current: HTMLElement | null }).current = el;
+    setScrollEl(el);
+  }, []);
+  useScrollMemory("home", scrollRef, active);
+
+  const homeResetTick = useHomeResetTick();
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
+  }, [homeResetTick]);
+
+  const shownRows = useHideAnimeRows(rows);
+  const shownHeroSlides = useHideAnimeSlides(heroSlides);
+  const showHero = !heroReady || shownHeroSlides.length > 0 || editMode;
+
+  // Studio opens with its own default rows, unless an order from before them is saved. A kid's
+  // Home stays as it is.
+  const defaultRows =
+    studio &&
+    !kid &&
+    !tilesOn &&
+    settings.homeMode !== "classic" &&
+    usesHomeDefaults(settings.homeRows);
+  const { leading: ownRows, trailing: extraRows } = useExtraRows(
+    defaultRows || tilesOn,
+    savedHomeRows,
+  );
+
+  const displayed = useMemo(() => {
+    const FIRST_PAGE = 20;
+    const seen = new Set<string>();
+    for (const s of shownHeroSlides) seen.add(s.meta.id);
+    const isClassic = settings.homeMode === "classic";
+    if (isClassic || defaultRows || tilesOn) {
+      const top10 = defaultRows || tilesOn ? homeTop10([...extraRows, ...shownRows]) : [];
+      return { top10, top10Title: "", rest: shownRows };
+    }
+    const firstRow = shownRows[0];
+    const firstRowHead = (firstRow?.metas ?? []).slice(0, FIRST_PAGE);
+    const top10 = firstRowHead
+      .filter((m) => typeof m.id === "string" && !seen.has(m.id))
+      .slice(0, 10);
+    for (const m of top10) seen.add(m.id);
+    const rest: HomeRow[] = [];
+    for (const row of shownRows.slice(1)) {
+      const head = row.metas.slice(0, FIRST_PAGE);
+      const tail = row.metas.slice(FIRST_PAGE);
+      const filteredHead = row.noDedup ? head : head.filter((m) => !seen.has(m.id));
+      if (!row.noDedup && filteredHead.length < 4) continue;
+      for (const m of filteredHead) seen.add(m.id);
+      rest.push({ ...row, metas: [...filteredHead, ...tail] });
+    }
+    return { top10, top10Title: firstRow?.name ?? "", rest };
+  }, [shownRows, shownHeroSlides, settings.homeMode, defaultRows, tilesOn, extraRows]);
+
+  const top10 = displayed.top10;
+  useEffect(() => {
+    setTop10Metas(top10);
+  }, [top10]);
+  const restRows = displayed.rest;
+  const top10Source = shownRows[0]?.name ?? "";
+  const top10Title = top10Source.toLowerCase().includes("top")
+    ? t(top10Source)
+    : t("Top 10 {name}", { name: t(top10Source) });
+
+  // Studio opens with the rows the iPhone opens with. They lead a saved order that does not name them.
+  const leadRows = useMemo(
+    () => (studio ? [...ownRows, ...seasonalRows] : seasonalRows),
+    [studio, ownRows, seasonalRows],
+  );
+  const homeRowsCustom = useMemo(
+    () => leadWithUnplacedRows(savedHomeRows, leadRows),
+    [savedHomeRows, leadRows],
+  );
+  // Outside Studio the new episodes belong to Continue Watching and are no tile of their own.
+  const newEpisodesHidden = (studio ? homeRowsCustom : settings.homeRows).hidden.includes(
+    "new-episodes",
+  );
+  const {
+    episodes: newEpisodes,
+    dismissOne: dismissNewEpisode,
+    dismissAll: dismissAllNewEpisodes,
+  } = useNewEpisodes(cwItems, !studio && settings.homeNewEpisodes && !newEpisodesHidden);
+  useEpisodeRows(
+    items,
+    cwItems,
+    studio && !(newEpisodesHidden && isRowHidden(homeRowsCustom, "coming-up")),
+  );
+  useEpisodeNotices(cwItems);
+
+  const sourceRows = useMemo<HomeRow[]>(() => {
+    const uniqueSources = new Map<string, SourceRow>();
+    for (const sr of homeRowsCustom.customSources || []) {
+      if (!uniqueSources.has(sr.id)) uniqueSources.set(sr.id, sr);
+    }
+    return Array.from(uniqueSources.values()).map((sr) => ({
+      key: `source-${sr.id}`,
+      type: "movie",
+      name: sr.title,
+      metas: [],
+      page: 1,
+      hasMore: false,
+      sourceRow: sr,
+      noDedup: true,
+    }));
+  }, [homeRowsCustom.customSources]);
+
+  const customLists = useCustomLists();
+  const listHomeRows = useMemo<HomeRow[]>(() => {
+    const ids = tilesOn ? customLists.map((l) => l.id) : (homeRowsCustom.listRows ?? []);
+    if (ids.length === 0) return [];
+    const byId = new Map(customLists.map((l) => [l.id, l]));
+    const out: HomeRow[] = [];
+    for (const id of ids) {
+      const l = byId.get(id);
+      if (!l || l.items.length === 0) continue;
+      out.push({
+        key: `list-${l.id}`,
+        type: "movie",
+        name: l.name,
+        metas: l.items.map((it) => ({
+          id: it.id,
+          type: it.type,
+          name: it.name,
+          poster: it.poster,
+        })),
+        page: 1,
+        hasMore: false,
+        noDedup: true,
+      });
+    }
+    return out;
+  }, [customLists, homeRowsCustom.listRows, tilesOn]);
+  const availableListRows = useMemo(
+    () =>
+      customLists
+        .filter((l) => l.items.length > 0 && !(homeRowsCustom.listRows ?? []).includes(l.id))
+        .map((l) => ({ id: l.id, name: l.name })),
+    [customLists, homeRowsCustom.listRows],
+  );
+
+  const homeCollections = useCollectionRowsForPage("home");
+  const collectionHomeRows = useMemo<HomeRow[]>(
+    () =>
+      homeCollections
+        .filter((c) => c.items.length > 0)
+        .map((c) => ({
+          key: `collection-${c.id}`,
+          type: "movie" as const,
+          name: c.name,
+          metas: c.items.map((it) => ({
+            id: it.id,
+            type: it.type,
+            name: it.name,
+            poster: it.poster,
+          })),
+          page: 1,
+          hasMore: false,
+          noDedup: true,
+        })),
+    [homeCollections],
+  );
+
+  const pinnedRows = usePinnedRows();
+  const filterableRows = useMemo(
+    () => [
+      ...seasonalRows,
+      ...listHomeRows,
+      ...collectionHomeRows,
+      ...pinnedRows,
+      ...arabicRows,
+      ...russianRows,
+      ...personalRows,
+      ...traktRows,
+      ...simklRows,
+      ...letterboxdRows,
+      ...restRows,
+      ...animeRows,
+    ],
+    [
+      seasonalRows,
+      listHomeRows,
+      collectionHomeRows,
+      pinnedRows,
+      arabicRows,
+      russianRows,
+      personalRows,
+      traktRows,
+      simklRows,
+      letterboxdRows,
+      restRows,
+      animeRows,
+    ],
+  );
+  const ordinaryRows = useHideAnimeRows(filterableRows);
+  const cwHidden = homeRowsCustom.hidden.includes("cw");
+  // A profile that keeps the shared library out of Continue Watching keeps it out of here too.
+  const watchedPool = hideSharedCw ? localCwItems : cwProgressPool;
+  const finished = useFinishedRow(watchedPool, cwItems, {
+    listed: !kid,
+    wanted: !kid && (tilesOn || !cwHidden) && !isRowHidden(homeRowsCustom, FINISHED_ROW),
+    active,
+    watched: heroWatched,
+  });
+  const becauseRow = useBecauseRow(watchedPool, cwItems, {
+    listed: defaultRows || tilesOn,
+    wanted: (defaultRows ? !cwHidden : tilesOn) && !isRowHidden(homeRowsCustom, BECAUSE_ROW),
+    taken: finished.taken,
+    ready: finished.settled,
+  });
+  const moodRows = useMoodRows(cwItems, {
+    listed: !kid,
+    wanted: [
+      !kid && !isRowHidden(homeRowsCustom, MOOD_ROW),
+      !kid && !isRowHidden(homeRowsCustom, MOOD_MORE_ROW),
+    ],
+    active,
+    resetTick: homeResetTick,
+    watched: heroWatched,
+  });
+  const lovedRow = useLovedRow(watchedPool, { listed: defaultRows || tilesOn });
+  const learnRow = useLearnRow({ listed: defaultRows || tilesOn });
+  const shownFilterableRows = useMemo(
+    () => [...(studio ? [] : ownRows), ...ordinaryRows, ...extraRows],
+    [studio, ownRows, ordinaryRows, extraRows],
+  );
+  const allCustomizableRows = useMemo(() => {
+    const all: HomeRow[] = [
+      ...(studio ? ownRows : []),
+      ...libraryGroupHomeRows(settings.libraryGroups, settings.libraryGroupSections).map((row) => ({
+        key: row.key,
+        type: "movie" as const,
+        name: row.name,
+        metas: [],
+        page: 1,
+        hasMore: false,
+        libraryGroups: row.groups,
+        noDedup: true,
+      })),
+      ...sourceRows,
+      ...shownFilterableRows,
+      ...becauseRow,
+      ...finished.row,
+      ...moodRows,
+      ...lovedRow,
+      ...learnRow,
+    ];
+    return defaultRows ? orderHomeDefaults(all) : all;
+  }, [
+    studio,
+    defaultRows,
+    ownRows,
+    sourceRows,
+    shownFilterableRows,
+    becauseRow,
+    finished.row,
+    moodRows,
+    lovedRow,
+    learnRow,
+    settings.libraryGroups,
+    settings.libraryGroupSections,
+  ]);
+  const visibleRows = useMemo(() => {
+    const shown = applyHomeRowCustomization(allCustomizableRows, homeRowsCustom, false);
+    if (!defaultRows) return shown;
+    return dropHomeRepeats(
+      shown,
+      homeRowsCustom,
+      shownHeroSlides.map((slide) => slide.meta),
+    );
+  }, [allCustomizableRows, homeRowsCustom, defaultRows, shownHeroSlides]);
+  // Search puts these on its wall instead of asking for titles of its own.
+  useEffect(() => {
+    const heads = visibleRows.map((row) => row.metas.slice(0, 8));
+    noteLoadedTitles(activeProfile?.id ?? "", [
+      ...shownHeroSlides.map((slide) => slide.meta),
+      ...interleave(heads),
+    ]);
+  }, [visibleRows, shownHeroSlides, activeProfile?.id]);
+  const editRows = useMemo(
+    () => applyHomeRowCustomization(allCustomizableRows, homeRowsCustom, true),
+    [allCustomizableRows, homeRowsCustom],
+  );
+  const orderKeys = useMemo(
+    () => effectiveOrder(editRows, homeRowsCustom),
+    [editRows, homeRowsCustom],
+  );
+
+  // The tiles are a Home of their own, so a reset of the usual one leaves them be.
+  const resetHome = useCallback(
+    () => update({ homeRows: { ...resetHomeRows(), tiles: settings.homeRows.tiles } }),
+    [update, settings.homeRows.tiles],
+  );
+  const {
+    handleMove,
+    handleToggleHidden,
+    handleRename,
+    handleToggleNumerals,
+    handleToggleHero,
+    handleAddListRow,
+    handleTogglePlaySquare,
+    handleToggleMoreInfo,
+    handleToggleCwTop,
+    handleToggleAddonNames,
+    handleSaveCustomSources,
+    handleDeleteCustomSource,
+    handleEditFolderImages,
+  } = useHomeRowEdits({ leadRows, rows: editRows });
+
+  // Harbor's own rows sit right under Continue Watching for as long as they lead the order.
+  const listedRows = editMode ? editRows : visibleRows;
+  const splitRows = useCallback(
+    (list: HomeRow[]): [HomeRow[], HomeRow[], HomeRow[]] => {
+      if (defaultRows) return splitHomeDefaults(list);
+      const ownRun = studio ? list.findIndex((row) => !row.kind) : 0;
+      return ownRun < 0 ? [list, [], []] : [list.slice(0, ownRun), [], list.slice(ownRun)];
+    },
+    [studio, defaultRows],
+  );
+  const [topRows, middleRows, lowerRows] = useMemo(
+    () => splitRows(listedRows),
+    [splitRows, listedRows],
+  );
+
+  const enabledServices = useMemo(
+    () =>
+      settings.tmdbKey
+        ? (Object.keys(settings.streaming) as StreamingService[]).filter(
+            (s) => settings.streaming[s],
+          )
+        : [],
+    [settings.tmdbKey, settings.streaming],
+  );
+
+  const cwTop = !!homeRowsCustom.cwTop;
+
+  useLayoutEffect(() => {
+    if (cwHidden || nuvioProfileSwitching) return;
+    cwCaptureCohort(cwItems);
+  }, [cwItems, cwHidden, nuvioProfileSwitching]);
+
+  useEffect(() => {
+    if (cwHidden || nuvioProfileSwitching) return;
+    if (cwItems.length > 0) cwMarkFirstVisible();
+  }, [cwItems, cwHidden, nuvioProfileSwitching]);
+
+  const cwVisibleRef = useRef<{ ids: string; progress: string; data: string } | null>(null);
+  useEffect(() => {
+    if (cwHidden || nuvioProfileSwitching) return;
+    if (cwItems.length === 0) {
+      if (cwVisibleRef.current?.ids) cwMutation("empty");
+      cwVisibleRef.current = { ids: "", progress: "", data: "" };
+      cwMarkEmptyState();
+      return;
+    }
+    const visible = cwItems.slice(0, 12);
+    const ids = visible.map((item) => item._id).join("|");
+    const progress = visible
+      .map(
+        (item) =>
+          `${item._id}:${item.state?.season ?? ""}:${item.state?.episode ?? ""}:${
+            item.state?.video_id ?? ""
+          }|${item.upNext ? 1 : 0}|${item.waitingForAir ? 1 : 0}`,
+      )
+      .join("~");
+    const data = visible
+      .map((item) => `${item._id}:${item.name}:${item.poster ?? ""}:${item.background ?? ""}`)
+      .join("~");
+    const previous = cwVisibleRef.current;
+    cwVisibleRef.current = { ids, progress, data };
+    if (!previous) return;
+    if (previous.ids !== ids) {
+      const before = new Set(previous.ids ? previous.ids.split("|") : []);
+      const after = new Set(ids.split("|"));
+      const added = [...after].some((id) => !before.has(id));
+      const removed = [...before].some((id) => !after.has(id));
+      cwMutation(added && removed ? "replace" : removed ? "removal" : added ? "insert" : "reorder");
+    } else if (previous.progress !== progress) {
+      cwMutation("progress");
+    } else if (previous.data !== data) {
+      cwMutation("enrichment");
+    }
+  }, [cwItems, cwHidden, nuvioProfileSwitching]);
+
+  // Studio: the hero opens on what is being watched, live channels included, then the picks.
+  const liveRecent = useRecentLiveChannels(studio ? 6 : 0);
+  const homeLoading =
+    rows.length === 0 &&
+    traktRows.length === 0 &&
+    simklRows.length === 0 &&
+    animeRows.length === 0 &&
+    arabicRows.length === 0 &&
+    russianRows.length === 0;
+  const tileRows = useMemo(
+    () => new Map(allCustomizableRows.map((row) => [row.key, row])),
+    [allCustomizableRows],
+  );
+  const bannerMetas = useCallback(
+    (source: string) => {
+      if (source !== MIX_BANNER && source !== PICKS_BANNER)
+        return bannerSlidesOf(tileRows.get(source)?.metas ?? []).map((slide) => slide.meta);
+      const picks = shownHeroSlides.map((slide) => slide.meta);
+      return source === PICKS_BANNER ? picks : withWatching(cwItems, picks);
+    },
+    [tileRows, shownHeroSlides, cwItems],
+  );
+  const lead = tilesOn ? leadBanner(tiles) : null;
+  const leadSlides = useMemo<Slide[]>(() => {
+    const source = lead?.source;
+    return !source || source === MIX_BANNER || source === PICKS_BANNER
+      ? shownHeroSlides
+      : bannerSlidesOf(tileRows.get(source)?.metas ?? []);
+  }, [lead?.source, shownHeroSlides, tileRows]);
+  const studioHeroSlides = useMemo(() => {
+    if (!studio) return [];
+    const watching = tilesOn ? lead?.source === MIX_BANNER : !cwHidden;
+    return buildStudioHeroSlides(
+      watching ? cwItems : [],
+      tilesOn && !watching ? [] : liveRecent,
+      leadSlides,
+    );
+  }, [studio, tilesOn, lead?.source, cwHidden, cwItems, liveRecent, leadSlides]);
+  const tileEditing = editMode && tilesOn;
+  const heroOff = homeRowsCustom.hidden.includes("hero") || tileEditing;
+  const heroWaiting = lead ? homeLoading : !heroReady;
+  const heroSlideCount = studio ? studioHeroSlides.length : leadSlides.length;
+  const heroShown = heroWaiting || heroSlideCount > 0 || editMode;
+  const heroOnTop = !cwTop && settings.homeMode !== "classic" && !heroOff && heroShown;
+
+  const tileEdits = useTileEdits(() => {
+    const [top, middle, rest] = splitRows(visibleRows).map((list) =>
+      list.map((row) => ({
+        key: row.key,
+        rank: row.rank,
+        ranked: isRowRanked(homeRowsCustom, row),
+      })),
+    );
+    return tilesFromHome({
+      banner: heroOff
+        ? null
+        : (settings.homeRows.heroSource ?? (studio ? MIX_BANNER : PICKS_BANNER)),
+      continueWatching: !cwHidden,
+      continueFirst: cwTop,
+      top,
+      streaming: enabledServices.length > 0,
+      middle,
+      top10:
+        !defaultRows && top10.length >= 10 && !homeRowsCustom.hidden.includes("top10")
+          ? (shownRows[0]?.key ?? null)
+          : null,
+      collections: !!settings.tmdbKey && !homeRowsCustom.hidden.includes("collections"),
+      rest,
+    });
+  });
+
+  // What came since the last edit, also from another device, is offered first in the picker.
+  const rowsPid = activeProfile?.id ?? "default";
+  const knownRows = useMemo(
+    () => (tileEditing ? readKnownRows(rowsPid) : null),
+    [tileEditing, rowsPid],
+  );
+  const freshRows = useMemo(
+    () => newRowKeys(tileRows.values(), knownRows, tiles),
+    [tileRows, knownRows, tiles],
+  );
+
+  const cwBlock =
+    cwHidden && (!editMode || tilesOn) ? null : (
+      <div data-scroll-anchor="cw">
+        {editMode && (
+          <PinnedRowControls
+            label={t("Continue Watching")}
+            hidden={cwHidden}
+            onToggleHidden={() => handleToggleHidden("cw")}
+          />
+        )}
+        {!cwHidden && (
+          <Profiled id="home.continue-watching">
+            <CWSection
+              signedIn={isNuvioProvider ? isNuvioProviderActive() && isNuvioSignedIn() : !!authKey}
+              isNuvio={isNuvioProvider}
+              items={cwItems}
+              watchedSet={traktWatched}
+              onDismiss={onDismissCw}
+              onCopyCw={copyCurrentCw}
+              loading={nuvioProfileSwitching}
+            />
+          </Profiled>
+        )}
+        {!studio && settings.homeNewEpisodes && !newEpisodesHidden && (
+          <NewEpisodesSection
+            episodes={newEpisodes}
+            onDismissOne={dismissNewEpisode}
+            onDismissAll={dismissAllNewEpisodes}
+          />
+        )}
+      </div>
+    );
+
+  const rowsProps = {
+    editMode,
+    customization: homeRowsCustom,
+    orderKeys,
+    onMove: handleMove,
+    onToggleHidden: handleToggleHidden,
+    onRename: handleRename,
+    onToggleNumerals: handleToggleNumerals,
+    onToggleHero: handleToggleHero,
+    onLoadMore: loadMore,
+    onDeleteCustomSource: handleDeleteCustomSource,
+    onEditFolderImages: handleEditFolderImages,
+    hideWatched: settings.hideWatchedInCatalogs,
+    watchedSet: traktWatched,
+    localWatched,
+    stremioWatched: stremioWatchedIds,
+    homeLanguages: settings.homeLanguages,
+  };
+
+  const streamingRow = studio ? (
+    <StreamingMixRow services={enabledServices} />
+  ) : (
+    <StreamingRail services={enabledServices} />
+  );
+
+  const top10Tag = (
+    <RowAddonTag
+      label={homeRowAddonLabel(
+        shownRows[0] ?? {},
+        top10Title,
+        editMode || !!homeRowsCustom.addonNames,
+      )}
+    />
+  );
+
+  if (selfStarted !== null)
+    recordRender("home.self-calculation-attempt", performance.now() - selfStarted);
+  return (
+    <main
+      ref={scrollCb}
+      className={
+        studio
+          ? `flex-1 overflow-y-auto overflow-x-hidden px-[var(--studio-home-x)] pb-16 ${heroOnTop ? "pt-0" : "pt-16"}`
+          : "flex-1 overflow-y-auto overflow-x-hidden px-5 pt-24 pb-14 sm:px-8 lg:px-[var(--page-x,3rem)] lg:pt-28"
+      }
+      style={studio ? ({ "--studio-home-x": "var(--studio-page-x)" } as CSSProperties) : undefined}
+    >
+      <ScrollRootContext.Provider value={scrollEl}>
+        <div
+          {...contentDrag}
+          data-home-mixed={studio ? "" : undefined}
+          className={studio ? "relative flex flex-col gap-[34px]" : "relative flex flex-col gap-12"}
+          style={
+            studio
+              ? ({ "--poster-radius": `${homeRadius(settings)}px` } as CSSProperties)
+              : undefined
+          }
+        >
+          {editMode && (
+            <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center pe-4 ps-[calc(var(--studio-rail-w,0px)+1rem)]">
+              <div className="pointer-events-auto rounded-xl border border-edge-soft bg-canvas/95 px-3 py-2 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.75)] backdrop-blur-md">
+                {tileEditing ? (
+                  <TileBar
+                    count={tiles.length}
+                    fresh={freshRows.size}
+                    edits={tileEdits}
+                    onAddSource={() => setAddSourceModalOpen(true)}
+                    onDone={() => {
+                      tileEdits.finish();
+                      if (!homeLoading) noteKnownRows(rowsPid, tileRows.keys());
+                      setEditMode(false);
+                    }}
+                  />
+                ) : (
+                  <CustomizeBar
+                    editMode={editMode}
+                    customization={homeRowsCustom}
+                    onToggleEdit={() => setEditMode((v) => !v)}
+                    onReset={resetHome}
+                    onAddTile={tilesAllowed ? tileEdits.start : undefined}
+                    onToggleBanner={
+                      settings.homeMode === "classic" ? undefined : () => handleToggleHidden("hero")
+                    }
+                    onAddSource={() => setAddSourceModalOpen(true)}
+                    availableListRows={availableListRows}
+                    onAddListRow={handleAddListRow}
+                    onTogglePlaySquare={handleTogglePlaySquare}
+                    onToggleMoreInfo={handleToggleMoreInfo}
+                    onToggleCwTop={handleToggleCwTop}
+                    onToggleAddonNames={handleToggleAddonNames}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+          {cwTop && <HomeLook studio={studio}>{cwBlock}</HomeLook>}
+          {studio && settings.homeMode !== "classic" && !heroOff && heroShown && (
+            <div data-scroll-anchor="hero" data-tv-hero-zone className="relative">
+              {editMode && (
+                <PinnedRowControls
+                  label={t("Featured hero")}
+                  hidden={false}
+                  onToggleHidden={() => handleToggleHidden("hero")}
+                />
+              )}
+              <div
+                className="-mx-[var(--studio-home-x)] -mb-2.5"
+              >
+                <Profiled id="home.hero">
+                  <StudioHero
+                    slides={studioHeroSlides}
+                    playTrailers={settings.heroTrailers}
+                    onDismissCw={onDismissCw}
+                  >
+                    {/* Midwinter (or another season) sits right above Customize home. */}
+                    <div
+                      className="pointer-events-none absolute bottom-2 end-[var(--studio-home-x)] z-20 flex w-[min(360px,38%)] flex-col items-end gap-2.5"
+                    >
+                      {seasonalInvitation && seasonalInvitationPlacement === "small" && (
+                        <div
+                          data-hero-overlay-slot="seasonal"
+                          className="flex w-full justify-end [&>*]:pointer-events-auto"
+                        >
+                          {seasonalInvitation}
+                        </div>
+                      )}
+                      {!editMode && (
+                        <div className="pointer-events-auto">
+                          <CustomizeBar
+                            plain
+                            editMode={editMode}
+                            customization={homeRowsCustom}
+                            onToggleEdit={() => setEditMode((v) => !v)}
+                            onReset={resetHome}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </StudioHero>
+                </Profiled>
+              </div>
+            </div>
+          )}
+          {!studio &&
+            settings.homeMode !== "classic" &&
+            !heroOff &&
+            (tilesOn ? heroShown : showHero) && (
+              <div
+                data-scroll-anchor="hero"
+                data-tv-hero-zone
+                className={`relative ${heroFull ? `${cwTop ? "" : "-mt-24 lg:-mt-28"} -mb-12 harbor-hero-full` : ""}`}
+              >
+                {editMode && (
+                  <PinnedRowControls
+                    label={t("Featured hero")}
+                    hidden={false}
+                    onToggleHidden={() => handleToggleHidden("hero")}
+                  />
+                )}
+                <Profiled id="home.hero">
+                  <HeroCarousel
+                    slides={leadSlides}
+                    full={heroFull}
+                    fullQuality={settings.heroFullQuality}
+                    playTrailers={settings.heroTrailers}
+                    bottomAlign
+                    playSquare={!!homeRowsCustom.playButtonSquare}
+                    moreInfo={!!homeRowsCustom.secondaryMoreInfo}
+                  />
+                </Profiled>
+                {!editMode && (
+                  <div className="pointer-events-none absolute -bottom-3 end-5 z-20 flex justify-end [&>*]:pointer-events-auto">
+                    <CustomizeBar
+                      editMode={editMode}
+                      customization={homeRowsCustom}
+                      onToggleEdit={() => setEditMode((v) => !v)}
+                      onReset={resetHome}
+                    />
+                  </div>
+                )}
+                {seasonalInvitation && seasonalInvitationPlacement === "small" && (
+                  <div
+                    data-hero-overlay-slot="seasonal"
+                    className="pointer-events-none absolute end-5 top-5 z-20 flex w-[min(360px,42%)] [[data-theme-layout=topdock]_&]:top-20 justify-end [&>*]:pointer-events-auto"
+                  >
+                    {seasonalInvitation}
+                  </div>
+                )}
+              </div>
+            )}
+          {editMode && !tilesOn && homeRowsCustom.hidden.includes("hero") && (
+            <PinnedRowControls
+              label={t("Featured hero")}
+              hidden
+              onToggleHidden={() => handleToggleHidden("hero")}
+            />
+          )}
+          {!editMode && settings.homeMode !== "classic" && (heroOff || (tilesOn && !heroShown)) && (
+            <div className="relative z-20 -mb-3 flex justify-end">
+              <CustomizeBar
+                editMode={editMode}
+                customization={homeRowsCustom}
+                onToggleEdit={() => setEditMode((v) => !v)}
+                onReset={resetHome}
+              />
+            </div>
+          )}
+          {!tileEditing &&
+            (seasonalInvitationPlacement === "below-hero" ||
+              settings.homeMode === "classic" ||
+              heroOff ||
+              !heroShown) &&
+            seasonalInvitation}
+          {tileEditing ? (
+            <TileBoard
+              tiles={tiles}
+              rows={tileRows}
+              customization={homeRowsCustom}
+              bannerMetas={bannerMetas}
+              watching={cwItems}
+              wideLooks={studio}
+              edits={tileEdits}
+            />
+          ) : tilesOn ? (
+            <HomeLook studio={studio}>
+              <HomeTiles
+                tiles={lead ? tiles.slice(1) : tiles}
+                rows={tileRows}
+                rowsProps={rowsProps}
+                bannerMetas={bannerMetas}
+                continueWatching={cwBlock}
+                streaming={streamingRow}
+                collections={settings.tmdbKey ? <CollectionsRow /> : null}
+                loading={homeLoading}
+              />
+              {tiles.length === 0 && (
+                <p className="text-[15px] text-ink-muted">
+                  {t("Your Home is empty. Press Customize home to add a tile.")}
+                </p>
+              )}
+            </HomeLook>
+          ) : (
+            <HomeLook studio={studio}>
+              {studio && settings.homeMode !== "classic" && !editMode && (
+                <GetStartedCard hasLibrary={cwItems.length > 0} />
+              )}
+              {!cwTop && cwBlock}
+              {topRows.length > 0 && <CustomizableRows rows={topRows} {...rowsProps} />}
+              {settings.homeMode !== "classic" && (
+                <div data-scroll-anchor="streaming" className={studio ? "empty:hidden" : ""}>
+                  <Profiled id="home.services">{streamingRow}</Profiled>
+                </div>
+              )}
+              {middleRows.length > 0 && <CustomizableRows rows={middleRows} {...rowsProps} />}
+              {settings.homeMode !== "classic" &&
+                !defaultRows &&
+                top10.length >= 10 &&
+                !homeRowsCustom.hidden.includes("top10") && (
+                  <div data-scroll-anchor="top10">
+                    {editMode && (
+                      <PinnedRowControls
+                        label={t("Top 10 Trending This Week")}
+                        hidden={false}
+                        onToggleHidden={() => handleToggleHidden("top10")}
+                      />
+                    )}
+                    {studio ? (
+                      <RankRow
+                        metas={top10}
+                        row={{
+                          title: top10Title,
+                          titleExtra: top10Tag,
+                        }}
+                      />
+                    ) : (
+                      <Row title={top10Title} titleExtra={top10Tag} min={180} shape="rank">
+                        {top10.map((m, i) => (
+                          <TopRankCard key={m.id} meta={m} rank={i + 1} />
+                        ))}
+                      </Row>
+                    )}
+                  </div>
+                )}
+              {editMode &&
+                settings.homeMode !== "classic" &&
+                top10.length >= 10 &&
+                homeRowsCustom.hidden.includes("top10") && (
+                  <PinnedRowControls
+                    label={t("Top 10 Trending This Week")}
+                    hidden
+                    onToggleHidden={() => handleToggleHidden("top10")}
+                  />
+                )}
+              {settings.homeMode !== "classic" &&
+                settings.tmdbKey &&
+                !homeRowsCustom.hidden.includes("collections") && (
+                  <div data-scroll-anchor="collections">
+                    {editMode && (
+                      <PinnedRowControls
+                        label={t("Collections")}
+                        hidden={false}
+                        onToggleHidden={() => handleToggleHidden("collections")}
+                      />
+                    )}
+                    <Profiled id="home.collections">
+                      <CollectionsRow />
+                    </Profiled>
+                  </div>
+                )}
+              {editMode &&
+                settings.homeMode !== "classic" &&
+                settings.tmdbKey &&
+                homeRowsCustom.hidden.includes("collections") && (
+                  <PinnedRowControls
+                    label={t("Collections")}
+                    hidden
+                    onToggleHidden={() => handleToggleHidden("collections")}
+                  />
+                )}
+              {homeLoading ? (
+                Array.from({ length: 4 }).map((_, i) => <RowSkeleton key={`skel-${i}`} />)
+              ) : (
+                <Profiled id="home.catalog-rows">
+                  <CustomizableRows rows={lowerRows} {...rowsProps} />
+                </Profiled>
+              )}
+            </HomeLook>
+          )}
+        </div>
+      </ScrollRootContext.Provider>
+      <BackToTop scrollRef={scrollRef} />
+
+      <AddSourceModal
+        isOpen={isAddSourceModalOpen}
+        onClose={() => setAddSourceModalOpen(false)}
+        onSave={tileEditing ? tileEdits.addSources : handleSaveCustomSources}
+      />
+      {tileEditing && tileEdits.pick && (
+        <TilePicker
+          pick={tileEdits.pick}
+          tiles={tiles}
+          rows={tileRows}
+          fresh={freshRows}
+          order={settings.homeRows.order}
+          customization={homeRowsCustom}
+          hasStreaming={enabledServices.length > 0}
+          hasCollections={!!settings.tmdbKey}
+          onChoose={tileEdits.choose}
+          onClose={tileEdits.closePicker}
+        />
+      )}
+    </main>
+  );
+}
+
+function PinnedRowControls({
+  label,
+  hidden,
+  onToggleHidden,
+}: {
+  label: string;
+  hidden: boolean;
+  onToggleHidden: () => void;
+}) {
+  return (
+    <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-edge-soft/60 bg-elevated/40 px-4 py-2">
+      <span className="flex items-center gap-2 text-[13px] font-semibold text-ink">
+        <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] uppercase tracking-[0.16em] text-accent">
+          {t("Pinned")}
+        </span>
+        {label}
+        {hidden && (
+          <span className="text-[11.5px] font-normal text-ink-subtle">
+            {t("· currently hidden")}
+          </span>
+        )}
+      </span>
+      <button
+        type="button"
+        onClick={onToggleHidden}
+        className="h-8 rounded-md border border-edge-soft/60 bg-canvas/70 px-3 text-[12px] font-medium text-ink-muted transition-colors hover:bg-canvas hover:text-ink"
+      >
+        {hidden ? t("Show") : t("Hide")}
+      </button>
+    </div>
+  );
+}

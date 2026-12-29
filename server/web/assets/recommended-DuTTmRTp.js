@@ -1,0 +1,1 @@
+const i="https://raw.githubusercontent.com/Seanime-contributions/Seanime-Providers/refs/heads/main/src/manga",n=[{id:"sx-chikari",name:"Chikari",pitch:"Quick, with new chapters in English.",url:`${i}/chikari/manifest.json`}];export{n as R};

@@ -1,0 +1,710 @@
+import { MediaStartPage } from "@/components/media-start-page";
+import { isPortableMangaId } from "@/lib/manga/portable-title";
+import { ChevronLeft, ChevronRight, Layers } from "lucide-react";
+import { CoverImg } from "@/components/cover-img";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BackToTop } from "@/components/back-to-top";
+import { LazyMount } from "@/components/lazy-mount";
+import { useT } from "@/lib/i18n";
+import { chapterSourceIdFromId } from "@/lib/manga/chapter-identity";
+import { chaptersFrom } from "@/lib/manga/other-copies";
+import { useSettings } from "@/lib/settings";
+import { useScrollMemory, useView } from "@/lib/view";
+import { useLocalBackCapability } from "@/lib/use-local-back-capability";
+import {
+  activeMangaSource,
+  activeMangaSourceId,
+  hasAnyMangaSource,
+  initMangaSource,
+  isComicTitle,
+  mangaSourcesState,
+  retryMangaSources,
+  setActiveMangaSource,
+  subscribeMangaSources,
+} from "@/lib/manga/sources";
+import {
+  resumeChapters,
+  streamChapters,
+  type MangaChapter,
+  type MangaSummary,
+} from "@/lib/manga/api";
+import type { MangaProgressEntry } from "@/lib/manga-progress";
+import { MangaContextNavigation } from "@/lib/use-manga-context";
+import { mangaResumeChapterIndex } from "@/lib/manga-context-actions";
+import { useProfiles } from "@/lib/profiles";
+import { browseManga, MANGA_SHELVES, type MangaListing } from "@/lib/manga/directory";
+import { useReadingSide } from "@/lib/manga/comics/use-comics";
+import { useOffline } from "@/lib/offline-mode";
+import { carryChapter, subscribeCarriedChapter } from "@/lib/manga/carried-chapter";
+import { takeMangaReadIntent, takeSavedMangaIntent } from "@/lib/manga/read-intent";
+import { MangaHero } from "./manga/manga-hero";
+import { MangaBootstrap, MangaBootstrapError } from "./manga/manga-boot";
+import { MangaBrowse } from "./manga/manga-browse";
+import { ComicsHome } from "./manga/comics-home";
+import { MangaCatalogue } from "./manga/manga-catalogue";
+import { useListingCards } from "./manga/use-listing-cards";
+import { BrowseResults } from "./manga/manga-sources-panel/suwayomi/browse-results";
+import type { SuwayomiSource } from "@/lib/manga/sources/suwayomi/provider";
+import { MangaCollections } from "./manga/manga-collections";
+import { MangaImportDialog } from "./manga/manga-import-dialog";
+import { MangaLibrary } from "./manga/manga-library";
+import { MangaContinue } from "./manga/manga-continue";
+import { OfflineHome } from "./offline-home";
+import { MangaNewChapters } from "./manga/manga-new-chapters";
+import { MangaDetail } from "./manga/manga-detail";
+import { sweepReadDownloads } from "@/lib/manga/save-ahead";
+import { MangaDownloadsView } from "./manga/manga-downloads";
+import { MangaReader } from "./manga/manga-reader";
+import { ReadingSideSwitch } from "./manga/side-switch";
+import { PrivateReadingToggle, PrivateReadingIndicator } from "./manga/private-reading-toggle";
+import { RecommendedSources } from "./manga/manga-sources-panel/recommended-sources";
+import { MangaSourcesView } from "./manga/manga-sources-panel";
+import { MangaUniverses, UniversesCta } from "./manga/manga-universes";
+import { AnilistMangaRows } from "./manga/anilist-manga-rows";
+import { MangaHiddenRows } from "./manga/manga-row-visibility";
+import { useMangaFavorites } from "@/lib/manga-favorites";
+import { mangaLists } from "@/lib/manga-lists";
+
+type MangaMeta = {
+  id: string;
+  title: string;
+  cover?: string;
+  completionContext?: import("@/lib/manga/title-completion").MangaCompletionContext;
+};
+
+const TRENDING = MANGA_SHELVES.find((shelf) => shelf.id === "trending")!.filter;
+
+type Mode =
+  | { screen: "browse" }
+  | { screen: "collections" }
+  | { screen: "library" }
+  | { screen: "universes" }
+  | { screen: "sources" }
+  | { screen: "source-browse" }
+  | { screen: "downloads"; from?: string }
+  | { screen: "browse-extension"; source: SuwayomiSource; baseUrl?: string; from?: string }
+  | { screen: "detail"; mangaId: string; downloadRequest?: number }
+  | {
+      screen: "reader";
+      mangaId: string;
+      manga: MangaMeta;
+      chapters: MangaChapter[];
+      index: number;
+      startPage?: number;
+      startScroll?: number;
+      startFraction?: number;
+      /** The other source being read from, when the first one would not load. */
+      copyFrom?: string;
+    };
+
+const REACH_MS = 6_000;
+
+/** Gives up on a source that hangs, so a press on "Resume" always leads somewhere. */
+function withinReach<T>(task: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error("timed out")), REACH_MS);
+    task.then(resolve, reject).finally(() => window.clearTimeout(timer));
+  });
+}
+
+export function MangaView() {
+  const t = useT();
+  const { settings, update } = useSettings();
+  const { activeId } = useProfiles();
+  const { mangaId, setChromeHidden, topKind } = useView();
+  const [mode, setMode] = useState<Mode>(
+    mangaId ? { screen: "detail", mangaId } : { screen: "browse" },
+  );
+  const [trending, setTrending] = useState<MangaListing[]>([]);
+  const [importing, setImporting] = useState(false);
+  const [, setSourceTick] = useState(0);
+  const card = useListingCards();
+  const featured = useMemo(() => trending.map(card), [trending, card]);
+
+  const side = useReadingSide();
+  const comics = side === "comics";
+  const offline = useOffline();
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const topKindRef = useRef(topKind);
+  topKindRef.current = topKind;
+  const detailScrollRef = useRef<HTMLElement>(null);
+  const browseScrollRef = useRef<HTMLElement>(null);
+  const browseExtensionScrollRef = useRef<HTMLElement>(null);
+  const sourceBrowseScrollRef = useRef<HTMLElement>(null);
+  const libraryScrollRef = useRef<HTMLElement>(null);
+  const resumeRef = useRef<(entry: MangaProgressEntry) => void>(() => {});
+  const resumeRequest = useRef(0);
+  const profileRef = useRef(activeId);
+  profileRef.current = activeId;
+  const downloadRequest = useRef(0);
+  const isBrowse = mode.screen === "browse";
+  const isDetail = mode.screen === "detail";
+  useScrollMemory("manga", browseScrollRef, isBrowse);
+  useScrollMemory("manga-detail", detailScrollRef, isDetail);
+
+  const openMangaItem = (item: MangaSummary) => {
+    setMode({ screen: "detail", mangaId: item.id });
+  };
+
+  useEffect(() => {
+    initMangaSource();
+    void sweepReadDownloads();
+  }, []);
+
+  useEffect(() => subscribeMangaSources(() => setSourceTick((n) => n + 1)), []);
+  useLocalBackCapability(topKind === "manga" && mode.screen !== "browse");
+
+  useEffect(() => {
+    const onLocalBack = (e: Event) => {
+      if (topKindRef.current !== "manga") return;
+      const m = modeRef.current;
+      if (m.screen === "browse") return;
+      e.preventDefault();
+      if (m.screen === "reader") setMode({ screen: "detail", mangaId: m.mangaId });
+      else if ((m.screen === "downloads" || m.screen === "browse-extension") && m.from)
+        setMode({ screen: "detail", mangaId: m.from });
+      else setMode({ screen: "browse" });
+    };
+    window.addEventListener("harbor:local-back", onLocalBack);
+    return () => window.removeEventListener("harbor:local-back", onLocalBack);
+  }, []);
+
+  useEffect(() => {
+    if (!mangaId) return;
+    const saved = takeSavedMangaIntent(mangaId);
+    if (saved) {
+      setMode({ screen: "reader", mangaId, ...saved });
+      return;
+    }
+    const intent = takeMangaReadIntent(mangaId);
+    if (intent) resumeRef.current(intent);
+    else setMode({ screen: "detail", mangaId });
+  }, [mangaId]);
+
+  // Sent from another device while this page is open, maybe in another chapter of that title.
+  useEffect(
+    () =>
+      subscribeCarriedChapter((sent) => {
+        const m = modeRef.current;
+        if (m.screen !== "detail" || m.mangaId !== sent) setMode({ screen: "detail", mangaId: sent });
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    if (!settings.mangaEnabled || !isBrowse || comics || topKind !== "manga") return;
+    let cancelled = false;
+    void (async () => {
+      // AniList limits how often it answers; the next wait is longer.
+      for (const wait of [0, 4_000, 15_000]) {
+        if (wait) await new Promise((r) => setTimeout(r, wait));
+        if (cancelled) return;
+        const page = await browseManga(TRENDING).catch(() => null);
+        if (!page) continue;
+        if (!cancelled)
+          setTrending(page.items.filter((one) => one.cover && one.synopsis).slice(0, 6));
+        return;
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [settings.mangaEnabled, isBrowse, comics, topKind]);
+
+  useEffect(() => {
+    if (mode.screen !== "reader" || topKind !== "manga") return;
+    setChromeHidden(true);
+    return () => setChromeHidden(false);
+  }, [mode.screen, topKind, setChromeHidden]);
+
+  const portablePage =
+    (mode.screen === "detail" || mode.screen === "reader") && isPortableMangaId(mode.mangaId);
+  if (!settings.mangaEnabled && !portablePage) {
+    return <EnableGate onEnable={() => update({ mangaEnabled: true })} />;
+  }
+
+  if (mode.screen === "sources") {
+    return (
+      <main className="flex-1 overflow-y-auto overflow-x-hidden px-[var(--page-x,3rem)] pb-16 pt-24">
+        <PrivateReadingIndicator />
+        <MangaSourcesView
+          start={side}
+          onBack={() => setMode({ screen: "browse" })}
+          onOpenManga={(id) => setMode({ screen: "detail", mangaId: id })}
+        />
+      </main>
+    );
+  }
+
+  if (mode.screen === "downloads") {
+    const from = mode.from;
+    return (
+      <main className="flex-1 overflow-y-auto overflow-x-hidden px-[var(--page-x,3rem)] pb-16 pt-24">
+        <PrivateReadingIndicator />
+        <MangaDownloadsView
+          onBack={() => setMode(from ? { screen: "detail", mangaId: from } : { screen: "browse" })}
+          onOpenManga={(id) => setMode({ screen: "detail", mangaId: id })}
+          onRead={(chapters, index, manga) =>
+            setMode({ screen: "reader", mangaId: manga.id, manga, chapters, index })
+          }
+        />
+      </main>
+    );
+  }
+
+  if (offline && mode.screen === "browse") {
+    return (
+      <OfflineHome
+        first="manga"
+        active={topKind === "manga"}
+        onRead={(saved) => setMode({ screen: "reader", mangaId: saved.manga.id, ...saved })}
+      />
+    );
+  }
+
+  // Comics can be read without any manga source.
+  const comicPage =
+    mode.screen === "detail" || mode.screen === "reader"
+      ? isComicTitle(mode.mangaId)
+      : comics && mode.screen === "browse";
+  if (!hasAnyMangaSource() && !portablePage && !comicPage && !(offline && mode.screen === "reader")) {
+    const bootState = mangaSourcesState();
+    if (bootState === "loading") return <MangaBootstrap />;
+    if (bootState === "error") {
+      return (
+        <MangaBootstrapError
+          onRetry={() => void retryMangaSources()}
+          onManageSources={() => setMode({ screen: "sources" })}
+        />
+      );
+    }
+    return (
+      <main className="media-start-scroll pt-24">
+        <div className="flex items-center justify-between gap-4 px-[var(--page-x,3rem)] pb-4">
+          <ReadingSideSwitch />
+          <PrivateReadingToggle />
+        </div>
+        <MediaStartPage
+          kind="manga"
+          onSetup={() => setMode({ screen: "sources" })}
+          onImport={() => setImporting(true)}
+        />
+        {importing && <MangaImportDialog onClose={() => setImporting(false)} />}
+        <div className="w-full px-[var(--page-x,3rem)] pb-16">
+          <div className="mx-auto max-w-[720px]">
+            <RecommendedSources />
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const resume = async (entry: MangaProgressEntry) => {
+    if (
+      entry.completed ||
+      entry.titleStatus === "completed" ||
+      entry.titleStatus === "caught-up" ||
+      !entry.chapterId
+    ) {
+      // A place from another device knows its chapter only by number: the title page finds it.
+      const reading = !entry.completed && (entry.titleStatus ?? "reading") === "reading";
+      if (reading && !entry.chapterId && entry.chapterNumber != null)
+        carryChapter({ mangaId: entry.id, place: entry });
+      setMode({ screen: "detail", mangaId: entry.id });
+      return;
+    }
+    const request = ++resumeRequest.current;
+    const from = modeRef.current;
+    const profile = activeId;
+    const current = () =>
+      request === resumeRequest.current &&
+      modeRef.current === from &&
+      profileRef.current === profile;
+    const target = entry.sourceId || activeMangaSourceId();
+    if (target && !isComicTitle(entry.id) && activeMangaSourceId() !== target) setActiveMangaSource(target);
+    try {
+      // A title kept under one source may be read in another, which can be asked directly.
+      const readIn = chapterSourceIdFromId(entry.chapterId);
+      const elsewhere = !!readIn && readIn !== chapterSourceIdFromId(entry.id);
+      let chs = elsewhere ? await withinReach(chaptersFrom(readIn, entry)) : [];
+      let i = mangaResumeChapterIndex(chs, entry);
+      if (i < 0) {
+        chs = await withinReach(resumeChapters(entry.id));
+        i = mangaResumeChapterIndex(chs, entry);
+      }
+      if (!current()) return;
+      if (i < 0 && entry.chapterId.includes("::")) {
+        // The reader may have used another source offered by the chapter list.
+        // Reuse that source discovery instead of substituting another release.
+        const alternatives: MangaChapter[] = [];
+        await withinReach(
+          streamChapters(entry.id, (chunk) => alternatives.push(...chunk), { title: entry.title }),
+        ).catch(() => {});
+        if (!current()) return;
+        i = mangaResumeChapterIndex(alternatives, entry);
+        chs = alternatives;
+      }
+      if (i >= 0) {
+        setMode({
+          screen: "reader",
+          mangaId: entry.id,
+          manga: { id: entry.id, title: entry.title, cover: entry.cover },
+          chapters: chs,
+          index: i,
+          startPage: Math.max(0, entry.page - 1),
+          startScroll: entry.scroll,
+          startFraction: entry.fraction,
+        });
+        return;
+      }
+    } catch {
+      /* noop */
+    }
+    if (current()) setMode({ screen: "detail", mangaId: entry.id });
+  };
+  resumeRef.current = resume;
+
+  return (
+    <MangaContextNavigation.Provider
+      value={{
+        resume,
+        download: (id) =>
+          setMode({ screen: "detail", mangaId: id, downloadRequest: ++downloadRequest.current }),
+      }}
+    >
+      {/* Browse home main — kept mounted (hidden when a sub-page is active) so its
+          scroll position and loaded posters survive back-navigation. */}
+      <main
+        ref={browseScrollRef}
+        data-side-art=""
+        className={
+          "studio-xt-top flex-1 overflow-y-auto overflow-x-hidden px-[var(--page-x,3rem)] pb-16 pt-28" + (isBrowse ? "" : " hidden")
+        }
+      >
+        {/* Over the banner, so it stays in one place on both sides. */}
+        <div className={comics ? "mb-7" : "relative z-20 h-0"}>
+          <ReadingSideSwitch />
+        </div>
+        {comics ? (
+          <ComicsHome
+            onResume={resume}
+            onOpen={(id) => setMode({ screen: "detail", mangaId: id })}
+            onManageSources={() => setMode({ screen: "sources" })}
+            onOpenDownloads={() => setMode({ screen: "downloads" })}
+          />
+        ) : (
+          <>
+            <MangaHero
+              featured={featured}
+              onOpen={(id) => setMode({ screen: "detail", mangaId: id })}
+            />
+            <div className="mt-8 grid grid-cols-1 [[data-theme-layout=studio]_&]:mt-7 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => setMode({ screen: "collections" })}
+                className="group flex h-full min-h-[84px] items-center gap-4 rounded-2xl border border-edge-soft bg-elevated/40 px-6 py-4 text-start transition-all duration-300 hover:bg-elevated/70 active:scale-[0.99]"
+              >
+                <span className="relative grid h-12 w-16 shrink-0 place-items-center">
+                  <span className="absolute h-10 w-7 -translate-x-2.5 -rotate-[18deg] overflow-hidden rounded-[5px] bg-elevated shadow-[0_4px_10px_-4px_rgba(0,0,0,0.6)] ring-1 ring-edge-soft transition-transform duration-300 ease-out group-hover:-translate-x-4 group-hover:-rotate-[28deg]">
+                    {featured[1]?.cover && (
+                      <CoverImg src={featured[1].cover} alt="" className="h-full w-full object-cover" />
+                    )}
+                  </span>
+                  <span className="absolute h-10 w-7 translate-x-2.5 rotate-[18deg] overflow-hidden rounded-[5px] bg-raised shadow-[0_4px_10px_-4px_rgba(0,0,0,0.6)] ring-1 ring-edge-soft transition-transform duration-300 ease-out group-hover:translate-x-4 group-hover:rotate-[28deg]">
+                    {featured[2]?.cover && (
+                      <CoverImg src={featured[2].cover} alt="" className="h-full w-full object-cover" />
+                    )}
+                  </span>
+                  <span className="absolute h-10 w-7 overflow-hidden rounded-[5px] bg-gradient-to-br from-accent to-accent/60 shadow-[0_6px_14px_-4px_rgba(0,0,0,0.7)] ring-1 ring-white/10 transition-transform duration-300 ease-out group-hover:-translate-y-1">
+                    {featured[0]?.cover && (
+                      <CoverImg src={featured[0].cover} alt="" className="h-full w-full object-cover" />
+                    )}
+                  </span>
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-[15.5px] font-semibold text-ink">{t("Collections")}</span>
+                  <span className="truncate text-[13px] text-ink-muted">
+                    {t("Most popular, critically acclaimed, award winners and more")}
+                  </span>
+                </div>
+                <ChevronRight
+                  size={22}
+                  className="shrink-0 text-ink-subtle transition-transform group-hover:translate-x-1"
+                />
+              </button>
+              <UniversesCta onClick={() => setMode({ screen: "universes" })} />
+              <LibraryCta onClick={() => setMode({ screen: "library" })} />
+            </div>
+            <div className="mt-8">
+              <MangaNewChapters onOpen={(id) => setMode({ screen: "detail", mangaId: id })} />
+              <MangaContinue
+                shelf="manga"
+                onResume={resume}
+                onOpen={(id) => setMode({ screen: "detail", mangaId: id })}
+              />
+            </div>
+            <MangaHiddenRows />
+            <LazyMount minHeight={280}>
+              <AnilistMangaRows onOpen={openMangaItem} />
+            </LazyMount>
+            <h2 className="mb-6 mt-10 text-[22px] font-medium tracking-tight text-ink">
+              {t("All manga")}
+            </h2>
+            <MangaCatalogue
+              onOpen={(id) => setMode({ screen: "detail", mangaId: id })}
+              onManageSources={() => setMode({ screen: "sources" })}
+              onOpenDownloads={() => setMode({ screen: "downloads" })}
+              onBrowseSources={() => setMode({ screen: "source-browse" })}
+            />
+          </>
+        )}
+        <BackToTop scrollRef={browseScrollRef} />
+      </main>
+
+      {mode.screen === "reader" && (
+        <MangaReader
+          // Another source's copy is read by its own groups, so the reader starts afresh.
+          key={mode.copyFrom}
+          chapters={mode.chapters}
+          index={mode.index}
+          manga={mode.manga}
+          startPage={mode.startPage}
+          startScroll={mode.startScroll}
+          startFraction={mode.startFraction}
+          onExit={() => setMode({ screen: "detail", mangaId: mode.mangaId })}
+          onSwitchCopy={(copy, page) =>
+            setMode((current) =>
+              current.screen === "reader" && current.mangaId === mode.mangaId
+                ? {
+                    ...current,
+                    chapters: copy.chapters,
+                    index: copy.index,
+                    startPage: page,
+                    startScroll: undefined,
+                    startFraction: undefined,
+                    copyFrom: copy.sourceId,
+                  }
+                : current,
+            )
+          }
+          onChangeIndex={(i, page = 0) =>
+            setMode((current) =>
+              current.screen === "reader" &&
+              current.mangaId === mode.mangaId &&
+              current.index === mode.index
+                ? {
+                    ...current,
+                    index: i,
+                    startPage: page,
+                    startScroll: undefined,
+                    startFraction: undefined,
+                  }
+                : current,
+            )
+          }
+        />
+      )}
+
+      {isDetail && (
+        <main
+          ref={detailScrollRef}
+          data-side-art=""
+          className="flex-1 overflow-y-auto overflow-x-hidden px-[var(--page-x,3rem)] pb-16 pt-24"
+        >
+          <MangaDetail
+            mangaId={mode.mangaId}
+            downloadRequest={mode.downloadRequest}
+            onBack={() => setMode({ screen: "browse" })}
+            onResume={resume}
+            onOpenDownloads={() => setMode({ screen: "downloads", from: mode.mangaId })}
+            onBrowseExtension={(source, baseUrl) =>
+              setMode({ screen: "browse-extension", source, baseUrl, from: mode.mangaId })
+            }
+            onOpenManga={(id) => setMode({ screen: "detail", mangaId: id })}
+            scrollRoot={detailScrollRef}
+            onRead={(chapters, index, manga, startPage) =>
+              setMode({
+                screen: "reader",
+                mangaId: mode.mangaId,
+                manga: manga ?? { id: mode.mangaId, title: "" },
+                chapters,
+                index,
+                startPage,
+              })
+            }
+          />
+          <BackToTop scrollRef={detailScrollRef} />
+        </main>
+      )}
+
+      {mode.screen === "source-browse" && (
+        <main
+          ref={sourceBrowseScrollRef}
+          className="flex-1 overflow-y-auto overflow-x-hidden px-[var(--page-x,3rem)] pb-16 pt-24"
+        >
+          <button
+            type="button"
+            onClick={() => setMode({ screen: "browse" })}
+            className="mb-7 inline-flex items-center gap-1.5 rounded-full border border-edge-soft bg-canvas/40 px-4 py-2 text-[14px] text-ink-muted transition-colors hover:bg-elevated hover:text-ink"
+          >
+            <ChevronLeft size={18} />
+            {t("Back")}
+          </button>
+          <h1 className="mb-8 font-display text-[32px] font-medium tracking-tight text-ink">
+            {t("Browse one source")}
+          </h1>
+          <MangaBrowse
+            onOpen={(id) => setMode({ screen: "detail", mangaId: id })}
+            onManageSources={() => setMode({ screen: "sources" })}
+            onOpenDownloads={() => setMode({ screen: "downloads" })}
+            onBrowseExtension={(source) => setMode({ screen: "browse-extension", source })}
+            onOpenLibrary={() => setMode({ screen: "library" })}
+          />
+          <BackToTop scrollRef={sourceBrowseScrollRef} />
+        </main>
+      )}
+
+      {mode.screen === "collections" && (
+        <main className="flex-1 overflow-y-auto overflow-x-hidden px-[var(--page-x,3rem)] pb-16 pt-24">
+          <button
+            type="button"
+            onClick={() => setMode({ screen: "browse" })}
+            className="mb-7 inline-flex items-center gap-1.5 rounded-full border border-edge-soft bg-canvas/40 px-4 py-2 text-[14px] text-ink-muted transition-colors hover:bg-elevated hover:text-ink"
+          >
+            <ChevronLeft size={18} />
+            {t("Back")}
+          </button>
+          <h1 className="mb-8 font-display text-[32px] font-medium tracking-tight text-ink">
+            {t("Collections")}
+          </h1>
+          <PrivateReadingIndicator />
+          <MangaCollections onOpen={(id) => setMode({ screen: "detail", mangaId: id })} />
+        </main>
+      )}
+
+      {mode.screen === "library" && (
+        <main
+          ref={libraryScrollRef}
+          className="flex-1 overflow-y-auto overflow-x-hidden px-[var(--page-x,3rem)] pb-16 pt-24"
+        >
+          <button
+            type="button"
+            onClick={() => setMode({ screen: "browse" })}
+            className="mb-7 inline-flex items-center gap-1.5 rounded-full border border-edge-soft bg-canvas/40 px-4 py-2 text-[14px] text-ink-muted transition-colors hover:bg-elevated hover:text-ink"
+          >
+            <ChevronLeft size={18} />
+            {t("Back")}
+          </button>
+          <h1 className="mb-8 font-display text-[32px] font-medium tracking-tight text-ink">
+            {t("Library")}
+          </h1>
+          <PrivateReadingIndicator />
+          <MangaLibrary scrollRef={libraryScrollRef} />
+        </main>
+      )}
+
+      {mode.screen === "universes" && (
+        <main className="flex-1 overflow-y-auto overflow-x-hidden px-[var(--page-x,3rem)] pb-16 pt-24">
+          <PrivateReadingIndicator />
+          <MangaUniverses
+            onOpen={(id) => setMode({ screen: "detail", mangaId: id })}
+            onBack={() => setMode({ screen: "browse" })}
+          />
+        </main>
+      )}
+
+      {mode.screen === "browse-extension" && (
+        <main
+          ref={browseExtensionScrollRef}
+          className="flex-1 overflow-y-auto overflow-x-hidden px-[var(--page-x,3rem)] pb-16 pt-24"
+        >
+          <PrivateReadingIndicator />
+          <BrowseResults
+            config={{ baseUrl: mode.baseUrl ?? activeMangaSource()?.baseUrl ?? "" }}
+            source={mode.source}
+            onBack={() =>
+              setMode(mode.from ? { screen: "detail", mangaId: mode.from } : { screen: "browse" })
+            }
+            onOpen={(item) => setMode({ screen: "detail", mangaId: item.id })}
+            scrollRef={browseExtensionScrollRef}
+          />
+        </main>
+      )}
+    </MangaContextNavigation.Provider>
+  );
+}
+
+function EnableGate({ onEnable }: { onEnable: () => void }) {
+  const t = useT();
+  return (
+    <main className="media-start-scroll pt-24">
+      <MediaStartPage kind="manga" onSetup={onEnable} actionLabel={t("Enable manga sources")} />
+    </main>
+  );
+}
+
+function LibraryCta({ onClick }: { onClick: () => void }) {
+  const t = useT();
+  const { items } = useMangaFavorites();
+  const lists = mangaLists.useLists();
+  const covers = useMemo(() => {
+    const fav = [...items.values()]
+      .sort((a, b) => b.addedAt - a.addedAt)
+      .map((e) => e.cover)
+      .filter((c): c is string => !!c);
+    const listed = lists
+      .flatMap((l) => l.items)
+      .filter((it) => it.poster)
+      .map((it) => it.poster!);
+    const seen = new Set<string>();
+    for (const c of [...fav, ...listed]) {
+      if (c && !seen.has(c)) seen.add(c);
+      if (seen.size === 3) break;
+    }
+    return [...seen];
+  }, [items, lists]);
+
+  const [a, b, center] = covers;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex h-full min-h-[84px] items-center gap-4 rounded-2xl border border-edge-soft bg-elevated/40 px-6 py-4 text-start transition-all duration-300 hover:bg-elevated/70 active:scale-[0.99]"
+    >
+      {covers.length > 0 ? (
+        <span className="relative grid h-12 w-16 shrink-0 place-items-center">
+          {a && (
+            <span className="absolute h-10 w-7 -translate-x-2.5 -rotate-[18deg] overflow-hidden rounded-[5px] bg-elevated shadow-[0_4px_10px_-4px_rgba(0,0,0,0.6)] ring-1 ring-edge-soft transition-transform duration-300 ease-out group-hover:-translate-x-4 group-hover:-rotate-[28deg]">
+              <CoverImg src={a} alt="" className="h-full w-full object-cover" />
+            </span>
+          )}
+          {b && (
+            <span className="absolute h-10 w-7 translate-x-2.5 rotate-[18deg] overflow-hidden rounded-[5px] bg-raised shadow-[0_4px_10px_-4px_rgba(0,0,0,0.6)] ring-1 ring-edge-soft transition-transform duration-300 ease-out group-hover:translate-x-4 group-hover:rotate-[28deg]">
+              <CoverImg src={b} alt="" className="h-full w-full object-cover" />
+            </span>
+          )}
+          {center && (
+            <span className="absolute h-10 w-7 overflow-hidden rounded-[5px] bg-gradient-to-br from-accent to-accent/60 shadow-[0_6px_14px_-4px_rgba(0,0,0,0.7)] ring-1 ring-white/10 transition-transform duration-300 ease-out group-hover:-translate-y-1">
+              <CoverImg src={center} alt="" className="h-full w-full object-cover" />
+            </span>
+          )}
+        </span>
+      ) : (
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-elevated ring-1 ring-edge-soft">
+          <Layers size={20} className="text-ink-subtle" />
+        </span>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[15.5px] font-semibold text-ink">{t("Library")}</span>
+        <span className="truncate text-[13px] text-ink-muted">
+          {t("Your favorites and manga lists")}
+        </span>
+      </div>
+      <ChevronRight
+        size={22}
+        className="shrink-0 text-ink-subtle transition-transform group-hover:translate-x-1"
+      />
+    </button>
+  );
+}

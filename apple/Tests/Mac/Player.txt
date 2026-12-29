@@ -1,0 +1,50 @@
+import Foundation
+import Observation
+
+/// The player without its screen and its video. run.sh puts the real "Progress reporting" part at the end.
+@MainActor
+@Observable
+final class PlayerViewModel {
+    @ObservationIgnored static weak var current: PlayerViewModel?
+    @ObservationIgnored var request: PlaybackRequest
+    @ObservationIgnored var currentURL: URL
+    var isLive = false
+    var isReady = true
+    var isPaused = false
+    var isBuffering = false
+    var isSeeking = false
+    var isBoosting = false
+    var hasEnded = false
+    var hasFailed = false
+    var closed = false
+    var isNotice = false
+    /// The TV has the film: the player underneath hears nobody.
+    var isCovered = false
+    var duration = 6000.0
+    var position = 0.0
+    var cachedUntil = 0.0
+    var speed = 1.0
+    var lastSeekAt = Date.distantPast
+    var lastProgressReport = Date.distantPast
+    var media: MediaRef? { request.media }
+
+    init(request: PlaybackRequest) {
+        self.request = request
+        currentURL = request.url
+    }
+    func play() { if !isCovered { isPaused = false } }
+    func pause() { isPaused = true }
+    func setSpeed(_ value: Double) { speed = value }
+    func seek(to seconds: Double) {
+        guard !isCovered else { return }
+        position = seconds
+        lastSeekAt = Date()
+    }
+    func replace(with request: PlaybackRequest) { self.request = request }
+    func close() {
+        guard !closed else { return }
+        closed = true
+        reportEnded(finished: false)
+        if Self.current === self { Self.current = nil }
+    }
+

@@ -1,0 +1,40 @@
+// Studio look: Discover and search.
+const studioDiscover: Record<string, string> = {
+  "Add to library": "Kitaplığa ekle",
+  "Also search {n} online services": "{n} çevrimiçi hizmette de ara",
+  "Manga and eBooks are turned off in this copy of Pier.":
+    "Bu Pier kopyasında manga ve e-kitaplar kapalı.",
+  "Music is not available in this copy of Pier.": "Bu Pier kopyasında müzik kullanılamıyor.",
+  "Music needs the Pier app": "Müzik için Pier uygulaması gerekir",
+  "No trailer found": "Fragman bulunamadı",
+  "Nothing to read here yet": "Burada henüz okunacak bir şey yok",
+  "Pause slideshow": "Slayt gösterisini duraklat",
+  "Play slideshow": "Slayt gösterisini oynat",
+  "Popular books": "Popüler kitaplar",
+  "Popular manga": "Popüler mangalar",
+  "Search titles and people": "Yapım ve kişi ara",
+  "Show slide {n}": "{n}. slaytı göster",
+  Slides: "Slaytlar",
+  "Stop trailer": "Fragmanı durdur",
+  "Top albums": "En iyi albümler",
+  "Top anime": "En iyi animeler",
+  "Top artists": "En iyi sanatçılar",
+  "Trending anime": "Trend animeler",
+  Albums: "Albümler",
+  Artists: "Sanatçılar",
+  "Award winners": "Ödüllüler",
+  "Critically acclaimed": "Eleştirmenlerce beğenilenler",
+  "New on streaming": "Yayında yeni",
+  "Popular on IMDb": "IMDb'de popüler",
+  "Popular on TMDB": "TMDB'de popüler",
+  "You're offline. Only titles from your library and this computer show up.":
+    "Çevrimdışısın. Yalnızca kitaplığındaki ve bu bilgisayardaki yapımlar görünür.",
+  "Nothing called “{query}” in {name}.": "{name} içinde “{query}” adında bir şey yok.",
+  "Nothing called “{query}” here.": "Burada “{query}” adında bir şey yok.",
+  "Nothing called “{query}”": "“{query}” adında bir şey yok",
+  "Did you mean one of these?": "Bunlardan birini mi demek istedin?",
+  "Search for {name}": "{name} ara",
+  "Open collection": "Koleksiyonu aç",
+};
+
+export default studioDiscover;

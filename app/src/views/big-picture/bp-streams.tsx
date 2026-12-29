@@ -1,0 +1,906 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { CircleAlert, Info, Loader2, PackageX } from "lucide-react";
+import { isCurrentStream } from "@/components/player/stream-switcher/switcher-row";
+import type { Meta } from "@/lib/cinemeta";
+import { createMediaServerPlayerSrc } from "@/lib/media-server/playback";
+import { decidePlaybackSource } from "@/lib/media-server/playback-policy";
+import { useMediaServerHealth } from "@/hooks/use-media-server-health";
+import { episodeSpanLabel } from "@/lib/episode-span";
+import { useDebridClients } from "@/lib/debrid/registry";
+import { useActiveKid } from "@/lib/profiles";
+import { CHILD_CANT_DOWNLOAD, CHILD_CANT_PLAY, childWaits } from "@/lib/debrid/stopped";
+import { childFilterHides } from "@/lib/streams/limits";
+import { ChildFilterQuestion } from "@/components/child-filter-question";
+import type { OwnTune } from "@/lib/own-channels/tune";
+import { usePassedOver } from "@/views/play-picker/use-passed-over";
+import { useSettings } from "@/lib/settings";
+import { SFX } from "@/lib/sfx";
+import type { ScoredStream } from "@/lib/streams/types";
+import { pickLanguage, useAnimeSource, type SourceKind } from "@/lib/anime-source";
+import { pushBigPicture } from "@/lib/big-picture";
+import { languagesFound } from "@/lib/my-languages/spoken";
+import { useTogether } from "@/lib/together/provider";
+import { declaresStream } from "@/views/play-picker/use-addons";
+import { type PlayEpisode } from "@/lib/view";
+import {
+  anyStreamCached,
+  debridBanner,
+  streamIdentity,
+  translateDebridBannerTitle,
+  translatePickerError,
+  translatePipelineErrorTransport,
+} from "@/views/play-picker/picker-utils";
+import { pushBpBack } from "./bp-back";
+import { useBpT } from "./bp-i18n";
+import { kindsOff } from "@/lib/streams/source-kinds";
+import { BpKindRow } from "./bp-kind-row";
+import {
+  BP_FIX,
+  BP_KIND_NAME,
+  bpByLanguage,
+  bpKindReason,
+  bpOfKind,
+  useBpKind,
+} from "./bp-stream-kind";
+import { BpStreamChips, type BpSourceKind } from "./bp-stream-chips";
+import {
+  BpAddonsUnreadDialog,
+  BpAutoExhaustedDialog,
+  BpNoSourcesDialog,
+  BpP2pDialog,
+} from "./bp-stream-dialogs";
+import { BpHomeServerRow, BpLocalRow, BpStreamRow } from "./bp-stream-row";
+import { BpAutoStep } from "./bp-stream-steps";
+import { BpSubtitleStep } from "./bp-subtitle-step";
+import {
+  BpsButton,
+  BpsButtonRow,
+  BpsEmptyState,
+  BpsPageHeader,
+  BpsSkeleton,
+  useBpStudio,
+} from "./studio";
+import { bpSurfaceVisible } from "./bp-visible";
+import { bpFocusScope, recoverBpFocus } from "./use-bp-focus";
+import { useBpPageModal } from "./use-bp-page-modal";
+import { useBpStreamPlay } from "./use-bp-stream-play";
+import { useBpStreams } from "./use-bp-streams";
+import { bpStreamsShown, STREAM_PAGE } from "./bp-streams-shown";
+
+export type BpStreamsProps = {
+  meta: Meta;
+  episode?: PlayEpisode;
+  mode?: "pick" | "switch";
+  resume?: boolean;
+  autoPlay?: boolean;
+  /** Sources that already failed before this list opened. */
+  attempt?: number;
+  /** The channel of one's own this title runs on: it is passed over when nothing plays it. */
+  ownChannel?: OwnTune;
+  applyPreference?: boolean;
+  intent?: "play" | "download";
+  onClose: () => void;
+  onPick?: (stream: ScoredStream) => void | Promise<void>;
+  currentUrl?: string;
+  currentInfoHash?: string | null;
+  currentFileIdx?: number | null;
+};
+
+const NOTHING: ScoredStream[] = [];
+
+function BpStreamsBanner({ text, tone }: { text: string; tone: "error" | "info" }) {
+  const studio = useBpStudio();
+  if (studio) {
+    const Icon = tone === "error" ? CircleAlert : Info;
+    return (
+      <p
+        role="status"
+        className={`mx-[var(--bp-gutter)] mt-[8px] flex shrink-0 items-center gap-[12px] rounded-[8px] bg-[var(--bp-panel)] px-[clamp(14px,1.3vw,24px)] py-[clamp(10px,1.5vh,18px)] text-[clamp(14.5px,2.05vh,22px)] leading-[1.4] ${
+          tone === "error" ? "text-ink" : "text-ink-muted"
+        }`}
+      >
+        <Icon
+          size={20}
+          strokeWidth={2}
+          className={`shrink-0 ${tone === "error" ? "text-danger" : ""}`}
+        />
+        {text}
+      </p>
+    );
+  }
+  return (
+    <p
+      className={`mx-[var(--bp-gutter)] rounded-[var(--bp-r-sm)] border px-[clamp(15px,1.4vw,26px)] py-[clamp(10px,1.2vh,18px)] text-[clamp(12.5px,1.7vh,19px)] font-semibold ${
+        tone === "error"
+          ? "border-[var(--bp-edge-2)] bg-[var(--bp-panel)] text-ink"
+          : "border-[var(--bp-edge)] bg-[var(--bp-panel)] text-ink-subtle"
+      }`}
+    >
+      {text}
+    </p>
+  );
+}
+
+function BpLadderButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <button
+      type="button"
+      data-bp-focusable
+      data-bp-chip
+      onClick={() => {
+        SFX.click();
+        onPress();
+      }}
+      className="h-[clamp(48px,5.6vh,66px)] shrink-0 rounded-[var(--bp-r-xs)] border border-[var(--bp-edge-2)] px-[clamp(18px,1.6vw,32px)] text-[clamp(14px,1.95vh,22px)] font-bold text-ink"
+    >
+      {label}
+    </button>
+  );
+}
+
+function BpSourceCell({ source, children }: { source?: string; children: React.ReactNode }) {
+  const studio = useBpStudio();
+  // Scoped so Left/Right shake in place. Without it the rows sit in free
+  // spatial mode and horizontal moves escape up into the filter chips.
+  return (
+    <div
+      data-bp-row
+      data-bp-scroll-x
+      data-bp-source={source}
+      // Without shrink-0 the row the ring just left measures 0 high for a moment,
+      // and the page then scrolls one row short.
+      className={studio ? "shrink-0" : undefined}
+      style={{ containIntrinsicSize: studio ? "auto 20vh" : "auto 96px" }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function StudioNoSources({
+  loading,
+  title,
+  actions,
+}: {
+  loading: boolean;
+  title: string;
+  actions: { label: string; onPress: () => void }[];
+}) {
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-[clamp(8px,1.1vh,14px)]">
+        <p
+          role="status"
+          className="mb-[6px] flex items-center gap-[12px] text-[clamp(15px,2.15vh,24px)] text-ink-muted"
+        >
+          <Loader2
+            size={20}
+            strokeWidth={2.2}
+            className="animate-spin motion-reduce:[animation-duration:2.4s]"
+          />
+          {title}
+        </p>
+        {[1, 0.75, 0.5, 0.3].map((opacity) => (
+          <BpsSkeleton
+            key={opacity}
+            className="h-[clamp(84px,13vh,140px)] shrink-0"
+            style={{ opacity }}
+          />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <BpsEmptyState
+      title={title}
+      action={
+        <BpsButtonRow>
+          {actions.map((a) => (
+            <BpsButton key={a.label} onSelect={a.onPress}>
+              {a.label}
+            </BpsButton>
+          ))}
+        </BpsButtonRow>
+      }
+    />
+  );
+}
+
+// 60 rows is about 12,000px of list against a 641px canvas, so the sentinel
+// stays far off screen until someone genuinely scrolls, and the count in the
+// header keeps reporting the real total either way.
+// STREAM_PAGE lives in bp-streams-shown.
+
+// About twelve rows of lead. Large on purpose: the cost of extending early is a
+// few mounted rows, and the cost of extending late is a swallowed D-pad press.
+const STREAM_LEAD = "2400px";
+
+const PAGE_SURFACE =
+  "absolute inset-0 z-[60] flex flex-col bg-[var(--bp-void)] [animation:bp-fade_var(--bp-dur)_var(--bp-ease)_both] motion-reduce:[animation:none]";
+
+// The in-player switcher sits over a running film, so it is a card and not a
+// page. The frame matches the other player panels exactly, so flipping between
+// them never resizes the surface. One --bp-gutter override retargets every
+// inner padding and every [data-bp-row] negative margin at once.
+const SWITCH_SURFACE =
+  "flex h-[min(86vh,900px)] w-[min(92vw,1180px)] flex-col overflow-hidden rounded-[var(--bp-r-lg)] border border-[var(--bp-edge)] bg-[var(--bp-void)] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)] [animation:bp-rise_var(--bp-dur)_var(--bp-ease)_both] motion-reduce:[animation:none]";
+
+const STUDIO_SWITCH_SURFACE =
+  "flex h-[min(86vh,900px)] w-[min(92vw,1180px)] flex-col overflow-hidden rounded-[16px] bg-canvas shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)] [animation:bp-rise_var(--bp-dur)_var(--bp-ease)_both] motion-reduce:[animation:none]";
+
+const SWITCH_GUTTER = { "--bp-gutter": "clamp(20px,2.2vw,44px)" } as CSSProperties;
+
+export function BpStreams({
+  meta,
+  episode,
+  mode = "pick",
+  resume,
+  autoPlay,
+  attempt,
+  ownChannel,
+  applyPreference = false,
+  intent,
+  onClose,
+  onPick,
+  currentUrl,
+  currentInfoHash,
+  currentFileIdx,
+}: BpStreamsProps) {
+  const t = useBpT();
+  const child = useActiveKid() !== null;
+  const [asksFilter, setAsksFilter] = useState(false);
+  const studio = useBpStudio();
+  const { settings } = useSettings();
+  const debrids = useDebridClients();
+  // The switcher is a card over a running film and must never hide what is
+  // behind it. Every other mode here is an opaque full-page surface.
+  const setModalNode = useBpPageModal(mode !== "switch");
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const modalRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      rootRef.current = el;
+      setModalNode(el);
+    },
+    [setModalNode],
+  );
+  const download = intent === "download";
+  const switching = mode === "switch";
+  const room = useTogether();
+  const {
+    shown: ofKinds,
+    kinds,
+    kind,
+    setKind,
+  } = useBpKind({
+    meta,
+    files: !download && !switching,
+    follows:
+      room.snapshot.state === "joined" &&
+      !!room.snapshot.hostClientId &&
+      room.snapshot.hostClientId !== room.clientId,
+  });
+  const source = useAnimeSource(meta.id);
+  const s = useBpStreams({ meta, episode, kind });
+  const off = useMemo(() => kindsOff(settings), [settings]);
+  // Whoever chose their own files hears from those first; the rest only when there are none.
+  const runs = !!ownChannel && !!autoPlay && mode === "pick" && !download;
+  const ownFirst =
+    (kind === "local" || (runs && settings.localPlaybackMode !== "stream")) &&
+    !!autoPlay &&
+    mode === "pick" &&
+    !download;
+  const waitsForFile = ownFirst && (!s.downloadsLoaded || s.localFiles.length > 0);
+  const play = useBpStreamPlay({
+    meta,
+    episode,
+    s,
+    autoPlay,
+    attempt,
+    ownChannel,
+    resume,
+    intent,
+    onPick,
+    hold: waitsForFile,
+  });
+  const openedOwn = useRef(false);
+  useEffect(() => {
+    if (!ownFirst && !(runs && play.nothingPlays)) return;
+    if (openedOwn.current || attempt || !s.downloadsLoaded || !s.localFiles[0]) return;
+    openedOwn.current = true;
+    play.openLocal(s.localSrc(s.localFiles[0]));
+  }, [ownFirst, runs, attempt, s.downloadsLoaded, s.localFiles, s.localSrc, play]);
+  const passedOver = usePassedOver({
+    tune: runs ? ownChannel : undefined,
+    nothing:
+      play.nothingPlays &&
+      !s.noSources &&
+      s.downloadsLoaded &&
+      (s.localFiles.length === 0 || !!attempt),
+    leave: onClose,
+  });
+  // Picking a local file routes through openPlayer, which starts a second
+  // session on top of the one being switched. The desktop switcher never
+  // offered them either.
+  const localFiles = download || switching ? [] : s.localFiles;
+  const homeServerCopies = download || switching ? [] : s.homeServerCopies;
+  // With no sources set up, what is on this device or a home server is still looked for.
+  const looking = s.noSources && !(s.downloadsLoaded && s.homeServersLoaded);
+  const loading = s.loading || looking;
+  const homeServerHealth = useMediaServerHealth(s.homeServerConnections);
+  const [homeServerError, setHomeServerError] = useState<string | null>(null);
+  const [place, setPlace] = useState<BpSourceKind>(() => {
+    if (!applyPreference || kind !== "all") return "all";
+    if (settings.playbackSourcePreference === "local") return "local";
+    if (settings.playbackSourcePreference === "home-server") return "media-server";
+    return "all";
+  });
+  // The row of kinds and the older menu say the same thing: what one shows, the other has too.
+  const sourceKind: BpSourceKind = kind === "local" ? "local" : place;
+  const setSourceKind = (next: BpSourceKind) => {
+    const own = next === "local" && kinds.includes("local");
+    if (kinds.length > 0) setKind(own ? "local" : "all");
+    setPlace(own ? "all" : next);
+  };
+  const pickKind = (next: SourceKind) => {
+    setPlace("all");
+    setKind(next);
+  };
+  const files = kind === "all" || kind === "local";
+  const showLocal = files && (place === "all" || place === "local");
+  const showHomeServers = files && (place === "all" || place === "media-server");
+  const showOnline = kind !== "local" && (place === "all" || place === "online");
+  const homeServerHealthReady = s.homeServerConnections.every(
+    (connection) => (homeServerHealth[connection.id] ?? "checking") !== "checking",
+  );
+  const availableHomeServerCopies = homeServerCopies.filter(
+    (copy) => copy.connectionId != null && homeServerHealth[copy.connectionId] === "active",
+  );
+
+  const playHomeServer = useCallback(
+    async (copy: (typeof homeServerCopies)[number]) => {
+      const connection = s.homeServerConnections.find((entry) => entry.id === copy.connectionId);
+      const item = s.homeServerItems.find(
+        (entry) => entry.connectionId === copy.connectionId && entry.id === copy.itemId,
+      );
+      if (!connection || !item) return;
+      setHomeServerError(null);
+      try {
+        play.openLocal(
+          await createMediaServerPlayerSrc({
+            meta,
+            imdbId: s.imdbId ?? undefined,
+            episode,
+            connection,
+            item,
+            versionId: copy.version.id,
+          }),
+        );
+      } catch (cause) {
+        setHomeServerError(cause instanceof Error ? cause.message : String(cause));
+      }
+    },
+    [episode, homeServerCopies, meta, play, s.homeServerConnections, s.homeServerItems, s.imdbId],
+  );
+
+  const preferredSourceFired = useRef(false);
+  useEffect(() => {
+    preferredSourceFired.current = false;
+  }, [meta.id, episode?.season, episode?.episode]);
+  useEffect(() => {
+    if (
+      !applyPreference ||
+      kind !== "all" ||
+      mode !== "pick" ||
+      preferredSourceFired.current ||
+      !s.downloadsLoaded ||
+      !s.homeServersLoaded ||
+      !homeServerHealthReady
+    )
+      return;
+    if (settings.playbackSourcePreference === "local" && localFiles.length === 0) {
+      preferredSourceFired.current = true;
+      setPlace("all");
+      return;
+    }
+    if (settings.playbackSourcePreference === "local" && localFiles.length > 1) {
+      preferredSourceFired.current = true;
+      setPlace("local");
+      return;
+    }
+    if (
+      settings.playbackSourcePreference === "home-server" &&
+      settings.preferredMediaServerId == null
+    ) {
+      preferredSourceFired.current = true;
+      setPlace("media-server");
+      return;
+    }
+    const decision = decidePlaybackSource(settings, localFiles.length, availableHomeServerCopies);
+    if (decision.kind === "local" && localFiles[0]) {
+      preferredSourceFired.current = true;
+      play.openLocal(s.localSrc(localFiles[0]));
+    } else if (decision.kind === "home-server") {
+      preferredSourceFired.current = true;
+      void playHomeServer(decision.copy);
+    }
+  }, [
+    applyPreference,
+    kind,
+    availableHomeServerCopies,
+    homeServerHealthReady,
+    localFiles,
+    mode,
+    play,
+    playHomeServer,
+    s.downloadsLoaded,
+    s.homeServersLoaded,
+    s.localSrc,
+    settings,
+  ]);
+
+  // Claimed only while this surface owns the focus scope, so a dialog opened on
+  // top of it still gets Back first. Resolved from this element and never from
+  // a document-wide query: in the player this lives under a portalled
+  // [data-bp-player-surface], and a document query finds the shell's root.
+  //
+  // The visibility test is the other half. bp-shell keeps the source list
+  // mounted across a playback session so Back out of a dead stream lands on the
+  // list again, but it also drops visibility:hidden on its root, and a list
+  // nobody can see must not eat the player's first Back press.
+  useEffect(
+    () =>
+      pushBpBack(() => {
+        const el = rootRef.current;
+        const root = el?.closest<HTMLElement>("[data-bp-root],[data-bp-player-surface]") ?? null;
+        if (!el || bpFocusScope(root) !== el) return false;
+        if (!bpSurfaceVisible(el)) return false;
+        onClose();
+        return true;
+      }),
+    [onClose],
+  );
+
+  const surface = play.preselect ? "subtitles" : play.autoBusy || passedOver ? "auto" : "list";
+  // Swapping one full-page surface for another leaves the ring on a node that no
+  // longer exists, and the shell's seeding pass has usually expired by then.
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => recoverBpFocus());
+    return () => window.cancelAnimationFrame(raf);
+  }, [surface]);
+
+  // Measured on a Stick 4K Max with 1017 sources: every arrow press blocked the
+  // main thread for 1.1 to 1.6 seconds. bp-focus-core's revealBpRows unskips
+  // EVERY data-bp-row in scope on every move, and BpSourceCell makes one per
+  // source, so a press forced layout across 23,187 elements and then paid for it
+  // again on the revert. Timed directly: 331ms to lay out, 535ms to revert.
+  //
+  // Only three rows are ever on screen. Mounting the rest is what costs, so the
+  // list grows as it is scrolled rather than arriving whole. The lead is
+  // deliberately enormous: a row is about 199px and a Down press scrolls one, so
+  // the shared 100px observer in lib/visibility would extend the list AFTER the
+  // press that needed it and drop the input.
+  const [shown, setShown] = useState(STREAM_PAGE);
+  const moreRef = useRef<HTMLDivElement | null>(null);
+
+  // As on the computer: also in the order of the add-ons, which is the one it starts with.
+  const byLanguage = !child && !s.sortForced && s.addonFilter === "all";
+  const wish = byLanguage ? play.wish : null;
+  const { list, foreignAt } = useMemo(() => {
+    const ordered = bpByLanguage(s.streams, wish);
+    if (mode !== "switch" || !currentUrl) return ordered;
+    const at = ordered.list.findIndex((x) =>
+      isCurrentStream(x, currentUrl, currentInfoHash, currentFileIdx),
+    );
+    if (at <= 0) return ordered;
+    const copy = [...ordered.list];
+    const [cur] = copy.splice(at, 1);
+    const moved = ordered.foreignAt >= 0 && at >= ordered.foreignAt;
+    return { list: [cur, ...copy], foreignAt: moved ? ordered.foreignAt + 1 : ordered.foreignAt };
+  }, [s.streams, wish, mode, currentUrl, currentInfoHash, currentFileIdx]);
+
+  // Set while drawing, not after it: a row that is gone for one frame has lost the ring.
+  const heldRef = useRef<string | null>(null);
+  const [shownList, setShownList] = useState(list);
+  if (shownList !== list) {
+    setShownList(list);
+    setShown(bpStreamsShown(list.map(streamIdentity), heldRef.current));
+  }
+
+  // Keyed on list.length alone, never on shown. Re-arming per page mounted the
+  // whole list with no input: a fresh IntersectionObserver reports its first
+  // entry immediately, React had not laid out the 60 rows just added, so the
+  // sentinel still measured close, which advanced shown, which rebuilt the
+  // observer. Seventeen rounds later all 1017 sources were in the DOM, 23,187
+  // nodes, and the page stopped answering the remote for 25 seconds.
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const totalRef = useRef(list.length);
+  totalRef.current = list.length;
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (shownRef.current >= totalRef.current) return;
+        if (entries.some((e) => e.isIntersecting)) {
+          setShown((n) => Math.min(totalRef.current, n + STREAM_PAGE));
+        }
+      },
+      { root: el.closest("[data-bp-scroll-y]"), rootMargin: STREAM_LEAD },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [list.length]);
+
+  const everything = s.result?.picker.all ?? NOTHING;
+  const counts = useMemo(() => {
+    const online = bpOfKind(everything, "online", off).length;
+    return { online, torrents: everything.length - online };
+  }, [everything, off]);
+
+  const heading = episode
+    ? `${meta.name} · S${episode.imdbSeason ?? episode.season}E${episode.imdbEpisode ?? episode.episode}`
+    : meta.name;
+  const debridError = s.result?.debridErrors?.[0];
+
+  if (play.preselect) {
+    return (
+      <div ref={modalRef} className="absolute inset-0 z-[60]">
+        <BpSubtitleStep
+          src={play.preselect}
+          onStart={play.startPreselect}
+          onCancel={play.cancelPreselect}
+        />
+      </div>
+    );
+  }
+
+  if (play.autoBusy || passedOver) {
+    return (
+      <div ref={modalRef} className="absolute inset-0 z-[60]">
+        <BpAutoStep
+          meta={meta}
+          episode={episode}
+          attemptIdx={play.autoAttemptIdx}
+          onCancel={() => {
+            play.cancelAuto();
+            if (ownChannel) onClose();
+          }}
+        />
+      </div>
+    );
+  }
+
+  const pageTitle = download ? t("Download") : switching ? t("Switch source") : t("Sources");
+  const status = [
+    heading,
+    child && (loading || s.pendingAddonCount > 0)
+      ? list.length > 0 && t(childWaits(download, true))
+      : s.loading
+        ? t("Searching")
+        : t("{shown} of {total} sources", {
+            shown:
+              (showOnline ? list.length : 0) +
+              (showLocal ? localFiles.length : 0) +
+              (showHomeServers ? homeServerCopies.length : 0),
+            total:
+              (showOnline ? s.total : 0) +
+              (showLocal ? localFiles.length : 0) +
+              (showHomeServers ? homeServerCopies.length : 0),
+          }),
+    !child && s.pendingAddonCount > 0 ? t("{n} addons loading", { n: s.pendingAddonCount }) : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const childHidden = child && s.total === 0 && !!s.result?.rejected.length;
+  const wantsReason = !loading && !child && ofKinds && !s.filtered;
+  const reason =
+    wantsReason && list.length === 0
+      ? bpKindReason({
+          kind,
+          film: !episode,
+          settings,
+          debrids: debrids.length,
+          online: navigator.onLine !== false,
+          providers: s.noSources ? 0 : (s.addons?.filter(declaresStream).length ?? null),
+          done: s.done,
+          unreached: s.addonsUnread || !!s.result?.addonErrors?.length,
+          found: everything,
+        })
+      : null;
+  const goFix = (to: (typeof BP_FIX)["never"]["to"]) => {
+    onClose();
+    pushBigPicture(to === "addons" ? { kind: "more-addons" } : { kind: "settings", open: to });
+  };
+  const fix = reason?.fix && !switching ? BP_FIX[reason.fix] : null;
+  const elsewhere =
+    kind !== "all" && !loading
+      ? (["torrents", "online"] as const).filter(
+          (k) => k !== kind && kinds.includes(k) && counts[k] > 0,
+        )
+      : [];
+  const ways = [
+    ...(fix ? [{ label: t(fix.label), onPress: () => goFix(fix.to) }] : []),
+    ...elsewhere.map((k) => ({ label: t(BP_KIND_NAME[k]), onPress: () => pickKind(k) })),
+  ];
+  const emptyTitle = reason
+    ? t(reason.words)
+    : loading
+      ? t(child ? childWaits(download, false) : "Looking for sources")
+      : s.total > 0
+        ? t("No sources match these filters")
+        : childHidden
+          ? t("None of these can be played here. Ask a grown-up.")
+          : child
+            ? t(download ? CHILD_CANT_DOWNLOAD : CHILD_CANT_PLAY)
+            : t("No sources found");
+  const ladder =
+    childHidden && !loading && childFilterHides(s.result)
+      ? [{ label: t("Turn off the filter"), onPress: () => setAsksFilter(true) }]
+      : !loading && s.total === 0 && s.canLoosen
+        ? [
+            ...(s.strictMode ? [{ label: t("Search wider"), onPress: s.searchWider }] : []),
+            ...(s.forceShowAll ? [] : [{ label: t("Show everything"), onPress: s.showEverything }]),
+          ]
+        : [];
+  const steps = [
+    ...ways,
+    ...(ladder.length > 0
+      ? ladder
+      : s.filtered
+        ? [{ label: t("Clear filters"), onPress: s.clearFilters }]
+        : ways.length > 0 || studio
+          ? [{ label: t("Refresh"), onPress: s.refresh }]
+          : []),
+  ];
+
+  const language =
+    ofKinds && settings.animeAudioSwitch && !s.isAnime
+      ? {
+          value: source.language ?? null,
+          own: [...new Set(settings.preferredLanguages ?? [])],
+          found: () => languagesFound(bpOfKind(everything, kind === "local" ? "all" : kind, off)),
+          onChange: (l: string | null) => pickLanguage(meta.id, l),
+        }
+      : null;
+
+  const panel = (
+    <div
+      ref={modalRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={pageTitle}
+      data-bp-dialog
+      onFocusCapture={(e) => {
+        heldRef.current =
+          e.target.closest<HTMLElement>("[data-bp-source]")?.dataset.bpSource ?? null;
+      }}
+      style={switching ? SWITCH_GUTTER : undefined}
+      className={switching ? (studio ? STUDIO_SWITCH_SURFACE : SWITCH_SURFACE) : PAGE_SURFACE}
+    >
+      {studio ? (
+        <BpsPageHeader
+          title={pageTitle}
+          subtitle={status}
+          className="px-[var(--bp-gutter)] pt-[calc(clamp(24px,4vh,48px)_+_var(--bp-safe-y,0px))]"
+        />
+      ) : (
+        <header className="flex flex-col gap-[clamp(3px,0.4vh,7px)] px-[var(--bp-gutter)] pt-[calc(clamp(26px,3.4vh,52px)_+_var(--bp-safe-y,0px))]">
+          <h2 className="font-display text-[clamp(20px,2.9vh,38px)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink">
+            {pageTitle}
+          </h2>
+          <p className="line-clamp-1 text-[clamp(13px,1.75vh,20px)] font-medium text-ink-subtle">
+            {status}
+          </p>
+        </header>
+      )}
+
+      <BpStreamChips s={s} sourceKind={sourceKind} onSourceKind={setSourceKind} onClose={onClose} />
+      {(kinds.length > 0 || language) && (
+        <BpKindRow
+          kinds={kinds}
+          kind={kind}
+          counts={{
+            all: everything.length + localFiles.length + homeServerCopies.length,
+            local: localFiles.length + homeServerCopies.length,
+            ...counts,
+          }}
+          onKind={pickKind}
+          language={language}
+        />
+      )}
+
+      {play.error && (
+        <BpStreamsBanner text={translatePickerError(t, play.error, child, download)} tone="error" />
+      )}
+      {homeServerError && !play.error && (
+        <BpStreamsBanner text={child ? t(CHILD_CANT_PLAY) : homeServerError} tone="error" />
+      )}
+      {/* With an empty list the page itself says it to a child. */}
+      {s.error && !play.error && !(child && list.length === 0) && (
+        <BpStreamsBanner text={translatePipelineErrorTransport(t, s.error, child)} tone="error" />
+      )}
+      {debridError && !child && (
+        <BpStreamsBanner
+          text={translateDebridBannerTitle(t, debridBanner(debridError))}
+          tone="info"
+        />
+      )}
+      {s.filterFellBack && s.activeFilterId != null && (
+        <BpStreamsBanner
+          text={t("No sources match your filter. Showing all sources.")}
+          tone="info"
+        />
+      )}
+
+      <div
+        data-bp-scroll-y
+        data-bp-center
+        className={`mt-[clamp(10px,1.2vh,18px)] flex min-h-0 flex-1 flex-col gap-[clamp(9px,1vh,15px)] overflow-y-auto px-[var(--bp-gutter)] pt-[clamp(12px,1.4vh,20px)] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+          switching
+            ? "pb-[clamp(26px,3vh,44px)]"
+            : "pb-[calc(var(--bp-hint-h,0px)_+_clamp(20px,2.4vh,36px))]"
+        }`}
+      >
+        {showLocal &&
+          localFiles.map((entry, i) => (
+            <BpSourceCell key={entry.id}>
+              <BpLocalRow
+                entry={entry}
+                autofocus={i === 0}
+                onPick={() => play.openLocal(s.localSrc(entry))}
+              />
+            </BpSourceCell>
+          ))}
+        {showHomeServers &&
+          homeServerCopies.map((copy, i) => {
+            const connection = s.homeServerConnections.find(
+              (entry) => entry.id === copy.connectionId,
+            );
+            if (!connection) return null;
+            const status = homeServerHealth[connection.id] ?? "checking";
+            return (
+              <BpSourceCell key={copy.key}>
+                <BpHomeServerRow
+                  copy={copy}
+                  title={[meta.name, episode && episodeSpanLabel(episode)]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  connection={connection}
+                  status={status}
+                  unavailable={status !== "active"}
+                  autofocus={(!showLocal || localFiles.length === 0) && i === 0}
+                  onPick={() => void playHomeServer(copy)}
+                />
+              </BpSourceCell>
+            );
+          })}
+        {showOnline &&
+          list.slice(0, shown).flatMap((stream, i) => [
+            i === foreignAt && (
+              <h3
+                key="other-languages"
+                className="shrink-0 pt-[clamp(10px,1.8vh,22px)] text-[clamp(15px,2.1vh,23px)] font-medium text-ink-muted"
+              >
+                {t("Other languages")}
+              </h3>
+            ),
+            <BpSourceCell key={streamIdentity(stream)} source={streamIdentity(stream)}>
+              <BpStreamRow
+                stream={stream}
+                logo={s.addonLogo(stream)}
+                cached={anyStreamCached(stream) || s.cachedOn(stream) != null}
+                cachedOn={s.cachedOn(stream)}
+                isAnime={s.isAnime}
+                isCurrent={
+                  currentUrl != null &&
+                  isCurrentStream(stream, currentUrl, currentInfoHash, currentFileIdx)
+                }
+                remembered={s.rememberedStream != null && s.rememberedStream === stream}
+                resolving={play.resolvingKey === streamIdentity(stream)}
+                failed={play.failed(stream)}
+                hostMatch={s.hostMatchFor(stream)}
+                showName={meta.name}
+                episode={episode}
+                autofocus={
+                  i === 0 &&
+                  (!showLocal || localFiles.length === 0) &&
+                  (!showHomeServers || homeServerCopies.length === 0)
+                }
+                download={download}
+                onPick={() => play.play(stream)}
+              />
+            </BpSourceCell>,
+          ])}
+        <div ref={moreRef} aria-hidden className="h-px w-full shrink-0" />
+        {(!showOnline || list.length === 0) &&
+          (!showLocal || localFiles.length === 0) &&
+          (!showHomeServers || homeServerCopies.length === 0) &&
+          (studio ? (
+            <StudioNoSources loading={loading} title={emptyTitle} actions={steps} />
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center gap-[clamp(10px,1.2vh,18px)] text-ink-subtle">
+              {loading ? (
+                <Loader2
+                  size={34}
+                  className="animate-spin motion-reduce:[animation-duration:2.4s]"
+                  strokeWidth={2}
+                />
+              ) : (
+                <PackageX size={34} strokeWidth={1.8} />
+              )}
+              <p className="text-[clamp(14px,1.95vh,22px)] font-semibold">{emptyTitle}</p>
+              {!loading && steps.length > 0 && (
+                <div
+                  data-bp-row
+                  data-bp-scroll-x
+                  style={{ paddingInline: 0, marginInline: 0, containIntrinsicSize: "auto 100px" }}
+                  className="flex gap-[clamp(9px,0.9vw,16px)] overflow-x-auto py-[26px] -my-[26px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  {steps.map((step) => (
+                    <BpLadderButton key={step.label} {...step} />
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+      </div>
+
+      {switching && (
+        <p
+          className={`shrink-0 border-t border-[var(--bp-edge)] px-[var(--bp-gutter)] ${
+            studio
+              ? "py-[clamp(12px,1.8vh,22px)] text-[clamp(14px,2vh,22px)] text-ink-muted"
+              : "py-[clamp(11px,1.4vh,20px)] text-[clamp(12.5px,1.7vh,19px)] font-semibold text-ink-subtle"
+          }`}
+        >
+          {t("Pick a source to swap in place. Playback keeps running.")}
+        </p>
+      )}
+
+      {asksFilter && childHidden && <ChildFilterQuestion onClose={() => setAsksFilter(false)} />}
+      {play.p2pConfirm && (
+        <BpP2pDialog
+          stream={play.p2pConfirm}
+          hasDebrid={debrids.length > 0}
+          onConfirm={play.confirmP2p}
+          onCancel={play.cancelP2p}
+        />
+      )}
+      {s.noSources &&
+        !looking &&
+        localFiles.length === 0 &&
+        homeServerCopies.length === 0 &&
+        (s.addonsUnread ? (
+          <BpAddonsUnreadDialog saving={download} onAgain={s.readAgain} onClose={onClose} />
+        ) : (
+          <BpNoSourcesDialog title={meta.name} onClose={onClose} />
+        ))}
+      {play.autoExhausted && !s.noSources && !childHidden && (
+        <BpAutoExhaustedDialog
+          title={meta.name}
+          episode={episode}
+          triedCount={play.autoTriedCount}
+          onBrowse={play.browseManually}
+          onBack={onClose}
+        />
+      )}
+    </div>
+  );
+
+  if (!switching) return panel;
+
+  // The card clips its own overflow, and the dialogs above are absolute against
+  // this scrim rather than the card, so their containing block sits outside the
+  // clip and they still cover the whole layer.
+  return (
+    <div
+      className="absolute inset-0 z-[60] flex items-center justify-center bg-[color-mix(in_oklab,var(--bp-void)_50%,transparent)] p-[clamp(14px,2.4vh,40px)] [animation:bp-fade_var(--bp-dur)_var(--bp-ease)_both] motion-reduce:[animation:none]"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      {panel}
+    </div>
+  );
+}

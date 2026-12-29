@@ -1,0 +1,41 @@
+const sublingLearning: Record<string, string> = {
+  "Met in one place": "1か所で出会いました",
+  "Met in {count} places": "{count}か所で出会いました",
+  "Back to words": "単語に戻る",
+  "The places of this word could not be read.": "この単語の場所を読み込めませんでした。",
+  "Not met anywhere yet": "まだどこでも出会っていません",
+  "Pier keeps the line and the moment when a word comes by in a film, a show or a book.":
+    "映画、番組、本に単語が出てくると、Pierがその一文と場面を残します。",
+  "Level map": "レベルマップ",
+  "What you can follow already": "もう分かる作品",
+  "How many of the {language} words in the subtitles you know":
+    "字幕の{language}の単語をどれだけ知っているか",
+  "You know about {percent}% of the words": "単語の約{percent}%を知っています",
+  "about {percent}%": "約{percent}%",
+  "Easy to follow": "分かりやすい",
+  Comfortable: "無理なく分かる",
+  Challenging: "手ごたえがある",
+  "Hard to follow": "難しい",
+  "Counted in its subtitles": "字幕から数えました",
+  "Counted in one episode": "1話分から数えました",
+  "Counted in {count} episodes": "{count}話分から数えました",
+  "rough, few words are marked as known yet":
+    "おおよそです。知っている単語の印がまだ少ないためです",
+  "Reading the subtitles…": "字幕を読んでいます…",
+  "No {language} subtitles found to count.": "数えられる{language}の字幕が見つかりませんでした。",
+  "No subtitles found": "字幕が見つかりません",
+  "The subtitles could not be read.": "字幕を読み込めませんでした。",
+  "Could not be read": "読み込めませんでした",
+  "How much {language} can I follow here?": "{language}はここでどれだけ分かる？",
+  "The level map could not be read.": "レベルマップを読み込めませんでした。",
+  "Nothing counted yet": "まだ数えていません",
+  "Not counted yet": "まだ数えていない作品",
+  "Most of what you watch with {language} subtitles is counted by itself.":
+    "{language}の字幕で見たもののほとんどは自動で数えます。",
+  "Look at the next {count}": "次の{count}件を調べる",
+  "Look at the next one": "次の1件を調べる",
+  "Easiest first": "やさしい順",
+  "Hardest first": "難しい順",
+  "Last counted first": "最近数えた順",
+};
+export default sublingLearning;

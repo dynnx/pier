@@ -1,0 +1,343 @@
+/*
+ * The Classic menu at the left, open and folded: names and icons straight on the page, with no
+ * line, panel or pill. A page's picture runs on behind it. rail-open.tsx puts its state on the root
+ * element: "open", "icons", or "over" while it lies on top of a page and needs a surface.
+ */
+
+/* ── Rows: the page on screen is bold and at full strength, the rest a step back. ── */
+:root[data-classic-side][data-theme-layout="studio"] [data-studio-rail] {
+  border-inline-end: 0;
+}
+:root[data-classic-side][data-theme-layout="studio"] [data-studio-rail]::after,
+:root[data-classic-side][data-theme-layout="studio"] .studio-rail-mark {
+  display: none;
+}
+:root[data-classic-side][data-theme-layout="studio"]
+  [data-studio-rail]
+  :is(.studio-rail-item, .studio-rail-title, [data-harbor-search]) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: color-mix(in srgb, var(--color-ink) 74%, transparent);
+}
+:root[data-classic-side][data-theme-layout="studio"]
+  [data-studio-rail]
+  :is(.studio-rail-item, .studio-rail-title):is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--color-ink);
+}
+/* Search is not a box of its own here, also not while it is open. */
+:root[data-classic-side][data-theme-layout="studio"]
+  [data-studio-rail]
+  :is(.studio-rail-item, .studio-rail-title, [data-harbor-search])[data-active] {
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-ink);
+  font-weight: 700;
+  transform: none;
+}
+:root[data-classic-side][data-theme-layout="studio"]
+  [data-studio-rail]
+  .studio-rail-item[data-active]
+  > span {
+  font-weight: 700;
+}
+:root[data-classic-side][data-theme-layout="studio"]
+  [data-studio-rail]
+  .studio-rail-item[data-active]
+  svg:not(.dir-icon) {
+  stroke-width: 2.3;
+}
+:root[data-classic-side][data-theme-preset="studio"] [data-studio-rail] [data-active] {
+  color: #fff;
+}
+/* The keyboard's place stays marked, and stands out on any picture. */
+:root[data-classic-side][data-theme-layout="studio"]
+  [data-studio-rail]
+  :is(button, .studio-rail-item):focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+/* ── The menu itself: nothing behind it but a shade that keeps its words readable. ── */
+:root:is([data-classic-side="open"], [data-classic-side="icons"])[data-theme-layout="studio"]
+  [data-studio-rail] {
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-classic-side="open"][data-theme-layout="studio"]
+  [data-studio-menu-panel="classic"]
+  > [data-panel-glass] {
+  display: none;
+}
+/* The page's own colour, so it is not seen on a page without a picture. */
+:root:is([data-classic-side="open"], [data-classic-side="icons"])[data-theme-layout="studio"]
+  [data-studio-rail]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: -2;
+  width: calc(var(--studio-rail-w) + 40px);
+  pointer-events: none;
+  --side-shade: var(--ground-side);
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--side-shade) 84%, transparent),
+    color-mix(in srgb, var(--side-shade) 72%, transparent) 45%,
+    color-mix(in srgb, var(--side-shade) 50%, transparent) 72%,
+    color-mix(in srgb, var(--side-shade) 18%, transparent) 90%,
+    transparent
+  );
+}
+[dir="rtl"]:root:is(
+    [data-classic-side="open"],
+    [data-classic-side="icons"]
+  )[data-theme-layout="studio"]
+  [data-studio-rail]::before {
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--side-shade) 84%, transparent),
+    color-mix(in srgb, var(--side-shade) 72%, transparent) 45%,
+    color-mix(in srgb, var(--side-shade) 50%, transparent) 72%,
+    color-mix(in srgb, var(--side-shade) 18%, transparent) 90%,
+    transparent
+  );
+}
+/* With Transparency on, the artwork's colours lie behind the whole window and a shade in the page's
+   colour would show against them. The banner itself gives way under the menu instead. */
+:root[data-living-color]:is(
+    [data-classic-side="open"],
+    [data-classic-side="icons"]
+  )[data-theme-layout="studio"]
+  [data-studio-rail]::before {
+  display: none;
+}
+:root[data-living-color]:is(
+    [data-classic-side="open"],
+    [data-classic-side="icons"]
+  )[data-theme-layout="studio"]
+  main:is(
+    [data-art-page],
+    [data-side-art],
+    [data-ebook-page],
+    [data-kids],
+    [data-harbor-library],
+    [style*="--studio-home-x"]
+  ):not([data-studio-title-root] *) {
+  --side-give: linear-gradient(
+    var(--side-give-to, to right),
+    rgb(0 0 0 / 0.16),
+    rgb(0 0 0 / 0.28) calc(var(--studio-rail-w) * 0.5),
+    rgb(0 0 0 / 0.5) calc(var(--studio-rail-w) * 0.85),
+    #000 calc(var(--studio-rail-w) + 28px)
+  );
+  -webkit-mask-image: var(--side-give);
+  mask-image: var(--side-give);
+}
+[dir="rtl"]:root {
+  --side-give-to: to left;
+}
+/* A count or a lock is ringed in the page's colour; over a picture that ring would be a dark spot. */
+:root:is([data-classic-side="open"], [data-classic-side="icons"]) [data-studio-rail] .ring-canvas {
+  --tw-ring-color: transparent;
+}
+
+/* ── Folded: every icon at the height it has while open. ── */
+:root:is([data-classic-side="icons"], [data-classic-side="over"])
+  [data-studio-rail][data-icon-rail] {
+  --studio-rail-row: 44px;
+  --studio-rail-gap: 2px;
+  --studio-rail-top: 0px;
+  padding-inline-start: 4px;
+  padding-bottom: 10px;
+}
+@media (max-height: 860px) {
+  :root:is([data-classic-side="icons"], [data-classic-side="over"])
+    [data-studio-rail][data-icon-rail] {
+    --studio-rail-row: 40px;
+  }
+}
+@media (max-height: 740px) {
+  :root:is([data-classic-side="icons"], [data-classic-side="over"])
+    [data-studio-rail][data-icon-rail] {
+    --studio-rail-row: 34px;
+  }
+}
+:root:is([data-classic-side="icons"], [data-classic-side="over"])
+  [data-studio-rail][data-icon-rail][data-rail-editing] {
+  --studio-rail-row: 30px;
+  --studio-rail-top: 6px;
+}
+:root:is([data-classic-side="icons"], [data-classic-side="over"])
+  [data-studio-rail][data-icon-rail]
+  [data-harbor-search] {
+  height: 36px;
+  margin-block: 0 6px;
+}
+:root:is([data-classic-side="icons"], [data-classic-side="over"])
+  [data-studio-rail][data-icon-rail]:not([data-rail-editing])
+  .studio-rail-list
+  :is([data-harbor-nav="discover"], [data-rail-group="library"]) {
+  margin-top: 12px;
+}
+:root:is([data-classic-side="icons"], [data-classic-side="over"])
+  [data-studio-rail][data-icon-rail]
+  [data-rail-foot] {
+  row-gap: 2px;
+}
+:root:is([data-classic-side="icons"], [data-classic-side="over"])
+  [data-studio-rail][data-icon-rail]
+  [data-rail-foot]
+  .studio-rail-item.rounded-full {
+  height: 46px;
+}
+/* With no name beside it, the icon itself says where you are. */
+:root:is([data-classic-side="icons"], [data-classic-side="over"])[data-theme-layout="studio"]
+  [data-studio-rail][data-icon-rail]
+  .studio-rail-item:not([data-active], :hover, :focus-visible, [aria-expanded="true"]) {
+  color: color-mix(in srgb, var(--color-ink) 64%, transparent);
+}
+:root:is([data-classic-side="icons"], [data-classic-side="over"])[data-theme-layout="studio"]
+  [data-studio-rail][data-icon-rail]
+  .studio-rail-item[data-active]
+  svg {
+  stroke-width: 2.5;
+  fill: currentColor;
+  fill-opacity: 0.38;
+}
+:root:is([data-classic-side="icons"], [data-classic-side="over"])
+  [data-icon-rail]
+  .studio-rail-list[data-edge-top] {
+  -webkit-mask-image: linear-gradient(transparent, #000 28px);
+  mask-image: linear-gradient(transparent, #000 28px);
+}
+:root:is([data-classic-side="icons"], [data-classic-side="over"])
+  [data-icon-rail]
+  .studio-rail-list[data-edge-bottom] {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+}
+/* The Mac window buttons fill the corner, so the button to unfold stands beside them. */
+:root[data-classic-side="icons"][data-mac-dots] {
+  --studio-arrows-x: 116px;
+}
+:root[data-classic-side="icons"][data-mac-dots] [data-classic-unfold] {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 82px;
+}
+:root[data-classic-side="icons"][data-mac-dots] .studio-title-panel {
+  top: calc(var(--studio-bar-h) + 4px);
+}
+/* Over a title's full page there is no room beside them, so it stands below. */
+:root[data-classic-side="over"][data-mac-dots] [data-icon-rail] [data-classic-head] {
+  height: calc(var(--studio-bar-h) + 36px);
+}
+/* On a full screen title only the icons take a press; the title's own buttons lie at the top. */
+[data-studio-rail][data-beside-title] {
+  pointer-events: none;
+}
+/* Its picture has a shade of its own there. */
+:root[data-classic-side][data-theme-layout="studio"] [data-studio-rail][data-beside-title]::before {
+  display: none;
+}
+[data-studio-rail][data-beside-title] > :not([aria-hidden]) {
+  pointer-events: auto;
+}
+/* They reach past the folded menu, so Search, which lies on top of the page, starts below them. */
+:root[data-classic-side="icons"][data-mac-dots] [data-search-overlay] {
+  top: var(--studio-bar-h);
+}
+:root[data-classic-side="icons"][data-mac-dots] [data-search-overlay] > div > div {
+  margin-top: calc(-1 * var(--studio-bar-h));
+}
+:root[data-classic-side="icons"][data-mac-dots] [data-search-behind]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: 100vw;
+  height: var(--studio-bar-h);
+  background: inherit;
+}
+
+/* ── Pages led by a picture start at the window's edge; what stands on it stays beside the menu. ── */
+:root:is([data-classic-side="open"], [data-classic-side="icons"])[data-theme-layout="studio"]
+  main:is(
+    [data-art-page],
+    [data-side-art],
+    [data-ebook-page],
+    [data-kids],
+    [data-harbor-library],
+    [style*="--studio-home-x"]
+  ):not([data-studio-title-root] *) {
+  margin-inline-start: calc(-1 * var(--studio-rail-w));
+  padding-inline-start: calc(var(--studio-rail-w) + var(--side-pad, 0px));
+}
+main[class*="px-[var(--page-x,3rem)]"] {
+  --side-pad: var(--page-x, 3rem);
+}
+main:is([data-harbor-library], [style*="--studio-home-x"]) {
+  --side-pad: var(--studio-page-x);
+}
+/* A banner is as wide as its page and carries its own words, so they move in by the menu's width. */
+:root:is([data-classic-side="open"], [data-classic-side="icons"])[data-theme-layout="studio"]
+  main:not([data-studio-title-root] *)
+  :is(.harbor-hero-bleed-top, [class*="-mx-[var(--page-x,3rem)]"][class*="-mt-24"]) {
+  margin-inline-start: calc(-1 * var(--page-x, 3rem) - var(--studio-rail-w));
+  padding-inline-start: var(--studio-rail-w);
+}
+:root:is([data-classic-side="open"], [data-classic-side="icons"])[data-theme-layout="studio"]
+  main:is([data-art-page], [data-kids]):not([data-studio-title-root] *)
+  .harbor-bleed-stremio {
+  margin-inline-start: calc(-1 * var(--studio-rail-w));
+}
+:root:is([data-classic-side="open"], [data-classic-side="icons"])[data-theme-layout="studio"]
+  main:is([data-art-page], [data-kids]):not([data-studio-title-root] *)
+  .harbor-bleed-stremio
+  .relative.flex.h-full {
+  margin-inline-start: var(--studio-rail-w);
+}
+:root:is([data-classic-side="open"], [data-classic-side="icons"])[data-theme-layout="studio"]
+  main[data-art-page]:not([data-studio-title-root] *)
+  section.isolate:not([data-studio-hero]) {
+  width: calc(100% + var(--studio-rail-w));
+  margin-inline-start: calc(-1 * var(--studio-rail-w));
+}
+:root:is([data-classic-side="open"], [data-classic-side="icons"])[data-theme-layout="studio"]
+  main[data-art-page]:not([data-studio-title-root] *)
+  section:not([data-studio-hero])
+  > .studio-hero-stage
+  + .absolute {
+  padding-inline-start: calc(var(--studio-rail-w) + var(--studio-page-x));
+}
+:root[data-classic-side="icons"] [data-studio-hero] {
+  width: calc(100% + var(--studio-rail-w));
+  margin-inline-start: calc(-1 * var(--studio-rail-w));
+}
+:root[data-classic-side="icons"] [data-studio-hero] > .absolute.bottom-0 {
+  padding-inline-start: calc(var(--studio-rail-w) + var(--studio-home-x));
+}
+
+/* ── What a page draws across its top runs on over the menu too, so no edge shows beside it. ── */
+:root:is([data-classic-side="open"], [data-classic-side="icons"])[data-theme-layout="studio"]
+  [data-page-top-shade] {
+  inset-inline-start: calc(-1 * var(--studio-rail-w));
+}
+:root[data-living-color]:is(
+    [data-classic-side="open"],
+    [data-classic-side="icons"]
+  )[data-theme-layout="studio"]
+  [data-studio-topbar-fill] {
+  inset-inline-start: 0;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--color-canvas) 92%, transparent) 55%,
+    transparent
+  );
+}

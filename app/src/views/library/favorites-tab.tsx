@@ -1,0 +1,121 @@
+import { EmptyState } from "@/components/studio";
+import { useMemo } from "react";
+import type { Meta } from "@/lib/cinemeta";
+import { useT } from "@/lib/i18n";
+import { useMediaFavorites, type MediaEntry } from "@/lib/media-favorites";
+import { useCharacterFavorites } from "@/lib/character-favorites";
+import type { AnimeCharacter } from "@/lib/providers/anime-characters";
+import { CharacterCard } from "@/views/detail/character-card";
+import { Grid, WatchlistCard } from "./shared";
+
+const ANIME_ID = /^(kitsu|mal|anilist|anidb|simkl):/;
+
+function toMeta(e: MediaEntry): Meta {
+  return {
+    id: e.id,
+    type: e.type,
+    name: e.name,
+    poster: e.poster,
+    addonOrigin: e.addonOrigin,
+    videos: e.videos,
+  };
+}
+
+export function FavoritesTab() {
+  const t = useT();
+  const { items: mediaItems } = useMediaFavorites();
+  const { items: charItems } = useCharacterFavorites();
+
+  const { anime, movies, shows } = useMemo(() => {
+    const all = [...mediaItems.values()].sort((a, b) => b.addedAt - a.addedAt);
+    return {
+      anime: all.filter((e) => ANIME_ID.test(e.id)),
+      movies: all.filter((e) => !ANIME_ID.test(e.id) && e.type === "movie"),
+      shows: all.filter((e) => !ANIME_ID.test(e.id) && e.type === "series"),
+    };
+  }, [mediaItems]);
+
+  const characters = useMemo<AnimeCharacter[]>(
+    () =>
+      [...charItems.values()]
+        .sort((a, b) => b.addedAt - a.addedAt)
+        .map((e) => ({ id: Number(e.id), name: e.name, image: e.image })),
+    [charItems],
+  );
+
+  if (characters.length === 0 && anime.length === 0 && movies.length === 0 && shows.length === 0) {
+    return <EmptyFavorites />;
+  }
+
+  return (
+    <div className="flex flex-col gap-9">
+      {characters.length > 0 && (
+        <Section title={t("Favorite Characters")} count={characters.length}>
+          <Grid>
+            {characters.map((c) => (
+              <CharacterCard key={c.id} character={c} />
+            ))}
+          </Grid>
+        </Section>
+      )}
+      {anime.length > 0 && (
+        <Section title={t("Favorite Anime")} count={anime.length}>
+          <Grid>
+            {anime.map((e) => (
+              <WatchlistCard key={e.id} meta={toMeta(e)} />
+            ))}
+          </Grid>
+        </Section>
+      )}
+      {movies.length > 0 && (
+        <Section title={t("Favorite Movies")} count={movies.length}>
+          <Grid>
+            {movies.map((e) => (
+              <WatchlistCard key={e.id} meta={toMeta(e)} />
+            ))}
+          </Grid>
+        </Section>
+      )}
+      {shows.length > 0 && (
+        <Section title={t("Favorite Shows")} count={shows.length}>
+          <Grid>
+            {shows.map((e) => (
+              <WatchlistCard key={e.id} meta={toMeta(e)} />
+            ))}
+          </Grid>
+        </Section>
+      )}
+    </div>
+  );
+}
+
+function Section({
+  title,
+  count,
+  children,
+}: {
+  title: string;
+  count: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="text-[11px] font-bold uppercase tracking-[0.24em] text-ink-subtle">
+        {title} <span className="ms-1 text-ink-subtle/70">{count}</span>
+      </h3>
+      {children}
+    </div>
+  );
+}
+
+function EmptyFavorites() {
+  const t = useT();
+  return (
+    <EmptyState
+      title={t("No favorites yet")}
+      description={t(
+        "Tap the heart on any movie, show, or character to save it here. Manga lives in the manga Library.",
+      )}
+    />
+  );
+}

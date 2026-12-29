@@ -1,0 +1,325 @@
+import { useCallback, useEffect, useRef, type RefObject } from "react";
+import type { CastDeviceInfo } from "@/lib/cast";
+import type {
+  PlayerBridge,
+  PlayerSeekPrecision,
+  PlayerSnapshot,
+  TrackInfo,
+} from "@/lib/player/bridge";
+import { getPlaybackPosition } from "@/lib/player/playback-clock";
+import { writePlayerPrefs } from "@/lib/player-prefs";
+import {
+  rememberedFromChoice,
+  readRememberedSub,
+  subtitleSourceIsLocal,
+  writeRememberedSub,
+  type SubChoiceInput,
+} from "@/lib/subtitles/subtitle-memory";
+import { hasImportedSubTitle } from "@/lib/player/imported-subs";
+import type { PlaybackAction, RoomCommand } from "@/lib/together/protocol";
+import { cacheSelectedSubtitle } from "@/lib/subtitles/selected-subtitle-cache";
+import { notifyMediaSeeked } from "@/lib/media-session";
+import {
+  capturePlaybackActor,
+  isPlaybackActorCurrent,
+  readActualPlaybackForSubtitle,
+  cacheActualPlaybackSubtitle,
+} from "@/lib/playback-history";
+
+const SEEK_ACCUM_WINDOW_MS = 700;
+
+// Largest gap allowed between the observed playback position and a chained
+// seek target before the chain is discarded and restarted from reality.
+// Keyframe seeks can land several seconds behind the request on sparse-GOP
+// files; without this guard each chained press compounds the gap. Well under
+// real snap-backs (3-6s seen in mpv logs), well above clock jitter (~0.2s).
+const SEEK_REBASE_TOLERANCE_SEC = 1;
+
+export function usePlaybackControls(params: {
+  bridgeRef: RefObject<PlayerBridge | null>;
+  snapRef: RefObject<PlayerSnapshot>;
+  metaId: string;
+  mediaKey: string;
+  subtitleStreamKey?: string;
+  inRoom: boolean;
+  isHost: boolean;
+  hasStarted: boolean;
+  canControl: boolean;
+  castDevice: CastDeviceInfo | null;
+  startHost: () => void;
+  togglePlayCast: () => Promise<void>;
+  seekCast: (sec: number) => Promise<void>;
+  sendCommand: (command: RoomCommand) => void;
+  /** The host locked playback: a guest's play, pause and seek do nothing. */
+  controlLocked?: boolean;
+  onControlLocked?: () => void;
+  /** The host played, paused or seeked in a started room. */
+  onRoomAction?: (action: PlaybackAction) => void;
+  /** True: something else takes care of this press of Play. */
+  beforePlay?: () => boolean;
+}) {
+  const {
+    bridgeRef,
+    snapRef,
+    metaId,
+    mediaKey,
+    subtitleStreamKey,
+    inRoom,
+    isHost,
+    hasStarted,
+    canControl,
+    castDevice,
+    startHost,
+    togglePlayCast,
+    seekCast,
+    sendCommand,
+    controlLocked = false,
+    beforePlay,
+    onControlLocked,
+    onRoomAction,
+  } = params;
+  const guestLocked = inRoom && !isHost && controlLocked;
+  const hostActs = inRoom && isHost && hasStarted;
+
+  const pendingSubtitleCacheRef = useRef<(() => void) | null>(null);
+  const subtitleCacheContextRef = useRef({
+    mediaKey,
+    subtitleStreamKey,
+    revision: 0,
+    startedAt: Date.now(),
+  });
+  if (
+    subtitleCacheContextRef.current.mediaKey !== mediaKey ||
+    subtitleCacheContextRef.current.subtitleStreamKey !== subtitleStreamKey
+  ) {
+    pendingSubtitleCacheRef.current?.();
+    subtitleCacheContextRef.current = {
+      mediaKey,
+      subtitleStreamKey,
+      revision: subtitleCacheContextRef.current.revision + 1,
+      startedAt: Date.now(),
+    };
+  }
+  useEffect(() => () => pendingSubtitleCacheRef.current?.(), []);
+
+  const rememberSubChoice = useCallback(
+    (choice: SubChoiceInput | null | undefined) => {
+      pendingSubtitleCacheRef.current?.();
+      const revision = ++subtitleCacheContextRef.current.revision;
+      const actor = capturePlaybackActor();
+      if (choice) {
+        writePlayerPrefs(
+          metaId,
+          choice.lang ? { subLang: choice.lang, subsOff: false } : { subsOff: false },
+        );
+        const source =
+          choice.source ?? choice.url ?? choice.originalUrl ?? choice.externalFilename ?? undefined;
+        const imported =
+          choice.imported === true ||
+          hasImportedSubTitle(choice.title) ||
+          subtitleSourceIsLocal(source);
+        const rememberedChoice = { ...choice, imported, streamKey: subtitleStreamKey };
+        const remembered = writeRememberedSub(mediaKey, rememberedFromChoice(rememberedChoice));
+        if (!choice.external || !source || (imported && subtitleSourceIsLocal(source))) {
+          return;
+        }
+        const bridge = bridgeRef.current;
+        if (!bridge || !remembered) return;
+        let off: (() => void) | null = null;
+        let timeout: number | null = null;
+        let stopped = false;
+        const stopWaiting = () => {
+          stopped = true;
+          off?.();
+          if (timeout != null) window.clearTimeout(timeout);
+          if (pendingSubtitleCacheRef.current === stopWaiting)
+            pendingSubtitleCacheRef.current = null;
+        };
+        pendingSubtitleCacheRef.current = stopWaiting;
+        off = bridge.subscribe((snapshot) => {
+          if (stopped) return;
+          if (
+            subtitleCacheContextRef.current.revision !== revision ||
+            bridgeRef.current !== bridge ||
+            readRememberedSub(mediaKey) !== remembered
+          ) {
+            stopWaiting();
+            return;
+          }
+          const selected = snapshot.subtitleTracks.find((track) => track.selected);
+          if (!selected) return;
+          const matches = choice.id
+            ? selected.id === choice.id
+            : choice.subId
+              ? selected.subId === choice.subId
+              : [selected.url, selected.originalUrl, selected.externalFilename].includes(source);
+          if (!matches) return;
+          // Capture identity and bytes from the same bridge event. React may
+          // still be displaying the preceding selection when this arrives.
+          const playableUrl = bridge.getSelectedTrackUrl();
+          const cues = bridge.getSelectedTrackCues();
+          const actual = readActualPlaybackForSubtitle(
+            mediaKey,
+            subtitleStreamKey,
+            subtitleCacheContextRef.current.startedAt,
+          );
+          stopWaiting();
+          void cacheSelectedSubtitle({
+            mediaKey,
+            streamKey: subtitleStreamKey,
+            choice: { ...rememberedChoice, ...selected, source, url: source },
+            playableUrl,
+            cues,
+          })
+            .then((cached) => {
+              // The copy may finish after the player was closed and reopened.
+              if (
+                !cached ||
+                !isPlaybackActorCurrent(actor) ||
+                readRememberedSub(mediaKey) !== remembered
+              )
+                return;
+              const saved = writeRememberedSub(
+                mediaKey,
+                rememberedFromChoice({ ...cached, streamKey: subtitleStreamKey }),
+              );
+              if (actual && saved)
+                cacheActualPlaybackSubtitle(actual, remembered, { ...saved, external: true });
+            })
+            .catch(() => {});
+        });
+        if (stopped) off();
+        else timeout = window.setTimeout(stopWaiting, 15_000);
+      } else {
+        writePlayerPrefs(metaId, { subsOff: true });
+        writeRememberedSub(mediaKey, { off: true });
+      }
+    },
+    [bridgeRef, metaId, mediaKey, subtitleStreamKey],
+  );
+
+  // Returns the track now selected, null for off, or undefined when there was nothing to cycle.
+  const cycleSubtitles = (direction: 1 | -1 = 1): TrackInfo | null | undefined => {
+    const subs = snapRef.current.subtitleTracks;
+    if (subs.length === 0) return undefined;
+    // Off is the stop after the last track, so -1 stands for it and both directions wrap through it.
+    const idx = subs.findIndex((t) => t.selected);
+    const stops = subs.length + 1;
+    const next = ((idx + 1 + direction + stops) % stops) - 1;
+    if (next === -1) {
+      bridgeRef.current?.setSubtitleTrack(null);
+      rememberSubChoice(null);
+      return null;
+    }
+    bridgeRef.current?.setSubtitleTrack(subs[next].id);
+    rememberSubChoice(subs[next]);
+    return subs[next];
+  };
+
+  const playPauseToggle = () => {
+    if (inRoom && isHost && !hasStarted) {
+      startHost();
+      return;
+    }
+    if (castDevice) {
+      void togglePlayCast();
+      return;
+    }
+    if (!canControl) return;
+    if (guestLocked) {
+      onControlLocked?.();
+      return;
+    }
+    if (inRoom && !isHost) {
+      sendCommand(snapRef.current.status === "playing" ? { action: "pause" } : { action: "play" });
+      return;
+    }
+    const b = bridgeRef.current;
+    if (!b) return;
+    const pausing = snapRef.current.status === "playing";
+    if (hostActs) onRoomAction?.(pausing ? "pause" : "play");
+    if (!pausing && beforePlay?.()) return;
+    if (pausing) b.pause("toggle");
+    else b.play({ reason: "toggle" }).catch(() => {});
+  };
+
+  const seekAccumRef = useRef<{ target: number; at: number; clock: number } | null>(null);
+
+  const seekStep = (delta: number) => {
+    const now = performance.now();
+    const observed = getPlaybackPosition();
+    const acc = seekAccumRef.current;
+    // Chain rapid presses onto the previous request (the clock lags mpv by
+    // ~200ms and may not have ticked yet), but once it ticks to a value
+    // behind the chained target, restart the chain from reality.
+    let base = observed;
+    if (acc && now - acc.at < SEEK_ACCUM_WINDOW_MS) {
+      base =
+        observed !== acc.clock && observed < acc.target - SEEK_REBASE_TOLERANCE_SEC
+          ? observed
+          : acc.target;
+    }
+    const dur = snapRef.current.durationSec;
+    const upper = dur > 0 ? dur : Number.POSITIVE_INFINITY;
+    const target = Math.min(upper, Math.max(0, base + delta));
+    if (castDevice) {
+      seekAccumRef.current = { target, at: now, clock: observed };
+      void seekCast(target);
+      return;
+    }
+    if (!canControl) return;
+    if (guestLocked) {
+      onControlLocked?.();
+      return;
+    }
+    seekAccumRef.current = { target, at: now, clock: observed };
+    if (hostActs) onRoomAction?.("seek");
+    if (inRoom && !isHost) {
+      sendCommand({ action: "seek", positionSeconds: target });
+      return;
+    }
+    // Exact: keyframe seeks snap to the previous keyframe and can land behind
+    // the request (several seconds on sparse-GOP HEVC), so forward steps stall.
+    bridgeRef.current?.seek(target, "exact");
+    notifyMediaSeeked(target);
+  };
+
+  const seekTo = useCallback(
+    (sec: number, precision: PlayerSeekPrecision = "keyframes") => {
+      const target = Math.max(0, sec);
+      if (castDevice) {
+        seekAccumRef.current = { target, at: performance.now(), clock: getPlaybackPosition() };
+        void seekCast(target);
+        return;
+      }
+      if (!canControl) return;
+      if (guestLocked) {
+        onControlLocked?.();
+        return;
+      }
+      seekAccumRef.current = { target, at: performance.now(), clock: getPlaybackPosition() };
+      if (hostActs) onRoomAction?.("seek");
+      if (inRoom && !isHost) {
+        sendCommand({ action: "seek", positionSeconds: target });
+        return;
+      }
+      bridgeRef.current?.seek(target, precision);
+      notifyMediaSeeked(target);
+    },
+    [
+      castDevice,
+      canControl,
+      guestLocked,
+      hostActs,
+      onControlLocked,
+      onRoomAction,
+      inRoom,
+      isHost,
+      sendCommand,
+      seekCast,
+      bridgeRef,
+    ],
+  );
+
+  return { rememberSubChoice, cycleSubtitles, playPauseToggle, seekStep, seekTo };
+}

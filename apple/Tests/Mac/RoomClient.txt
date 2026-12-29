@@ -1,0 +1,36 @@
+final class TogetherClient {
+    var onEvent: ((TogetherEvent) -> Void)?
+    var snapshot = TogetherSnapshot()
+    let clientId: String
+    var effectiveName = "Me"
+    /// What the room was told.
+    var published: [TogetherSyncState] = [], commands: [TogetherCommand] = []
+
+    init(url: String, clientId: String, name: String, color: String?) { self.clientId = clientId }
+    func setURL(_ url: String) {}
+    func setProfile(name: String, color: String?) {}
+    func setActivePlayback(_ key: String?) {}
+    func join(_ room: String, mode: SimpleRoomMode = .join) {
+        snapshot = TogetherSnapshot(connection: .joined, room: room)
+        published = []; commands = []
+        onEvent?(.snapshot)
+    }
+    func leave() { snapshot = TogetherSnapshot(); onEvent?(.snapshot) }
+    func retry() {}
+    func resumeIfNeeded() {}
+    func suppressOutgoing(for ms: Double) {}
+    func publishState(_ state: TogetherSyncState) { published.append(state); snapshot.syncState = state }
+    func sendCommand(_ command: TogetherCommand) { commands.append(command) }
+    func sendStatus(_ phase: String, offset: Double? = nil) {}
+    func sendReaction(_ emoji: String) {}
+    func sendChat(_ text: String) {}
+    func sendInvite(_ invite: TogetherPlayInvite) {}
+    func clearInvite() {}
+    func markReady(_ ready: Bool) {}
+    func claimHost(fresh: Bool) { snapshot.hostClientId = clientId; onEvent?(.snapshot) }
+    func startRoom() { snapshot.started = true; onEvent?(.snapshot) }
+    func notifyHostLeaving() {}
+    func sendSummon(_ target: TogetherSummonTarget) {}
+    func sendPresence(location: TogetherJSON?) {}
+}
+

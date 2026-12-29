@@ -1,0 +1,1 @@
+function c(t){const o=getComputedStyle(t).direction==="rtl",n=Math.max(0,t.scrollWidth-t.clientWidth),r=Math.max(0,Math.min(n,o?-t.scrollLeft:t.scrollLeft));return{rtl:o,max:n,position:r}}export{c as h};

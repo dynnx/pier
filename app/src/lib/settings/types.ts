@@ -1,0 +1,1118 @@
+import type { CalendarPosterSize } from "@/lib/calendar";
+import type { ControllerCursorId } from "@/lib/gamepad/cursor";
+import type { ThemeSettings } from "@/lib/theme";
+import type { CustomList } from "@/lib/lists/types";
+import type { SourceRow } from "@/lib/custom-sources";
+import type { HomeTile } from "@/lib/home-tiles";
+import type { KeptHome } from "@/lib/kept-homes";
+import type { CustomStreamFilter } from "@/lib/streams/custom-filters";
+import type { QualityLimit, SeasonPackChoice } from "@/lib/streams/limits";
+import type { ModernSort } from "@/lib/streams/modern-sort";
+import type { SourceSort } from "@/lib/streams/source-sort";
+import type { SyncIndicatorPosition } from "@/lib/sync-toast-position";
+import type { ToastPosition } from "@/lib/toast-position";
+import type { FullscreenClockFormat, FullscreenClockStyle } from "@/lib/local-time";
+import type { SubtitleOffsetPosition, SubtitleOffsetSize } from "@/lib/player/subtitle-offset";
+import type { BufferSizeId } from "@/lib/player/buffer-profile";
+import type { UiLanguage } from "@/lib/i18n/languages";
+import type { DisplaySelection } from "@/lib/monitors";
+import type { DelayChoice } from "@/lib/subling/live-hold";
+import type { LiveMade } from "@/lib/subling/live-subs";
+import type { SublingTv } from "@/lib/subling/tv/config";
+
+export type StreamingService =
+  | "netflix"
+  | "disney"
+  | "hulu"
+  | "prime"
+  | "apple"
+  | "max"
+  | "paramount"
+  | "peacock"
+  | "crunchyroll"
+  | "amcplus"
+  | "starz"
+  | "shudder"
+  | "tubi"
+  | "plutotv"
+  | "roku"
+  | "fubo"
+  | "mgmplus"
+  | "philo"
+  | "britbox"
+  | "acorntv"
+  | "mubi"
+  | "curiositystream"
+  | "kanopy"
+  | "hoopla"
+  | "pbs"
+  | "cw"
+  | "hidive";
+
+export type WebhookTrigger =
+  | { event: "newMovie" }
+  | { event: "newSeries" }
+  | { event: "newAnime" }
+  | { event: "fromTrackedPerson"; personIds?: number[] }
+  | { event: "fromGenre"; genreIds: number[]; mediaType: "movie" | "tv" }
+  | { event: "fromProvider"; providerIds: number[] }
+  | { event: "fromCountry"; countryCodes: string[] }
+  | { event: "fromTraktAnticipated" }
+  | { event: "fromTraktWatchlist" }
+  | { event: "liveTvEvent"; channelIds?: string[]; favoritesOnly?: boolean; leadMinutes?: number };
+
+export type SecondaryProfilePrivileges = {
+  canAddProfiles: boolean;
+  canManageStartup: boolean;
+  canViewAccountProvider: boolean;
+  canViewHarborAccount: boolean;
+  canViewProviderAccount: boolean;
+  canSignOutRoot: boolean;
+};
+
+export type ContentCategory = "anime" | "sports" | "adult";
+
+export type ContentFilters = Record<ContentCategory, boolean>;
+
+export type LetterboxdSettings = {
+  enabled: boolean;
+  mode: "public" | "full";
+  username: string;
+  encodedConfig: string;
+  selectedCatalogs: string[];
+  hiddenCatalogs: string[];
+  catalogOrder: string[];
+  showRatingsOnPosters: boolean;
+  listRefs: Array<{ id: string; name: string; owner?: string; filmCount?: number }>;
+};
+
+export interface SimklGranularFilters {
+  movies: {
+    plantowatch: boolean;
+  };
+  shows: {
+    watching: boolean;
+    plantowatch: boolean;
+  };
+  anime: {
+    watching: boolean;
+    plantowatch: boolean;
+  };
+}
+
+export type ProfileAudioMode = "auto" | "click" | "off";
+
+export type CardAwardDisplay = "tabs" | "badge" | "none";
+
+export type StreamPriorityEntry = { key: string; name: string };
+
+export type ScreensaverMediaKind = "image" | "gif" | "video";
+
+export type ScreensaverMedia = {
+  id: string;
+  name: string;
+  path: string;
+  kind: ScreensaverMediaKind;
+};
+
+export type MusicSpeedPreset = {
+  id: string;
+  name: string;
+  speed: number;
+  pitch: number;
+  reverb: number;
+  keepPitch: boolean;
+};
+
+export type AccountProvider = "stremio" | "nuvio";
+
+export type CustomFileItem = {
+  id: string;
+  name: string;
+  path: string;
+  enabled: boolean;
+};
+
+export type TvCardOptions = {
+  showImdbBadge: boolean;
+  showTmdbBadge: boolean;
+  showRtBadge: boolean;
+  showPopcornBadge: boolean;
+  showMalBadge: boolean;
+  animeCardRating: "mal" | "imdb";
+  showMetacriticBadge: boolean;
+  showLetterboxdBadge: boolean;
+  showMdblistBadge: boolean;
+  showTraktBadge: boolean;
+  showSimklBadge: boolean;
+  scaleScoreStack: boolean;
+  showDubBadge: boolean;
+  showCardBadges: boolean;
+  top10Ribbon: boolean;
+  top10RibbonSide: "left" | "right";
+  badgePlacement: "top" | "bottom";
+  cardAwardDisplay: CardAwardDisplay;
+  watchlistBadge: "off" | "topStart" | "topEnd" | "bottomStart" | "bottomEnd";
+  showLocalLibraryBadge: boolean;
+  showWatchedBadge: boolean;
+};
+
+export type Settings = {
+  tvCardOptions: TvCardOptions;
+  accountProvider: AccountProvider;
+  spooktoberBanner: "disabled" | "small" | "below-hero" | undefined;
+  christmasBanner: "disabled" | "small" | "below-hero" | undefined;
+  /** The festive touches, each shown from 1 December to 6 January only. */
+  festiveSnow: boolean;
+  festiveCountdown: boolean;
+  festivePalette: boolean;
+  /** Which seasonal look to show; `festiveSnow` is its on and off switch. */
+  seasonPick: "auto" | "winter" | "halloween" | "summer";
+  /** "Transparency": the background takes its colors from the artwork in front of you
+   *  (Studio only). Off by default, so the page stays plain black. */
+  livingColor: boolean;
+  /** "Open titles as" (Studio only): a pop-out over the page, or the title filling the window. */
+  openTitlesAs: "popout" | "page";
+  /** What somebody chose of the two, for the other devices. Null: nobody did. */
+  openTitlesSaid: "popout" | "page" | null;
+  soundTheme: "none" | "glass" | "modern" | "retro" | "cinematic";
+  sfxVolume: number;
+  playerVolumeSfx: boolean;
+  blurComments: boolean;
+  blurEpisodes: boolean;
+  tmdbKey: string;
+  omdbKey: string;
+  rpdbKey: string;
+  imdbApiFallback: boolean;
+  fanartKey: string;
+  tvdbKey: string;
+  rdKey: string;
+  tbKey: string;
+  adKey: string;
+  pmKey: string;
+  dlKey: string;
+  region: string;
+  preferredLanguages: string[];
+  /** Which of the lists of languages somebody has set. See my-languages/setting.ts. */
+  languagesSaid: { mine?: boolean; audio?: boolean; subs?: boolean };
+  requirePreferredLanguage: boolean;
+  showImdbBadge: boolean;
+  showSubtitleIndicator: boolean;
+  showTmdbBadge: boolean;
+  showRtBadge: boolean;
+  showMalBadge: boolean;
+  animeCardRating: "mal" | "imdb";
+  showMetacriticBadge: boolean;
+  showLetterboxdBadge: boolean;
+  showMdblistBadge: boolean;
+  showTraktBadge: boolean;
+  showDetailRatings: boolean;
+  showImdbDetail: boolean;
+  showTmdbDetail: boolean;
+  showMalDetail: boolean;
+  showRtDetail: boolean;
+  showRtAudienceDetail: boolean;
+  showLetterboxdDetail: boolean;
+  showMetacriticDetail: boolean;
+  showTraktDetail: boolean;
+  showMdblistDetail: boolean;
+  showTraktComments: boolean;
+  showSimklBadge: boolean;
+  showSimklDetail: boolean;
+  showDubBadge: boolean;
+  simklEnableUserRatings: boolean;
+  simklGranularFilters: SimklGranularFilters;
+  cardBadgeLimit: number;
+  showQualityBadge: boolean;
+  qualityBadgeStyle: "bar" | "chips";
+  showCardBadges: boolean;
+  /** Big Picture in Studio: New, dub and other stickers on cards. Kept on this device. */
+  studioCardLabels: boolean;
+  homeLanguages: string[];
+  posterScale: number;
+  posterRadius: number;
+  posterEffect: "blur" | "fade" | "off";
+  posterQuality: "balanced" | "high" | "max";
+  liquidGlass: boolean;
+  defaultLiquidGlassBlur: number;
+  defaultLiquidGlassTint: number;
+  experimentalLiquidGlassEnabled: boolean;
+  experimentalLiquidGlassOpacity: number;
+  posterBackdropExpansion: boolean;
+  posterFocusedCard: boolean;
+  posterDockMagnification: boolean;
+  posterDockTransitionMs: number;
+  top10Ribbon: boolean;
+  top10RibbonSide: "left" | "right";
+  cardAwardDisplay: CardAwardDisplay;
+  awardTabPosition: "above" | "below" | "top";
+  rowTitleScale: number;
+  cardTitleScale: number;
+  playerTitleScale: number;
+  playerTitleSeriesFirst: boolean;
+  playerTitleLogo: boolean;
+  uiScale: number;
+  harborCursor: boolean;
+  harborCursorScale: number;
+  serveWebUi: boolean;
+  remoteControlEnabled: boolean;
+  controllerSupportEnabled: boolean;
+  controllerBackgroundInput: boolean;
+  controllerDeadzone: number;
+  controllerCursorSpeed: number;
+  controllerCursor: ControllerCursorId;
+  controllerCursorImage: string;
+  controllerCursorSize: number;
+  controllerCursorEnabled: boolean;
+  controllerCursorHideMs: number;
+  controllerKeyboardSize: number;
+  controllerRepeatMs: number;
+  controllerInitialDelayMs: number;
+  trailerQuality: "auto" | "360p" | "720p" | "1080p" | "best";
+  autoplayTrailerQuality: Settings["trailerQuality"];
+  detailTrailerAutoplay: boolean;
+  heroBackdropCarousel: boolean;
+  detailTrailerAudio: boolean;
+  heroShadow: number;
+  heroFull: boolean;
+  /** "Full hero banner" in the Studio look. heroFull did nothing there up to 1060408, so it does not count. */
+  heroFullStudio: boolean;
+  heroFullQuality: boolean;
+  heroFeed: "trending" | "trakt" | "simkl" | "classic";
+  heroTrailers: boolean;
+  heroTrailerAudio: boolean;
+  navIconAnimations: boolean;
+  bigPicturePlayerUi: "tenFoot" | "desktop";
+  screensaver: boolean;
+  screensaverStyle: "ambient" | "catBoat" | "halloween" | "posters" | "custom";
+  screensaverMedia: ScreensaverMedia[];
+  screensaverMediaId: string | null;
+  screensaverDelayMin: number;
+  resumePrompt: boolean;
+  resumePlayback: boolean;
+  /** Percent of playback that marks an episode or movie watched; null keeps each service's own cut-off. */
+  animeWatchedThreshold: number | null;
+  nonAnimeWatchedThreshold: number | null;
+  keepFullscreenOnExit: boolean;
+  fullscreenRestorePosition: boolean;
+  contentAdvisoryToast: boolean;
+  contentAdvisoryTheme: "colored" | "monochrome";
+  contentAdvisoryShowIgnore: boolean;
+  playerVolumeHud: boolean;
+  playerVolumeHudPosition: "center" | "top" | "top-left" | "top-right";
+  playerSpeedWheel: boolean;
+  playerSpeedHud: boolean;
+  playerSpeedHudPosition: "center" | "top" | "top-left" | "top-right";
+  customPlaybackSpeeds: number[];
+  customSleepMinutes: number[];
+  defaultPlaybackSpeed: number;
+  navbarSleepTimer: boolean;
+  badgePlacement: "top" | "bottom";
+  watchlistBadge: "off" | "topStart" | "topEnd" | "bottomStart" | "bottomEnd";
+  showWatchedButton: boolean;
+  showPopcornBadge: boolean;
+  episodeLayout: "list" | "strip" | "grid";
+  showEpisodeJumper: boolean;
+  episodeCardScale: number;
+  episodeSort: "oldest" | "newest";
+  episodeAutoScroll: boolean;
+  showEpisodeRating: boolean;
+  showEpisodeDescription: boolean;
+  episodeHiding: boolean;
+  hdEpisodeImages: boolean;
+  episodeArcGroups: boolean;
+  episodeOrderProvider: "default" | "tmdb" | "tvdb";
+  tvdbSeasonType:
+    | "aired"
+    | "official"
+    | "dvd"
+    | "absolute"
+    | "tvdbabsolute"
+    | "alternate"
+    | "regional"
+    | "tmdb";
+  tvdbOrderPanel: boolean;
+  tvdbSeasonExplorer: boolean;
+  tvdbPin: string;
+  harborAvatar: string | null;
+  harborColor: string;
+  anilistAutoSync: boolean;
+  malAutoSync: boolean;
+  anilistCountRewatches: boolean;
+  malCountRewatches: boolean;
+  anilistBlurComments: boolean;
+  showAnilistComments: boolean;
+  useAnilistAvatar: boolean;
+  useTraktAvatar: boolean;
+  useSimklAvatar: boolean;
+  useMalAvatar: boolean;
+  traktClientId: string;
+  traktClientSecret: string;
+  traktAccessToken: string | null;
+  traktRefreshToken: string | null;
+  traktExpiresAt: number;
+  traktUsername: string | null;
+  streaming: Record<StreamingService, boolean>;
+  showAdultAddons: boolean;
+  togetherRelayUrl: string;
+  togetherCfToken: string;
+  togetherCfAccountId: string;
+  togetherCfDeployed: boolean;
+  togetherShareCursors: boolean;
+  togetherGuestsPick: boolean;
+  /** Host's room starts by itself, after a short cancellable countdown, once everyone is ready. */
+  togetherAutoStart: boolean;
+  /** Only the host can play, pause and seek in the host's room. */
+  togetherHostOnlyControls: boolean;
+  /**
+   * What the host's room does when someone's connection drops: keep playing
+   * (default), pause and wait in rooms of up to 3 people, or always wait.
+   */
+  togetherDropPolicy: "keep-playing" | "auto" | "always";
+  togetherChatHistoryOpen: boolean;
+  /** Notes from friends in the player, and one's own for them. */
+  friendNotes: boolean;
+  discordRichPresence: boolean;
+  discordHideTitle: boolean;
+  discordShowWhenPaused: boolean;
+  discordShowWhenBrowsing: boolean;
+  discordShowPoster: boolean;
+  discordShowTimestamp: boolean;
+  discordShowPartyJoin: boolean;
+  discordMusicPresence: boolean;
+  discordHideMusicWhenPaused: boolean;
+  playerEngine: "auto" | "html5" | "mpv";
+  /** Play in the user's own external mpv, with IPC to keep progress synced. */
+  playerExternalMpv: boolean;
+  /** Path to the mpv executable. If left empty then it uses mpv from PATH. */
+  playerExternalMpvPath: string;
+  /** Extra command line options for mpv. */
+  playerExternalMpvArgs: string;
+  /** resize shrinks the Harbor window; native floats the video in its own window. */
+  pipBehavior: "resize" | "native";
+  playerShellId: string;
+  playerChromeTheme: "auto" | "default" | "stremio";
+  playerMenuBlack: boolean;
+  playerScreenLockEnabled: boolean;
+  seekPreviewEnabled: boolean;
+  seekrApiKey: string;
+  instantPlay: boolean;
+  instantPlaybackPreparation: boolean;
+  autoNextStreamOnStall: boolean;
+  autoNextStreamOnStallSec: number;
+  /**
+   * Where an episode opens: over everything, or in its page for whoever chose that. `playOpens` was
+   * this until 1060411 and had "page" saved as its start, so what it says is no choice and nobody
+   * reads it.
+   */
+  videoPlace: "fullscreen" | "page";
+  fullscreenMode: "fullscreen" | "borderless" | "maximized";
+  seasonSourceLock: boolean;
+  /** Automatically download the upcoming episode without affecting active playback. */
+  autoPreDownloadNextEpisode: boolean;
+  /** Show the compact Up Next pre-download event icons. */
+  autoPreDownloadNotifications: boolean;
+  /** Last explicit switch-on time; allows retrying a manually canceled episode. */
+  autoPreDownloadNextEpisodeEnabledAt: number;
+  playerHdrToSdr: boolean;
+  playerLinuxEmbeddedHdr: boolean;
+  playerRtxHdr: boolean;
+  playerRtxVsr: boolean;
+  playerMacEdr: boolean;
+  playerDisplayPanel: "auto" | "oled" | "lcd";
+  playerMotionInterp: boolean;
+  playerAnime4k: boolean;
+  playerAnime4kAnimeOnly: boolean;
+  playerAnime4kIndicator: boolean;
+  playerMpvEmbed: boolean;
+  /** Where the separate mpv window opens. Windows only; see src/lib/monitors.ts. */
+  playerSeparateDisplay: DisplaySelection;
+  /** Fill the whole monitor (cover the taskbar) for the separate mpv window. */
+  playerSeparateCoverTaskbar: boolean;
+  playerP2pChip: boolean;
+  showQualityInfo: boolean;
+  stremioServerTranscode: boolean;
+  directTorrentStream: boolean;
+  torrentsDisabled: boolean;
+  torrentFullDownload: boolean;
+  keepStreamDownloadsInBackground: boolean;
+  deferTorrentEngine: boolean;
+  /** A grown-up said yes, for good, to torrents without debrid on this device. */
+  torrentYes: boolean;
+  /** The answer older versions of Pier read. A child could have given it, so it counts for nothing. */
+  p2pAutoConsent: boolean;
+  /** Torrents only play through a debrid service, never from other people directly. */
+  neverWithoutDebrid: boolean;
+  streamMode: "both" | "addons" | "p2p";
+  queueDrivesNav: boolean;
+  streamCacheRetentionHours: number;
+  streamCacheMaxGb: number;
+  deleteWatchedDownloads: boolean;
+  /** Switched on, or agreed to, since that switch really deletes. Pier asks first without it. */
+  deleteWatchedAgreed: boolean;
+  streamCacheDir: string;
+  /** Legacy custom mpv cache folder; only used to clean up old leftovers. */
+  playbackCacheDir: string;
+  /** Opt-in: mpv buffers network streams on disk instead of RAM. */
+  playerDiskCache: boolean;
+  /** Parent folder for the disk cache; empty uses the app cache folder. */
+  playerDiskCacheDir: string;
+  playerDiskCacheMaxGb: number;
+  remoteStreamServerUrl: string;
+  remoteStreamServerStrict: boolean;
+  castAlwaysTranscode: boolean;
+  playerAnime4kShaders: string[];
+  playerAnime4kMode: string;
+  playerAnime4kTier: string;
+  playerAnime4kFolder: string;
+  playerAnime4kOverride: string;
+  playerShaders: Record<string, { enabled: boolean; variant?: string; dir?: string }>;
+  /** Harbor picks the shader chain per video; the manual Anime4K and shader choices rest. */
+  playerSmartPicture: boolean;
+  playerSmartLook: "faithful" | "stylized";
+  playerSmartStrength: "light" | "balanced" | "max";
+  playerSmartSharpen: boolean;
+  playerSmartLineThinner: boolean;
+  /** Folder of each downloaded Smart picture pack, by pack id. */
+  playerSmartDirs: Record<string, string>;
+  /** Levels the slow-GPU guard took off, by content and resolution ("anime:FHD"). */
+  playerSmartStepDown: Record<string, number>;
+  /** Notify when a title being read or saved gets a new chapter. */
+  mangaChapterAlerts: boolean;
+  mangaUpscaleEnabled: boolean;
+  mangaUpscaleQuality: "fast" | "best";
+  mangaAdaptiveEnhancement: boolean;
+  mangaUpscaleAutoDownload: boolean;
+  mangaPreUpscaleDownloads: boolean;
+  mangaKeepUpscaledOnly: boolean;
+  preferredSubLangs: string[];
+  localSubtitleFolder: string;
+  localSubtitleToastPosition: ToastPosition;
+  preferredAudioLangs: string[];
+  subFontSize: number;
+  subFontColor: string;
+  subBorderColor: string;
+  subBorderSize: number;
+  subMarginY: number;
+  subAlignX: "left" | "center" | "right";
+  subAssOverride: "no" | "yes" | "force" | "scale" | "strip" | "font";
+  subAssNormalizeSize: boolean;
+  subStyle: "shadow" | "outline" | "box";
+  subFontFamily: string;
+  subBold: boolean;
+  customFonts: Array<{
+    id: string;
+    name: string;
+    format: string;
+    family?: string;
+    dataUrl?: string;
+  }>;
+  subBoxOpacity: number;
+  subBoxColor: string;
+  subOpacity: number;
+  subLineSpacing: number;
+  subProvidersEnabled: {
+    wyzie: boolean;
+    opensubtitles: boolean;
+    jimaku: boolean;
+    addons: boolean;
+    subdl?: boolean;
+    subsource?: boolean;
+  };
+  subOffsetIndicatorEnabled: boolean;
+  subOffsetIndicatorPosition: SubtitleOffsetPosition;
+  subOffsetIndicatorSize: SubtitleOffsetSize;
+  subShowInPip: boolean;
+  subLiftAboveControls: boolean;
+  /** Subling over the video: translations, word look-ups and cards. */
+  sublingInPlayer: boolean;
+  /**
+   * Put away: nobody chose it yet ("new"), or it was turned off in Settings ("off"). Nothing of it
+   * shows or loads then. Empty for whoever has it, or only paused it in the player.
+   */
+  sublingAway: "" | "new" | "off";
+  /** Its line keys (A, S, D, Q, B) come before Harbor's while it shows subtitles. */
+  sublingKeysFirst: boolean;
+  /** Offer to make subtitles from the sound over a video that has none. */
+  sublingOfferMade: boolean;
+  /** Subtitles from the sound on every live channel. "ask": the question didn't come yet. */
+  sublingLiveMade: LiveMade;
+  /** How far live TV is held back for them. */
+  sublingLiveDelay: DelayChoice;
+  /** Channels where they were turned off. */
+  sublingLiveOff: string[];
+  /** Subling's lines are moved to fit the sound, checked again every few minutes. */
+  sublingSoundMatch: boolean;
+  /** Subling on the TV (src/lib/subling/tv). Apart from sublingInPlayer, which is the Mac's. */
+  sublingTv: SublingTv;
+  subHideSdh: boolean;
+  secondarySubLang: string;
+  subSecondaryPlacement: "top" | "bottom";
+  subSecondaryScale: number;
+  subtitleAutoSync: boolean;
+  autoSyncApplyStructural: boolean;
+  autoSyncDrift: boolean;
+  subtitleAutoSyncAsr: boolean;
+  subtitleMoonshineLanguage: string;
+  subtitleAutoSyncPivot: boolean;
+  subtitleAutoSyncCrowd: boolean;
+  communitySyncUrl: string;
+  communitySyncOptOut: boolean;
+  subtitlesOffByDefault: boolean;
+  preferEmbeddedSubs: boolean;
+  subtitleAutoUpgrade: boolean;
+  subtitlePreselect: boolean;
+  betaUpdates: boolean;
+  autoSkipIntro: boolean;
+  autoSkipRecap: boolean;
+  autoSkipOutro: boolean;
+  autoSkipAd: boolean;
+  showSkipButton: boolean;
+  skipButtonHideSec: number;
+  trackBlockWords: string[];
+  forcedSubsWhenNativeAudio: boolean;
+  tmdbLanguage: string;
+  tmdbImageLangs: string[];
+  nfoPosterSize: string;
+  nfoBackdropSize: string;
+  nfoLogoSize: string;
+  showLocalLibraryBadge: boolean;
+  showWatchedBadge: boolean;
+  localPlaybackMode: "ask" | "local" | "stream";
+  playbackSourcePreference: "ask" | "local" | "online" | "home-server";
+  preferredMediaServerId: string | null;
+  localMinFileSizeMb: number;
+  /** Re-scan the folders already in the local library on open, adding only files it has not seen.
+   * Existing entries are never rebuilt, so anything corrected with Identify stays corrected. */
+  localAutoScan: boolean;
+  /** How an auto-scan identifies a new file, remembered from the last manual scan. */
+  localScanMode: "tmdb" | "nfo" | null;
+  catalogsPinned: string[];
+  catalogsHidden: string[];
+  posterBaseUrl: string;
+  hidePosterTitles: boolean;
+  hoverPreviewEnabled: boolean;
+  _hoverPreviewOnByDefault: boolean;
+  hoverPreviewPlacement: "over" | "side";
+  cardHoverStyle:
+    | "none"
+    | "default"
+    | "marquee"
+    | "elegant"
+    | "frosted"
+    | "cinema"
+    | "spotlight"
+    | "custom";
+  rowCardStyle: "poster" | "tv";
+  tvCardLogoPos: "center" | "bottomStart" | "bottomEnd" | "off";
+  scrollUpTrailer: boolean;
+  cardHoverShine: boolean;
+  showPosterFriendRatings: boolean;
+  customHoverId: string;
+  mdblistKey: string;
+  auddKey: string;
+  songIdProvider: "audd" | "ai";
+  songIdAiKey: string;
+  songIdAiModel: string;
+  aiSearchKey: string;
+  steamSearchShortcut: boolean;
+  gameAgeRatingAgency: "ESRB" | "PEGI";
+  gameArtworkSelection: "first" | "random" | "manual";
+  gameArtworkScreenshots: boolean;
+  gameArtworkCoverIcon: boolean;
+  aiSearchModel: string;
+  aiSearchProvider: "openrouter" | "groq";
+  aiGroqKey: string;
+  jinaKey: string;
+  aiWebSearch: boolean;
+  aiWebSource: "jina" | "keenable";
+  keenableKey: string;
+  playerD3d11Flip: boolean;
+  /** One-time reset of the old default-on compatibility mode. */
+  _lineFreeOptInV1: boolean;
+  /** One-time move of profiles still on the old default look to Studio. */
+  _studioDefaultV1: boolean;
+  /** One-time switch-off of the seasonal look, which became opt-in (Pier offers it each season). */
+  _seasonalOptInV1: boolean;
+  /** One-time switch-off of Transparency, which became off by default (owner 2026-12-21). */
+  _transparencyOffV1: boolean;
+  _openTitlesAsV2: boolean;
+  mpvExtraOptions: string;
+  mpvInputConf: string;
+  customGlslShaders: CustomFileItem[];
+  customMpvScripts: CustomFileItem[];
+  mpvQuality: "balanced" | "performance" | "quality";
+  mpvHwdec: "auto" | "on" | "off";
+  mpvRenderer: "gpu-next" | "gpu";
+  uiGraphicsBackend: "auto" | "d3d11" | "opengl" | "vulkan" | "software";
+  mpvForceYuv420p: boolean;
+  mpvBufferBoost: boolean;
+  mpvBufferSize: BufferSizeId;
+  mpvDownmixStereo: boolean;
+  /** Dolby and DTS sound goes to the receiver untouched. */
+  audioPassthrough: boolean;
+  mpvDeinterlace: "off" | "auto" | "on";
+  /** In full screen, the display runs at a rate that suits the video. */
+  matchDisplayRate: boolean;
+  /** Speed while holding the mouse button or the play key. */
+  holdSpeedRate: number;
+  /** Fingers on the video skip, seek and change sound and brightness, in the browser version. */
+  touchGestures: boolean;
+  volumeBoostMax: number;
+  mpvTweaks: Record<string, string>;
+  playerSvp: boolean;
+  svpVpyPath: string;
+  svpScope: "all" | "anime" | "non-anime";
+  svpTargetFps: "double" | "48" | "60" | "display";
+  seekBackStepSec: number;
+  seekForwardStepSec: number;
+  seekBackStepShortSec: number;
+  seekForwardStepShortSec: number;
+  // The "long seek" hotkeys (30s by default).
+  seekBackStepLongSec: number;
+  seekForwardStepLongSec: number;
+  /** Seconds Save video clip keeps, counting back from the playhead. */
+  clipLengthSec: number;
+  // Slow rate the Toggle slow speed hotkey switches to from normal speed.
+  halfSpeedRate: number;
+  // How much the Speed down / Speed up hotkeys change the rate per press.
+  speedDownStep: number;
+  speedUpStep: number;
+  shareWatchPresence: boolean;
+  playerHdrOpaqueWindow: boolean;
+  playerEscExitsFullscreen: boolean;
+  playerConfirmLeave: boolean;
+  tvNavigation: boolean;
+  playerTvNavigation: boolean;
+  bigPictureButton: boolean;
+  bigPictureAutoStart: boolean;
+  /** Which monitor Big Picture opens on at startup. Windows only. */
+  bigPictureDisplay: DisplaySelection;
+  bigPictureSound: "none" | "glass" | "modern" | "retro" | "cinematic";
+  bigPictureMosaic: boolean;
+  bigPictureBackdropZoom: boolean;
+  tabHotkeys: boolean;
+  /**
+   * Fraction of each edge a television is assumed to crop, 0 to 0.1. Read at
+   * import time by bp-safe-area straight out of localStorage, which is why it
+   * has to exist here: it was being read for months with nothing able to write
+   * it.
+   *
+   * null means nobody has chosen, and that is not the same as 0. It is what
+   * lets bp-safe-area fall through to its ten-foot default on a television
+   * while a desktop stays at no inset. A concrete default here would hand
+   * every desktop window a crop margin it never had.
+   */
+  bigPictureOverscan: number | null;
+  playerHdrStage: "auto" | "off" | "always";
+  /**
+   * Windows: the HDR choice "Automatic, match the display". True HDR while
+   * the display the video is on has HDR turned on, tone mapping while it has
+   * not. Only counts with playerHdrToSdr and playerHdrOpaqueWindow off; see
+   * src/lib/player/hdr-mode.ts.
+   */
+  playerHdrAuto: boolean;
+  opensubtitlesApiKey: string;
+  wyzieApiKey: string;
+  theIntroDbKey: string;
+  jimakuToken: string;
+  subdlApiKey: string;
+  subsourceApiKey: string;
+  audioNormalize: boolean;
+  audioProfile: "off" | "bass" | "voice" | "bass-reduce" | "night";
+  audioDevice: string;
+  bandwidthMbps: number;
+  nextEpisodeLeadSec: number;
+  /**
+   * When the "More like this" end screen appears. 0 turns it off, -1 shows it
+   * when playback finishes, and a positive number shows it that many seconds
+   * before the end (up to 30 minutes) so the film is still running behind it.
+   */
+  endScreenLeadSec: number;
+  /** Seconds before the end screen closes itself. 0 leaves it open. */
+  endScreenCountdownSec: number;
+  /** What the countdown does when it reaches zero. */
+  endScreenOnZero: "close" | "play";
+  autoPlayNextEpisode: boolean;
+  /** Where Pier picks the next episode itself, it goes past filler (lib/skip-filler.ts). */
+  skipFiller: boolean;
+  stillWatching: boolean;
+  stillWatchingAfter: number;
+  keyboardPauseShowsControls: boolean;
+  /** When enabled, pressing I during playback opens detailed multi-page technical stats in mpv. */
+  mpvDetailedStats: boolean;
+  /** When enabled, pressing ` or ~ during playback opens mpv's interactive console and log history. */
+  mpvConsole: boolean;
+  hideWatchedInCatalogs: boolean;
+  hideWatchedInHero: boolean;
+  hideWatchedInMoreLikeThis: boolean;
+  moreLikeThisOnAiringSeries: boolean;
+  hideUnreleased: boolean;
+  localEpisodeSortDesc: boolean;
+  /** Review count when the banner was last dismissed; it returns only if more turn up. */
+  localReviewDismissedCount: number;
+  smoothScroll: boolean;
+  showSimklCard: boolean;
+  showLetterboxdCard: boolean;
+  externalContinueWatching: boolean;
+  cwSources: {
+    library: boolean;
+    trakt: boolean;
+    simkl: boolean;
+    local: boolean;
+    publicmetadb: boolean;
+  };
+  /** Dismissing a CW card also deletes its saved playback progress on connected providers. */
+  cwClearProviderProgress: boolean;
+  showPlaylistsTab: boolean;
+  skipProfileScreen: boolean;
+  profilePromptInterval: "launch" | "15m" | "30m" | "never";
+  defaultProfileId: string;
+  nuvioDefaultProfileId: string;
+  sportsLeagues: string[];
+  /** Unused since Polymarket was taken out. Goes away with event-odds.tsx and its helpers. */
+  sportsShowOdds: boolean;
+  /** Show the main sports next to the picked ones. The picks themselves stay as they are. */
+  sportsMainSports: boolean;
+  /** Scores stay covered until they are asked for. lib/sports/hide-scores.ts reads it. */
+  sportsHideScores: boolean;
+  /** Sports home rows switched off in Personalize. */
+  sportsHiddenRows: string[];
+  /** Keep the Sports home to followed teams, once there are any. */
+  sportsOnlyMyTeams: boolean;
+  /** Notify 10 minutes before every game of a followed team. */
+  sportsTeamReminders: boolean;
+  /** On a television: a banner when a followed game starts, scores or ends. */
+  sportsScoreAlerts: boolean;
+  /** Notify once when a followed team's game is tied or nearly so late on. Starts as sportsTeamReminders. */
+  sportsCloseGameAlerts: boolean;
+  /** A thin row of live scores at the top of every page. */
+  sportsScoreStrip: boolean;
+  /** Scores and schedules need no provider; streams do. Off until asked for. */
+  sportsWithoutProvider: boolean;
+  hideSpoilers: boolean;
+  spoilerHideThumbnails: boolean;
+  spoilerHideTitles: boolean;
+  spoilerHideDescriptions: boolean;
+  spoilerSkipNext: boolean;
+  /** Offer a recap of the episodes seen after a long time away. */
+  recapOffers: boolean;
+  streamBackdropBlur: boolean;
+  songIdEnabled: boolean;
+  songCardStyle: "compact" | "cinematic";
+  songCardDetails: boolean;
+  hideContent: ContentFilters;
+  theme: ThemeSettings;
+  customLogoMark: string;
+  customLogoWordmark: string;
+  customAppIcon: string;
+  musicArtworkAppIcon: boolean;
+  musicSeekThumb: boolean;
+  musicSeekThumbHover: boolean;
+  musicSpeedPresets: MusicSpeedPreset[];
+  homeMode: "harbor" | "classic";
+  classicCatalogSource: "all" | "stremio" | "nuvio";
+  nuvioAddonMode: "separate" | "combined";
+  homeShowAllAddonRows: boolean;
+  homeNewEpisodes: boolean;
+  libraryBookmarkedOnly: boolean;
+  librarySort: "recent" | "title" | "year";
+  addonOnlyMetadata: boolean;
+  metadataAddonOrder: string[];
+  /** Per-section metadata source chains. Empty sections use the legacy fallback order. */
+  metadataSources?: Partial<
+    Record<
+      | "title"
+      | "description"
+      | "seasonSynopsis"
+      | "poster"
+      | "seasonPoster"
+      | "backdrop"
+      | "logo"
+      | "episodes"
+      | "ratings"
+      | "cast"
+      | "trailers"
+      | "search",
+      string[]
+    >
+  >;
+  metadataSourceLabels?: boolean;
+  searchTmdbTopMatch: boolean;
+  cinemetaEnabled: boolean;
+  animeOnlyInAnimeRoom: boolean;
+  animeCwEnd: "hide" | "timer";
+  cwAdvanceNext: boolean;
+  /** Experimental local anime identity pack used for CW grouping and tracker targeting. */
+  animeIdentityEnabled: boolean;
+  /** Opt-in, display-only repair of a checkpoint with proven native episode ownership. */
+  animeIdentityRepairEnabled: boolean;
+  /** Apply the verified anime episode only to live provider scrobbles. */
+  animeIdentityLiveScrobbleEnabled: boolean;
+  cwHideCaughtUp: boolean;
+  /** Whether Continue Watching may play an episode whose release date is still in the future. */
+  cwPlayUnreleased: boolean;
+  /** Whether live channels from the last day sit in Continue Watching and open the Home hero. */
+  cwLiveTv: boolean;
+  useNativeTitleBar: boolean;
+  fullscreenClockEnabled: boolean;
+  fullscreenClockFormat: FullscreenClockFormat;
+  fullscreenClockStyle: FullscreenClockStyle;
+  fullscreenClockShowSeconds: boolean;
+  fullscreenClockShowEndTime: boolean;
+  fullscreenClockWindowed: boolean;
+  fullscreenClockSizePx: number;
+  hybridTitleBar: boolean;
+  topbarScrollBlur: boolean;
+  topbarAppearance: "transparent" | "glass" | "filled";
+  dragAnywhere: boolean;
+  resumeDetailScroll: boolean;
+  pluginsEnabled: boolean;
+  /** Whether anything outside the Plugins page may ask a plugin that stands up rows of its own.
+   * Off by default, so those extensions are asked on their own page only. A plugin with no rows of
+   * its own is asked either way, because nothing else would ever reach it. */
+  pluginsOutsideTab: boolean;
+  pluginsGroupByRepo: boolean;
+  pluginsAutoCheck: boolean;
+  pluginsBackground: boolean;
+  /** Badges on the Plugins tab's posters, read out of the listing titles a provider sends. Off by
+   * default: a provider's title carries whatever it wants to say, and not everyone wants a poster
+   * with a language strip on it. */
+  pluginsPosterLanguages: boolean;
+  pluginsPosterQuality: boolean;
+  cwPerProfile: boolean;
+  closeToTray: boolean;
+  /** Ask for Touch ID, the password or the profile's PIN when Harbor opens or comes back. */
+  appLock: boolean;
+  /** The page Harbor opens on, one of START_PAGES. */
+  startPage: string;
+  trayAlwaysOnTop: boolean;
+  pauseMinimized: boolean;
+  pauseUnfocused: boolean;
+  cwSnapshotRetentionDays: number;
+  cwSnapshotFullQuality: boolean;
+  cwPreferEpisodeStill: boolean;
+  streamFilterLevel: "strict" | "balanced" | "off";
+  /** Simple limits on the found sources, see lib/streams/limits.ts. */
+  streamMinQuality: QualityLimit;
+  streamMaxQuality: QualityLimit;
+  streamHideCinema: boolean;
+  streamSeasonPacks: SeasonPackChoice;
+  streamMaxSizeGb: number;
+  streamPreferHdr: boolean;
+  animePreferImdbStreams: boolean;
+  /** All, Local library, Torrents and Online above the episodes of an anime. */
+  animeSourceSwitch: boolean;
+  /** With the new anime page: how a title opens, and how its episodes are laid out. */
+  animeEpisodeLayout: Settings["episodeLayout"];
+  /** Where episodes may come from, first choice first; and the ones switched off. */
+  animeSourceOrder: ("local" | "torrents" | "online")[];
+  animeSourcesOff: ("local" | "torrents" | "online")[];
+  animeSourceStart: "all" | "local" | "torrents" | "online";
+  animeAudioSwitch: boolean;
+  /** Sub or Dub for every anime without a choice of its own. */
+  animeMainVoice: "none" | "sub" | "dub";
+  /** While an episode plays: where the others stand, and whether with pictures or as numbers. */
+  animeListPlace: "beside" | "below" | "hidden";
+  animeListLook: "pictures" | "numbers";
+  blockTrackers: boolean;
+  homeRows: {
+    order: string[];
+    hidden: string[];
+    renamed: Record<string, string>;
+    numerals: string[];
+    heroSource: string | null;
+    customSources: SourceRow[];
+    listRows?: string[];
+    playButtonSquare?: boolean;
+    secondaryMoreInfo?: boolean;
+    cwTop?: boolean;
+    addonNames?: boolean;
+    /** Rows that start switched off and have been switched on. */
+    shown?: string[];
+    /** A Home of the user's own making, and whether it is the one on show. */
+    tiles?: HomeTile[];
+    tilesOn?: boolean;
+  };
+  /** Homes that made room for another one, see lib/kept-homes.ts. Not synced. */
+  keptHomes: KeptHome[];
+  navCustomization: {
+    order: string[];
+    hidden: string[];
+    renamed: Record<string, string>;
+  };
+  animeRows: {
+    order: string[];
+    hidden: string[];
+    renamed: Record<string, string>;
+  };
+  hotkeys: Record<string, string>;
+  playerHotkeyTooltipHidden: string[];
+  playerHotkeyTooltipsEnabled: boolean;
+  animeFavoriteGenres: number[];
+  animeExcludeOrigins: string[];
+  animeHideWatchedPicks: boolean;
+  animePicksDismissedAt: number;
+  animeAnilistRowsHidden: string[];
+  animeMalRowsHidden: string[];
+  addonTimeoutSec: number;
+  profileAudio: ProfileAudioMode;
+  anilistSyncIndicator: boolean;
+  malSyncIndicator: boolean;
+  syncIndicatorPosition: SyncIndicatorPosition;
+  pickerLayout: "condensed" | "stremio" | "modern";
+  /** Read it through readModernSort: the stored value is not checked. */
+  pickerModernSort: ModernSort | null;
+  pickerModernBackdrop: boolean;
+  streamSort: "harbor" | "addon";
+  sourceSort: SourceSort;
+  streamPriority: StreamPriorityEntry[];
+  fullStreamDescription: boolean;
+  pickerShowFilename: boolean;
+  pickerRefreshNextToBack: boolean;
+  customStreamFilters: CustomStreamFilter[];
+  activeStreamFilterId: string | null;
+  seekBarStyle: "flat" | "glass" | "pinstripe" | "rainbow" | "image";
+  seekBarHeight: number;
+  seekBarColor: string;
+  seekBarImage: string;
+  seekBarFill: boolean;
+  seekBarChapters: boolean;
+  seekBarFillOpacity: number;
+  seekDotShape: "circle" | "square" | "image" | "hidden";
+  seekDotHover: boolean;
+  seekDotSize: number;
+  seekDotImage: string;
+  customCss: string;
+  customJs: string;
+  customHtml: string;
+  webhooks: {
+    discordUrl: string;
+    telegramUrl: string;
+    desktopEnabled: boolean;
+    notifyMovies: boolean;
+    notifyTv: boolean;
+    notifyAnime: boolean;
+    sources: {
+      library: boolean;
+      all: boolean;
+      trakt: boolean;
+      anticipated: boolean;
+      custom: boolean;
+    };
+  };
+  calendarSource:
+    | "coming-up"
+    | "library"
+    | "all"
+    | "trakt"
+    | "anticipated"
+    | "custom"
+    | "simkl"
+    | "simkl-anticipated"
+    | "anime"
+    | "games";
+  simklHomeRailsEnabled: boolean;
+  simklUpNextRailEnabled: boolean;
+  simklTrendingRailEnabled: boolean;
+  simklScrobbleEnabled: boolean;
+  /** Preferred language for anime titles across the app (cards, picker, presence). */
+  animeTitleLanguage: "english" | "romaji" | "native";
+  publicmetadbScrobbleEnabled: boolean;
+  weekStartsMonday: boolean;
+  calendarPosterSize: CalendarPosterSize;
+  customCalendar: {
+    trackedPeople: Array<{
+      id: number;
+      name: string;
+      profile?: string | null;
+      role: "any" | "acting" | "directing";
+    }>;
+    includeTraktWatchlist: boolean;
+    includeTraktAnticipated: boolean;
+    genres: Array<{ id: number; name: string; mediaType: "movie" | "tv" }>;
+    watchProviders: Array<{ id: number; name: string }>;
+    originCountries: string[];
+    mediaTypes: { movie: boolean; tv: boolean; anime: boolean };
+  };
+  webhookRules: Array<{
+    id: string;
+    name: string;
+    enabled: boolean;
+    trigger: WebhookTrigger;
+    channels: { discord: boolean; telegram: boolean; desktop: boolean };
+  }>;
+  downloadDir: string;
+  /** Only on a TV that has it: Home during a video shrinks it into a corner. */
+  pipOnHome: boolean;
+  downloadCreateFolders: boolean;
+  ebookDownloadDir: string;
+  ebookDownloadCreateFolders: boolean;
+  /** Player capture folders; empty means Pictures/Harbor. */
+  screenshotDir: string;
+  gifDir: string;
+  clipDir: string;
+  nytKey: string;
+  sportsApiKey: string;
+  stremioDeeplinkInstall: boolean;
+  iptvPlaylists: Array<{
+    id: string;
+    name: string;
+    url: string;
+    epgUrl?: string;
+    kind?: "m3u" | "xtream" | "epg";
+    xtream?: {
+      server: string;
+      username: string;
+      password: string;
+    };
+    enabled?: boolean;
+    userAgent?: string;
+  }>;
+
+  iptvLiveContainer: "ts" | "m3u8";
+  iptvForceProxy: boolean;
+  iptvEpgOffsetHours: number;
+  sidebarCollapsed: boolean;
+  /** Studio: the menu panel is folded down to its icon rail (on a phone it hides instead). */
+  studioMenuHidden: boolean;
+  /**
+   * Studio: the menu as a floating panel, or Harbor's old full-height sidebar with the same pages.
+   * Null is the classic menu. It belongs to this device, so it never syncs.
+   * On the Google TV app (Big Picture in Studio) it starts as "classic".
+   */
+  studioMenuStyle: "classic" | "panel" | "floating" | null;
+  /** Not used since the menu has four groups (2026-12-18); kept so saved settings still read. */
+  studioRailFolded: string[];
+  /** Buttons taken off the bottom of Studio's menu: "assistant", "notices" or "together". */
+  studioRailHidden: string[];
+  /** Posters of the last titles watched, at the end of Studio's menu. */
+  studioRailRecents: boolean;
+  /** Studio's left menu: true keeps it open with names, false leaves icons until it has focus. */
+  studioRailOpen: boolean;
+  showQuickGameLibrary: boolean;
+  gamesOpenInLibrary: boolean;
+  wrappedButton: boolean;
+  libraryHero: boolean;
+  libraryHiddenTabs: string[];
+  mangaEnabled: boolean;
+  feedLocaleBias: boolean;
+  uiLanguage: UiLanguage;
+  arabicWelcomeSeen: boolean;
+  cropMode: string;
+  customLists: CustomList[];
+  libraryGroups: import("@/lib/library-groups").LibraryGroup[];
+  libraryGroupSections: import("@/lib/library-groups").LibraryGroupSection[];
+  pauseListStatusOnPause: boolean;
+  translateTitles: boolean;
+  translateDescriptions: boolean;
+  letterboxd: LetterboxdSettings;
+  adSkipEnabled: boolean;
+  adReportAlwaysShow: boolean;
+  adReportFirstSeen: boolean;
+  xrayEnabled: boolean;
+  xrayLiveScan: boolean;
+  auddApiKey: string;
+  secondaryPrivileges: SecondaryProfilePrivileges;
+  nuvioSecondaryPrivileges: SecondaryProfilePrivileges;
+};

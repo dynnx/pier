@@ -1,0 +1,35 @@
+// Studio look: Home.
+const studioHome: Record<string, string> = {
+  "studioHome.seasonEpisode": "الموسم {season}، الحلقة {episode}",
+  "studioHome.liveWatched": "بث مباشر، شوهد {ago}",
+  "Show labels and scores on Home posters": "إظهار الملصقات والتقييمات على ملصقات الرئيسية",
+  "studioHome.newEpisodesCaption": "من المسلسلات التي تشاهدها",
+  "studioHome.becauseYouWatched": "لأنك شاهدت {title}",
+  "Because you finished it": "لأنك أنهيته",
+  "For this time of day": "لهذا الوقت من اليوم",
+  "More for this time of day": "المزيد لهذا الوقت من اليوم",
+  "An easy start to the day": "بداية هادئة لليوم",
+  "A slow weekend morning": "صباح هادئ في عطلة الأسبوع",
+  "Short episodes for breakfast": "حلقات قصيرة مع الفطور",
+  "For the whole family": "لكل العائلة",
+  "An afternoon adventure": "مغامرة بعد الظهر",
+  "Good films for tonight": "أفلام جيدة لهذه الليلة",
+  "A series for the evening": "مسلسل للمساء",
+  "Movie night": "ليلة أفلام",
+  "Shorter films for late": "أفلام أقصر لآخر الليل",
+  "Short episodes before bed": "حلقات قصيرة قبل النوم",
+  "Mysteries for a late night": "ألغاز لآخر الليل",
+  "studioHome.becauseYouFinished": "لأنك أنهيت {title}",
+  "Anime This Season": "أنمي هذا الموسم",
+  "studioHome.comingUpCaption": "خلال الأسبوعين القادمين",
+  "New Releases": "إصدارات جديدة",
+  "Coming Up": "قريبًا",
+  "studioHome.readingCaption": "مانغا وكتب وروايات خفيفة",
+  "studioHome.pauseSlideshow": "إيقاف العرض مؤقتًا",
+  "studioHome.playSlideshow": "تشغيل العرض",
+  "studioHome.liveInContinue": "البث المباشر في متابعة المشاهدة",
+  "studioHome.liveInContinueHint":
+    "إظهار القنوات المباشرة التي شاهدتها خلال اليوم الأخير. أوقفه لإبقاء الأفلام والمسلسلات فقط.",
+};
+
+export default studioHome;

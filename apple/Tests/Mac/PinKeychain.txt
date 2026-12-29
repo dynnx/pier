@@ -1,0 +1,8 @@
+@MainActor
+enum ParentalKeychain {
+    static var value: String?
+    static func write(_ value: String) -> Bool { self.value = value; return true }
+    static func read() -> String? { value }
+    static var isOutOfReach: Bool { false }
+    static func delete() -> Bool { value = nil; return true }
+}

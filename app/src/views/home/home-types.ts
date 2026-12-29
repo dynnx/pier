@@ -1,0 +1,34 @@
+import type { Meta } from "@/lib/cinemeta";
+
+export type HomeRow = {
+  key: string;
+  type: "movie" | "series";
+  name: string;
+  /** Name of the addon whose catalog this row is. Rows Harbor builds itself have none. */
+  addonName?: string;
+  metas: Meta[];
+  page: number;
+  hasMore: boolean;
+  noDedup?: boolean;
+  fetcher?: (page: number) => Promise<Meta[]>;
+  sourceRow?: import("@/lib/custom-sources").SourceRow;
+  libraryGroups?: import("@/lib/library-groups").LibraryGroup[];
+  /** Rows that hold something other than titles, and draw and load themselves. */
+  kind?: "sports" | "manga" | "episodes" | "upcoming";
+  /** Manga and books that stand between the titles, for a row that has some. */
+  reads?: import("@/lib/home-finished").NextRead[];
+  /** The reading comes first: the row follows something that was read. */
+  readFirst?: boolean;
+  /** Numbered from the start, like a Top 10. */
+  rank?: boolean;
+  /** The shape of its cards, when the user chose one for it. */
+  shape?: "posters" | "wide";
+};
+
+export type RowSpec = {
+  key: string;
+  type: "movie" | "series";
+  name: string;
+  noDedup?: boolean;
+  fetcher: (page: number) => Promise<Meta[]>;
+};

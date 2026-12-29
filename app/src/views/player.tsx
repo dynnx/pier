@@ -1,0 +1,2626 @@
+import { skipsLocalAfter } from "@/lib/streams/source-kinds";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { writePlayerPrefs } from "@/lib/player-prefs";
+import { nextAudioTrack, stepSubFontSize, trackDisplayName } from "@/lib/player/track-cycle";
+import { youtubeFrameId } from "@/lib/player/youtube-frame";
+import { SportsDockControls } from "./sports/dock-controls";
+import { useDockDrag, type DockSpot } from "./sports/use-dock-drag";
+import { readEmbedRect } from "@/lib/player/embed-rect";
+import { EmbeddedBroadcastPlayer } from "./sports/embedded-broadcast-player";
+import { resolveChromeTheme } from "@/lib/theme";
+import { useLocalBackCapability } from "@/lib/use-local-back-capability";
+import { playerLoadIdentity } from "@/lib/player/load-identity";
+import { useBigPicture } from "@/lib/big-picture";
+import { useActiveKid } from "@/lib/profiles";
+import { type PlayerBridge } from "@/lib/player/bridge";
+import { useDebridClients } from "@/lib/debrid/registry";
+import { useSettings } from "@/lib/settings";
+import { sublingShown } from "@/lib/subling/shown";
+import { writePlayerVolume } from "@/lib/player-volume";
+import { nameColor } from "@/lib/together/colors";
+import { useTogether } from "@/lib/together/provider";
+import { buildPlayInvite } from "@/lib/together/build-invite";
+import {
+  canPlayHere,
+  LIST_EVENT,
+  playHere,
+  setNowPlaying,
+  setPlayerShape,
+  SWAP_EVENT,
+  usePlayerSlot,
+} from "@/lib/anime-source";
+import { useTwoPlaces } from "./player/hooks/use-two-places";
+import { useView, type PlayerSrc, type PlayEpisode } from "@/lib/view";
+import { useQueue, useSleepAtEnd, queueItemAfter, setQueuePlaying } from "@/lib/queue";
+import { useSkipSegments, useAdSegments } from "@/lib/skip-intro";
+import { withinAdWindow } from "@/lib/ad-report/window";
+import { isLocalUrl } from "@/lib/player/local-url";
+import { isLivePlaybackSrc } from "@/lib/player/live-src";
+import { hasPlaybackStartedForStallCheck, stallWaitMs } from "@/lib/player/stall-wait";
+import { useAuth } from "@/lib/auth";
+import { embedFlags, MAX_AUTORETRY_ATTEMPTS } from "./player/player-utils";
+import { HdrAutoScope } from "./player/hdr-auto-scope";
+import { AudiobookCover } from "./player/audiobook-cover";
+import { useFullscreen } from "./player/hooks/use-fullscreen";
+import { useSvpGuard } from "./player/hooks/use-svp-guard";
+import type { CastHandoff } from "./player/hooks/use-cast-handoff";
+import { usePlayerCast } from "./player/hooks/use-player-cast";
+import { useCastReturnPublish } from "./player/hooks/use-cast-return-publish";
+import { useChromeConfig } from "./player/hooks/use-chrome-config";
+import { useEverPlayed } from "./player/hooks/use-ever-played";
+import { useDrawMode } from "./player/hooks/use-draw-mode";
+import { useChromeVisibility } from "./player/hooks/use-chrome-visibility";
+import { useAutoRetry } from "./player/hooks/use-auto-retry";
+import { useDebridStop } from "./player/hooks/use-debrid-stop";
+import { useWakeReconnect } from "./player/hooks/use-wake-reconnect";
+import { useEngineStats } from "./player/hooks/use-engine-stats";
+import { usePublishStreamStats } from "./player/stream-stats-store";
+import { useContentAdvisory } from "./player/hooks/use-content-advisory";
+import {
+  getPlaybackPosition,
+  subscribePlaybackClock,
+  resolvePlaybackDownloadedFraction,
+  setPlaybackDownloaded,
+  setPlaybackDownloadedFromP2p,
+} from "@/lib/player/playback-clock";
+import {
+  awaitCastServerReady,
+  isBundledEngineUrl,
+  isLocalEngineUrl,
+  restartCastServer,
+} from "@/lib/stremio-server";
+import { playbackStartupProfile } from "@/lib/player/startup-profile";
+import { isAndroidTv, isMacDesktop, isWindowsDesktop, isWeb } from "@/lib/platform";
+import { usePauseOnInactive } from "./player/hooks/use-pause-on-inactive";
+import { spoilerMaskFor } from "@/lib/spoilers";
+import { usePlayerWatched } from "./player/hooks/use-player-watched";
+import { useTouchGestures } from "./player/hooks/use-touch-gestures";
+import { useHoldSpeed } from "./player/hooks/use-hold-speed";
+import { EXTERNAL_PLAYER_CLOSED_EVENT } from "@/lib/player/external-mpv";
+import { resetExternalAudio } from "@/lib/player/external-audio";
+import { useRoomSync } from "./player/hooks/use-room-sync";
+import { setHostMove } from "@/lib/together/host-move";
+import { playbackKey } from "@/lib/together/client";
+import { useRoomActivityNotice } from "./player/hooks/use-room-activity-notice";
+import { useFloatingReactions } from "./player/hooks/use-floating-reactions";
+import { createReactionLimiter } from "@/lib/together/reactions";
+import { RELAY_SOCIAL_VERSION, type ReactionEmoji } from "@/lib/together/protocol";
+import { useHostSource } from "./player/hooks/use-host-source";
+import { useLobbyGate } from "./player/hooks/use-lobby-gate";
+import type { RoomSyncPillNotice } from "./player/room-sync-pill";
+import { hostSourceMatchesMedia } from "@/lib/together/room-derive";
+import { useMatchMoments } from "./player/hooks/use-match-moments";
+import { useLiveChannelOverlay } from "./player/hooks/use-live-channel-overlay";
+import { useStreamSwitcher } from "./player/hooks/use-stream-switcher";
+import { useMpvEmbed } from "./player/hooks/use-mpv-embed";
+import { usePlayerBridge } from "./player/hooks/use-player-bridge";
+import { useTextSync } from "./player/hooks/use-text-sync";
+import { useSceneSearchOpen } from "./player/hooks/use-scene-search-open";
+import { useT } from "@/lib/i18n";
+import { useEpisodeNavigation } from "./player/hooks/use-episode-navigation";
+import { useAbLoop } from "./player/hooks/use-ab-loop";
+import { useAutoNextEpisode } from "./player/hooks/use-auto-next-episode";
+import { NextEpisodePrefetch } from "./player/next-episode-prefetch";
+import { useStillWatching } from "./player/hooks/use-still-watching";
+import { useStartedNearEnd } from "./player/hooks/use-started-near-end";
+import { useFrameGrab } from "./player/hooks/use-frame-grab";
+import { useClipRecorder } from "./player/hooks/use-clip-recorder";
+import { sanitizeClipLength } from "@/lib/seek-step";
+import { DEFAULT } from "@/lib/settings/defaults";
+import { useGifRecorder } from "./player/hooks/use-gif-recorder";
+import { HomeServerQualityControl } from "./player/home-server-quality-control";
+import { useSleepTimer } from "./player/hooks/use-sleep-timer";
+import { useAutoEndExit } from "./player/hooks/use-auto-end-exit";
+import { useOwnChannel } from "./player/hooks/use-own-channel";
+import { useQueueAdvance } from "./player/hooks/use-queue-advance";
+import { useQueueNav } from "./player/hooks/use-queue-nav";
+import { useQueuePlayback } from "./player/hooks/use-queue-playback";
+import { queueSessionIndex } from "@/lib/queue-session";
+import { PIP_NO_CAPTIONS_EVENT } from "@/lib/player/html5/pip-captions";
+import { usePipMode } from "./player/hooks/use-pip-mode";
+import { usePlaybackControls } from "./player/hooks/use-playback-controls";
+import { returnToActivePlayback, type PlayerReturnOptions } from "@/lib/player/return-to-playback";
+import {
+  capturePlaybackActor,
+  isPlaybackActorCurrent,
+  playbackSourceKey,
+} from "@/lib/playback-history";
+import { useRemotePlaybackBinding } from "@/lib/remote/use-remote-playback-binding";
+import { usePlaybackPresence } from "./player/hooks/use-playback-presence";
+import { askedMoment, useSavedSnap } from "./player/hooks/use-looking-back";
+import { usePlayerExit } from "./player/hooks/use-player-exit";
+import { usePendingSeekApply } from "./player/hooks/use-pending-seek-apply";
+import { toggleNotePanel } from "@/lib/together/notes-store";
+import { useNotesPlace } from "./player/hooks/use-friend-notes";
+import { usePlayerHotkeys } from "./player/hooks/use-player-hotkeys";
+import type { PlayerExtras } from "@/components/player/transport/player-extras";
+import { usePlayerOsd } from "./player/hooks/use-player-osd";
+import type { ActionFeedback } from "@/components/player/action-indicator";
+import { clearMediaControls, updateMediaControls } from "@/lib/media-session";
+import { nowPlayingOf } from "@/lib/player/now-playing";
+import { usePlayerMedia } from "./player/hooks/use-player-media";
+import { useTrickplay } from "./player/hooks/use-trickplay";
+import { useSeekr } from "./player/hooks/use-seekr";
+import { useStreamPill } from "./player/hooks/use-stream-pill";
+import { useStubDetection } from "./player/hooks/use-stub-detection";
+import { useBridgeLoad } from "./player/hooks/use-bridge-load";
+import { useSportsDockSurface } from "./player/hooks/use-sports-dock-surface";
+import { usePageSurface } from "./player/hooks/use-page-surface";
+import { useVideoFill } from "./player/hooks/use-video-fill";
+import { useLivePictureEq } from "./player/hooks/use-live-picture-eq";
+import { smartPictureOn, useAnime4k } from "./player/hooks/use-anime4k";
+import { useSmartPicture } from "./player/hooks/use-smart-picture";
+import { useHdrStage } from "./player/hooks/use-hdr-stage";
+import { useMatchDisplayRate } from "./player/hooks/use-match-display-rate";
+import { useSdrBoostGate } from "./player/hooks/use-sdr-boost-gate";
+import { PlayerOverlayLayers, type PlayerOverlayLayersProps } from "./player/player-overlay-layers";
+import { StillWatchingPrompt } from "./player/still-watching-prompt";
+import { SourceErrorCard } from "./player/source-error-card";
+import { HomeQuestionCard } from "./player/home-question-card";
+import { RecapOffer } from "./player/recap-offer";
+import { EndScreen } from "./player/end-screen";
+import { useEndScreen } from "./player/hooks/use-end-screen";
+import { LeaveConfirmModal } from "@/components/player/leave-confirm-modal";
+import { WindowButtonsOverQuestion } from "@/components/player/window-buttons-over-question";
+import { HdrStageBridge } from "./player/hdr-stage-bridge";
+import { setSkipSegmentsView } from "@/lib/skip-intro/segment-store";
+import { isPierWeb } from "@/lib/web/flag";
+import { markStreamDead, noteFailedStart, STUB_TTL_MS } from "@/lib/dead-streams";
+import type { VolumeIndicatorState } from "@/components/player/volume-indicator";
+import type { SpeedIndicatorState } from "@/components/player/speed-indicator";
+import type { ToastInfo } from "@/views/addons/addons-types";
+import { SFX } from "@/lib/sfx";
+import { useKeyboardNavigation } from "@/lib/keyboard-navigation";
+import { clearOverlayDismiss, dismissedJustNow } from "@/lib/player/overlay-dismiss";
+import { subtitleStreamKey } from "@/lib/subtitles/subtitle-memory";
+import { SUBTITLE_FPS_TRANSITION_FAILED_EVENT } from "@/lib/player/subtitle-fps";
+import { PlayerInteractionLockControls } from "@/components/player/player-interaction-lock";
+import { usePlayerInteractionLock } from "./player/hooks/use-player-interaction-lock";
+import { isNextAired } from "@/lib/cw-resurface";
+import { enterWindowFullscreen } from "@/lib/fullscreen-state";
+import { dismissChatHistory } from "@/lib/together/chat-history-dismiss";
+import { canPickSource } from "@/lib/player/can-pick-source";
+import { unrecorded } from "@/lib/own-channels/tune";
+import { hasOneSource } from "@/lib/player/one-source";
+import { KidPlayGate } from "@/components/kid-play-gate";
+import { useEpisodeFiller } from "@/lib/use-episode-filler";
+import { useStillMine } from "@/lib/child-open";
+import { harborServer, serverCan } from "@/lib/server/info";
+
+const InPlayerLayoutEditor = lazy(() => import("./settings/player-layout-panel/in-player-editor"));
+
+let hdrFallbackNoticeShown = false;
+
+export function PlayerView({ src }: { src: PlayerSrc }) {
+  return src.officialBroadcast ? (
+    <KidPlayGate meta={src.meta} src={src}>
+      <EmbeddedBroadcastPlayer src={src} stream={src.officialBroadcast} />
+    </KidPlayGate>
+  ) : (
+    <HdrAutoScope>
+      <KidPlayGate meta={src.meta} src={src}>
+        <NativePlayerView src={src} />
+      </KidPlayGate>
+    </HdrAutoScope>
+  );
+}
+
+function NativePlayerView({ src }: { src: PlayerSrc }) {
+  const inPage = src.pageDocked === true;
+  const {
+    setChromeHidden: setAppChromeHidden,
+    topPath,
+    openPicker: openFullPicker,
+    openMeta,
+    exitPlayback,
+    replacePlayerSrc,
+    setPipDocked,
+    picker,
+    exitPlayer,
+    goBack,
+  } = useView();
+  // The same title from another source stays on the channel it is on.
+  const sameTitleRef = useRef<ReturnType<typeof useOwnChannel>["sameTitle"]>(() => undefined);
+  const stillMine = useStillMine();
+  // Another episode of the title is found by its page, which knows the server, the voices and the
+  // language that were chosen for it, and plays over that page again.
+  const onPage = src.pageDocked !== undefined;
+  const openPicker = useCallback<typeof openFullPicker>(
+    (meta, episode, opts) => {
+      const channel = opts?.intent === "download" ? undefined : sameTitleRef.current(meta, episode);
+      if (channel) {
+        openFullPicker(meta, episode, { ...opts, ownChannel: channel });
+        return;
+      }
+      // Something from the queue can be another title, which has a page of its own.
+      const otherTitle = !episode && meta.id !== src.meta.id;
+      if (
+        !onPage ||
+        otherTitle ||
+        opts?.intent === "download" ||
+        opts?.queueItemId ||
+        !canPlayHere()
+      )
+        openFullPicker(meta, episode, opts);
+      else {
+        if (!stillMine()) return;
+        const { autoPlay, attempt, resume, startAtMs, continuation } = opts ?? {};
+        playHere({ meta, episode, autoPlay, attempt, resume, startAtMs, continuation });
+      }
+    },
+    [onPage, openFullPicker, src.meta.id, stillMine],
+  );
+  const docked = !!src.sportsDocked;
+  const [dockMinimized, setDockMinimized] = useState(false);
+  const setChromeHidden = useCallback(
+    (hidden: boolean) => setAppChromeHidden(docked || src.pipDocked || inPage ? false : hidden),
+    [docked, src.pipDocked, inPage, setAppChromeHidden],
+  );
+  useEffect(() => {
+    setAppChromeHidden(false);
+    window.dispatchEvent(new Event("resize"));
+    window.dispatchEvent(new Event("harbor:mpv-refresh-geom"));
+  }, [docked, src.pipDocked, inPage, setAppChromeHidden]);
+  const { settings, update } = useSettings();
+  const bigPictureActive = useBigPicture().active;
+  const isKid = useActiveKid() != null;
+  const t = useT();
+  const chromeTheme = resolveChromeTheme(settings.theme, settings.playerChromeTheme);
+  const [layoutEditorOpen, setLayoutEditorOpen] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!settings.playerMenuBlack) {
+      delete root.dataset.playerBlack;
+      return;
+    }
+    root.dataset.playerBlack = "on";
+    return () => {
+      delete root.dataset.playerBlack;
+    };
+  }, [settings.playerMenuBlack]);
+  const {
+    avatarsCorner,
+    chatCorner,
+    episodesCorner,
+    avatarsHidden,
+    chatHidden,
+    episodesHidden,
+    jumpDigitsShown,
+  } = useChromeConfig(chromeTheme);
+  const { authKey } = useAuth();
+  const debrids = useDebridClients();
+  const {
+    snapshot: roomSnapshot,
+    publishState,
+    sendCommand,
+    onIncomingCommand,
+    suppressOutgoingFor,
+    onIncomingState,
+    clientId,
+    markReady,
+    notifyHostLeaving,
+    clearInvite,
+    sendInvite,
+    claimHost,
+    chat,
+    sendChat,
+    sendDraw,
+    onIncomingDraw,
+    presenceMap,
+    participantLocations,
+    startRoom,
+    hostSource,
+    sendStatus,
+    sendReaction,
+    onReaction,
+    setActivePlayback,
+  } = useTogether();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const refreshDockGeometry = useCallback(
+    () => window.dispatchEvent(new Event("harbor:mpv-refresh-geom")),
+    [],
+  );
+  const videoMountRef = useRef<HTMLDivElement>(null);
+  const bridgeRef = useRef<PlayerBridge | null>(null);
+  // The URL actually playing (manual swap, transcode or src.url) for recovery reloads; set once the switcher is known.
+  const activeUrlRef = useRef<string | null>(null);
+  const selfFrameReadyRef = useRef(false);
+  const { fullscreen, toggleFullscreen: toggleWindowFullscreen } = useFullscreen();
+  // The whole screen, or the app's window: the video fills either one. App asks for the whole screen
+  // when something starts (useFilmFullscreen) and gives the window back after it.
+  const leaveSmallRef = useRef<() => boolean>(() => false);
+  // Chosen in Settings, an episode has two places: its page, and the whole screen over it.
+  const pageSlot = usePlayerSlot();
+  const toggleFullscreen = useCallback(() => {
+    // The small window has no full screen of its own; it goes back to the large one.
+    if (leaveSmallRef.current()) return;
+    if (changePlaceRef.current?.()) return;
+    if (fullscreen) toggleWindowFullscreen();
+    else void enterWindowFullscreen(true);
+  }, [fullscreen, toggleWindowFullscreen]);
+  const changePlaceRef = useRef<(() => boolean) | null>(null);
+  const { snap, engine, bridgeReady, bridgeKey, embedActive, svpActive } = usePlayerBridge({
+    bridgeRef,
+    videoMountRef,
+    src,
+    settings,
+  });
+  const nativeDock = docked && engine === "mpv" && embedActive;
+  const prepareDockMove = useCallback(
+    (next: DockSpot, commit: () => void) => {
+      if (!nativeDock) return false;
+      const stage = stageRef.current?.getBoundingClientRect();
+      const rect = readEmbedRect(videoMountRef.current);
+      if (!stage || !rect) return false;
+      return (
+        bridgeRef.current?.moveEmbeddedSurface?.(
+          {
+            ...rect,
+            cssLeft: rect.cssLeft + next.x - stage.left,
+            cssTop: rect.cssTop + next.y - stage.top,
+          },
+          commit,
+        ) ?? false
+      );
+    },
+    [nativeDock],
+  );
+  const dockDrag = useDockDrag(stageRef, docked, refreshDockGeometry, prepareDockMove);
+  useSportsDockSurface(nativeDock && !src.pipDocked, videoMountRef);
+  usePageSurface(inPage && engine === "mpv" && embedActive, videoMountRef);
+  const isP2pEngine =
+    (isBundledEngineUrl(src.url) || isLocalEngineUrl(src.url)) &&
+    !src.url.includes("/hlsv2/") &&
+    !!src.streamRef?.infoHash;
+  const isLocalSrc = isLocalUrl(src.url);
+  const { stats: engineStats, genuineFailure } = useEngineStats({
+    url: src.url,
+    infoHash: src.streamRef?.infoHash ?? null,
+    fileIdx: src.streamRef?.fileIdx ?? null,
+    active: snap.status !== "ended" && (snap.videoWidth <= 0 || isP2pEngine),
+  });
+  usePublishStreamStats(engineStats);
+  useEffect(() => {
+    const isLive = src.isLive || !!src.meta.id?.startsWith("iptv:");
+    const isHls = src.url.includes("/hlsv2/");
+    setPlaybackDownloadedFromP2p(isP2pEngine);
+    if (isP2pEngine) {
+      setPlaybackDownloaded(
+        resolvePlaybackDownloadedFraction({
+          isP2pEngine,
+          streamProgress: engineStats?.streamProgress ?? 0,
+          streamLen: engineStats?.streamLen ?? 0,
+        }),
+      );
+    } else if (isLocalSrc) {
+      setPlaybackDownloaded(1);
+    } else if (!isLive && !isHls) {
+      const dur = snap.durationSec || 0;
+      setPlaybackDownloaded(dur > 0 ? Math.min(1, (snap.positionSec + snap.bufferedSec) / dur) : 0);
+    } else {
+      setPlaybackDownloaded(0);
+    }
+  }, [
+    engineStats?.streamProgress,
+    engineStats?.streamLen,
+    src.url,
+    isP2pEngine,
+    isLocalSrc,
+    src.isLive,
+    src.meta.id,
+    snap.positionSec,
+    snap.bufferedSec,
+    snap.durationSec,
+  ]);
+  const shellSnapRef = useRef(snap);
+  const snapRef = useRef(snap);
+  snapRef.current = snap;
+  const [foreignNotice, setForeignNotice] = useState<{ title: string | null; from: string } | null>(
+    null,
+  );
+  const [hasStarted, setHasStarted] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  // Detached PiP keeps this view mounted so the session survives, and only yields the
+  // page underneath, the way a docked sports broadcast already does.
+  const shape =
+    snap.videoWidth > 0 && snap.videoHeight > 0 ? snap.videoWidth / snap.videoHeight : 0;
+  useEffect(() => setPlayerShape(shape), [shape]);
+  const { pipMode, togglePipMode, exitPip } = usePipMode({
+    bridgeRef,
+    setChromeHidden,
+    onDetach: () => setPipDocked(true),
+    onReattach: () => setPipDocked(false),
+    shape,
+  });
+  const { toPage, changePlace } = useTwoPlaces({
+    src,
+    replacePlayerSrc,
+    slot: pageSlot,
+    fullscreen,
+    small: pipMode,
+  });
+  changePlaceRef.current = changePlace;
+  leaveSmallRef.current = () => {
+    if (pipMode && !src.pipDocked) void togglePipMode();
+    return pipMode && !src.pipDocked;
+  };
+  const debridLinkDiedRef = useRef<() => boolean>(() => false);
+  const startAtRef = useRef<number | undefined>(undefined);
+  const castHandoffRef = useRef<CastHandoff | null>(null);
+  const { slowLoad, transcodedUrl, sourceError, clearSourceError, homeQuestion } = useAutoRetry({
+    bridgeRef,
+    src,
+    snap,
+    stremioServerTranscode: settings.stremioServerTranscode,
+    // A manually chosen stream must not be treated as an automatic pick
+    // merely because Instant Play is enabled in Settings.
+    instantPlay: src.autoFired === true,
+    inRoom: roomSnapshot.state === "joined",
+    debrids,
+    selfFrameReadyRef,
+    openPicker,
+    engineFailure: genuineFailure,
+    isP2pEngine,
+    engineStats,
+    activeUrlRef,
+    onLinkDied: () => debridLinkDiedRef.current(),
+    startAtRef,
+    isKid,
+    docked: docked || src.pipDocked === true,
+  });
+
+  const onlySource = hasOneSource(src.meta.id);
+
+  useWakeReconnect({ bridgeRef, src, snap, activeUrlRef });
+
+  useEffect(() => {
+    if (roomSnapshot.state !== "joined") return;
+    const id = window.setInterval(() => setNow(Date.now()), 6000);
+    return () => window.clearInterval(id);
+  }, [roomSnapshot.state]);
+
+  const season = src.episode?.season;
+  const episode = src.episode?.episode;
+  const inRoom = roomSnapshot.state === "joined" && roomSnapshot.participants.length >= 2;
+  const isHost = inRoom && roomSnapshot.hostClientId === clientId;
+  const canControl = !inRoom || hasStarted;
+  const guestPickRef = useRef(settings.togetherGuestsPick);
+  guestPickRef.current = settings.togetherGuestsPick;
+  const hostOnlyRef = useRef(settings.togetherHostOnlyControls);
+  hostOnlyRef.current = settings.togetherHostOnlyControls;
+
+  usePauseOnInactive({ bridgeRef, snapRef });
+
+  const showWaiting = inRoom && !hasStarted;
+  const selfName = useMemo(
+    () => roomSnapshot.participants.find((p) => p.id === clientId)?.name ?? "You",
+    [roomSnapshot.participants, clientId],
+  );
+  const selfColor = settings.harborColor || nameColor(selfName);
+  const playing = snap.status === "playing";
+
+  const {
+    drawMode,
+    setDrawMode,
+    hideOthersDrawings,
+    setHideOthersDrawings,
+    strokes,
+    onDrawStart,
+    onDrawPoint,
+    onDrawEnd,
+    clearStrokes,
+  } = useDrawMode({
+    inRoom,
+    participantCount: roomSnapshot.participants.length,
+    clientId,
+    topPath,
+    onIncomingDraw,
+    sendDraw,
+  });
+
+  const {
+    chromeVisible,
+    wakeChrome,
+    toggleChrome,
+    hideForResume,
+    anyMenuOpen,
+    setAnyMenuOpen,
+    cursorStyle,
+  } = useChromeVisibility({
+    playing,
+    drawMode,
+    pipMode,
+    setChromeHidden,
+    keyboardPauseShowsControls: settings.keyboardPauseShowsControls,
+  });
+  const {
+    enabled: screenLockEnabled,
+    locked: screenLocked,
+    controlsVisible: screenLockControlsVisible,
+    binding: screenLockBinding,
+    lock: lockScreen,
+    unlock: unlockScreen,
+    wakeControls: wakeScreenLockControls,
+  } = usePlayerInteractionLock();
+
+  const { adjacent, swappingEp, goToEpisode } = useEpisodeNavigation({
+    src,
+    settings,
+    debrids,
+    authKey,
+    inRoom,
+    isHost,
+    sendInvite,
+    claimHost,
+    replacePlayerSrc,
+    openPicker,
+  });
+
+  // On a channel the person made, the channel says what comes next.
+  const airedNext =
+    !src.ownChannel && adjacent.next && isNextAired(false, adjacent.next.airDate)
+      ? adjacent.next
+      : null;
+  const canChangeEpisode =
+    (src.meta.type === "series" || adjacent.next != null || adjacent.prev != null) &&
+    (!inRoom || isHost);
+  const roomGuest = inRoom && !isHost;
+  const broadcastEpisode = useCallback(
+    (ep: PlayEpisode) => {
+      if (!inRoom || !isHost) return;
+      claimHost(true);
+      sendInvite(buildPlayInvite(src.meta, ep));
+    },
+    [inRoom, isHost, claimHost, sendInvite, src.meta],
+  );
+
+  const [autoNextCancelled, setAutoNextCancelled] = useState(false);
+  useEffect(() => {
+    setAutoNextCancelled(false);
+  }, [src.url]);
+
+  const startedNearEndRef = useStartedNearEnd(src.url, snap.status, snap.durationSec);
+
+  const queue = useQueue();
+  const queueSessionAvailable = queueSessionIndex(src, queue) >= 0;
+  const sleepAtEndArmed = useSleepAtEnd();
+  const sleep = useSleepTimer({
+    bridgeRef,
+    status: snap.status,
+    durationSec: snap.durationSec,
+    episodeKey: `${src.meta.id}|${src.episode?.season ?? ""}|${src.episode?.episode ?? ""}`,
+  });
+  const queueNextSameSeries = queueItemAfter(src.meta, src.episode)?.meta.id === src.meta.id;
+
+  useEffect(() => {
+    setQueuePlaying(queueSessionAvailable ? src.meta : null, src.episode ?? undefined);
+    return () => setQueuePlaying(null);
+  }, [src, queue, queueSessionAvailable]);
+  const queuePlaybackEnabled = useQueuePlayback({
+    src,
+    queue,
+    enabled: settings.queueDrivesNav && !src.ownChannel && !isLivePlaybackSrc(src),
+    status: snap.status,
+  });
+  const queueOrSleepArmed = queuePlaybackEnabled || sleepAtEndArmed;
+
+  const closePlayerRef = useRef<() => void>(() => {});
+  const goOnRef = useRef<() => void>(() => {});
+  const {
+    prompt: stillPrompt,
+    gateAdvance,
+    continueWatching,
+    stopWatching,
+  } = useStillWatching({
+    enabled: settings.stillWatching,
+    threshold: settings.stillWatchingAfter,
+    onContinue: (ep) => (src.ownChannel ? goOnRef.current() : goToEpisode(ep)),
+    onStop: () => closePlayerRef.current(),
+  });
+  const autoAdvance = useCallback(
+    (ep: PlayEpisode | null) => {
+      if (ep && gateAdvance(ep)) return;
+      goToEpisode(ep);
+    },
+    [gateAdvance, goToEpisode],
+  );
+
+  useAutoNextEpisode({
+    src,
+    snap,
+    nextEp:
+      settings.autoPlayNextEpisode && !queueOrSleepArmed && !sleep.stopsHere ? airedNext : null,
+    canChangeEpisode,
+    cancelled: autoNextCancelled,
+    startedNearEndRef,
+    goToEpisode: autoAdvance,
+  });
+
+  const quickToolsEnabled = !inRoom || isHost;
+  const ab = useAbLoop({
+    bridgeRef,
+    durationSec: snap.durationSec,
+    resetKey: src.url,
+  });
+  const frameGrab = useFrameGrab({
+    bridgeRef,
+    src,
+    folder: settings.screenshotDir,
+  });
+  const gif = useGifRecorder({ src, folder: settings.gifDir });
+  const clip = useClipRecorder({
+    src,
+    folder: settings.clipDir,
+    seconds: sanitizeClipLength(settings.clipLengthSec, DEFAULT.clipLengthSec),
+  });
+  const svpToast = useSvpGuard(settings.playerSvp && !!settings.svpVpyPath);
+
+  const {
+    streamCheckOpen,
+    setStreamCheckOpen,
+    switcherOpen,
+    setSwitcherOpen,
+    swapResolvingKey,
+    liveUrl,
+    liveHistoryUrl,
+    liveStreamRef,
+    pickAnother: openSwitcher,
+    onSwitchStream,
+    cancelSwitch,
+    onReopened,
+  } = useStreamSwitcher({
+    bridgeRef,
+    src,
+    snap,
+    debrids,
+    castHandoffRef,
+    leave: exitPlayer,
+  });
+  // In the page, choosing by hand is the page's own list.
+  const pickAnother = useCallback(() => {
+    if (inPage) window.dispatchEvent(new Event(LIST_EVENT));
+    else openSwitcher();
+  }, [inPage, openSwitcher]);
+  // The page and the bar can ask for another source of this episode: same second, new stream.
+  const onSwitchRef = useRef(onSwitchStream);
+  onSwitchRef.current = onSwitchStream;
+  useEffect(() => {
+    const on = (e: Event) => {
+      const { detail } = e as CustomEvent;
+      if (detail?.back !== undefined) cancelSwitch(detail.back);
+      else void onSwitchRef.current(detail);
+    };
+    window.addEventListener(SWAP_EVENT, on);
+    return () => window.removeEventListener(SWAP_EVENT, on);
+  }, [cancelSwitch]);
+  useEffect(() => {
+    setNowPlaying(liveStreamRef);
+    return () => setNowPlaying(null);
+  }, [liveStreamRef]);
+  activeUrlRef.current = liveUrl !== src.url ? liveUrl : (transcodedUrl ?? src.url);
+  const activeMediaSrc = useMemo(
+    () =>
+      liveUrl === src.url && liveStreamRef === src.streamRef
+        ? src
+        : { ...src, url: liveUrl, historyUrl: liveHistoryUrl, streamRef: liveStreamRef },
+    [src, liveUrl, liveHistoryUrl, liveStreamRef],
+  );
+  // Adding or saving audio works on the film on screen: another film, or closing the player,
+  // cancels a running job and clears what the last one reported.
+  useEffect(() => resetExternalAudio, [liveUrl]);
+  const castSource = useMemo(
+    () =>
+      liveUrl === src.url && transcodedUrl
+        ? { ...activeMediaSrc, url: transcodedUrl }
+        : activeMediaSrc,
+    [activeMediaSrc, liveUrl, src.url, transcodedUrl],
+  );
+  const cast = usePlayerCast({
+    src: castSource,
+    debrids,
+    snapRef,
+    bridgeRef,
+    settings,
+    handoffRef: castHandoffRef,
+  });
+  const returnTargetRef = useRef(activeMediaSrc);
+  returnTargetRef.current = activeMediaSrc;
+  const returnToPlayerRef = useRef<(options?: PlayerReturnOptions) => Promise<void>>(
+    async () => {},
+  );
+  const returnToPlayer = useCallback(
+    (options?: PlayerReturnOptions) => returnToPlayerRef.current(options),
+    [],
+  );
+  const enterLiveSyncRef = useRef<() => void>(() => {});
+  const handleEnterSync = useCallback(() => enterLiveSyncRef.current(), []);
+  const savedSnap = useSavedSnap(src, season, episode, snap);
+  const {
+    resolvedImdbId,
+    resolvedImdbVerified,
+    subAssNative,
+    captureExitSnapshot,
+    download,
+    subDropToast,
+    prepareLiveSync,
+  } = usePlayerMedia({
+    embedActive,
+    onEnterSync: handleEnterSync,
+    src: activeMediaSrc,
+    snap,
+    savedSnap,
+    engine,
+    settings,
+    authKey,
+    bridgeRef,
+    bridgeReady,
+    bridgeKey,
+    svpActive,
+    videoMountRef,
+    toggleFullscreen,
+    returnToPlayer,
+    castActiveRef: cast.castActiveRef,
+    season,
+    episode,
+  });
+
+  const contentAdvisory = useContentAdvisory(
+    settings.contentAdvisoryToast,
+    resolvedImdbId,
+    src.url,
+    playing,
+  );
+  const { hostSourceRef } = useHostSource({
+    inRoom,
+    isHost,
+    hasStarted,
+    src,
+    liveUrl,
+    liveStreamRef,
+    snap,
+    guestPickRef,
+    hostOnlyRef,
+    publishState,
+  });
+  const guestHostSource =
+    inRoom && !isHost && hostSourceMatchesMedia(hostSource, src.meta.id, src.episode ?? null)
+      ? hostSource!.descriptor
+      : null;
+  const liveOverlay = useLiveChannelOverlay({
+    src,
+    replacePlayerSrc,
+  });
+  const isLiveLike = liveOverlay.isLive || isLivePlaybackSrc(src);
+  const { hasNextEpisodeNow, hasPrevEpisodeNow, playNext, playPrev, playNextRef, playPrevRef } =
+    useQueueNav({
+      src,
+      adjacent,
+      canChangeEpisode,
+      isLiveLike,
+      queueDrivesNav: queuePlaybackEnabled,
+      instantPlay: settings.instantPlay,
+      goToEpisode,
+      openPicker,
+    });
+
+  usePlaybackPresence({
+    src: unrecorded(src),
+    snap,
+    season,
+    episode,
+    liveGuideOpen: liveOverlay.open,
+  });
+  useCastReturnPublish({
+    casting: !!cast.castDevice,
+    inRoom,
+    isHost,
+    src,
+    snapRef,
+    hostSourceRef,
+    guestPickRef,
+    hostOnlyRef,
+    publishState,
+  });
+
+  const stayInRoomRef = useRef(false);
+  const { closePlayer, onStubEject } = usePlayerExit({
+    src: activeMediaSrc,
+    season,
+    episode,
+    snap,
+    lookingBack: savedSnap !== snap,
+    bridgeRef,
+    liveUrl,
+    liveStreamRef,
+    inRoom,
+    isHost,
+    instantPlay: src.autoFired === true,
+    captureExitSnapshot,
+    exitPip,
+    castActiveRef: cast.castActiveRef,
+    stopCast: cast.stopCast,
+    publishState,
+    notifyHostLeaving,
+    clearInvite,
+    exitPlayback,
+    openPicker,
+    stayInRoomRef,
+  });
+  closePlayerRef.current = () => void closePlayer();
+  // Leaving for another title must go through the same teardown as exiting
+  // playback: snapshot, resume, cast, PiP, room and fullscreen, then the picker.
+  const playFromEndScreen = useCallback(
+    (meta: Parameters<typeof openPicker>[0]) => {
+      stayInRoomRef.current = true;
+      if (inRoom && isHost) setHostMove("armed", playbackKey(src.meta.id, src.episode));
+      void closePlayer().finally(() => {
+        stayInRoomRef.current = false;
+        openPicker(meta, undefined, { autoPlay: true });
+      });
+    },
+    [closePlayer, openPicker, inRoom, isHost, src.meta.id, src.episode],
+  );
+  const endScreen = useEndScreen({
+    src,
+    snap,
+    enabled: !src.ownServer && !src.ownChannel && !docked && !pipMode && !src.pipDocked,
+    leadSec: settings.endScreenLeadSec,
+    // In a room only the host's choice moves everyone; guests wait for it.
+    countdownSec: inRoom && !isHost ? 0 : settings.endScreenCountdownSec,
+    onZero: settings.endScreenOnZero,
+    tmdbKey: settings.tmdbKey,
+    isLive: isLiveLike,
+    hideWatched: settings.hideWatchedInMoreLikeThis,
+    allowLastAired: settings.moreLikeThisOnAiringSeries,
+    onPlay: playFromEndScreen,
+    onClose: () => void closePlayer(),
+  });
+  const shrinkEndScreen = endScreen.open && endScreen.mode === "shrink";
+  // When the full end screen is up after mpv finished, it closes the player itself.
+  const endScreenFullRef = useRef(false);
+  endScreenFullRef.current = endScreen.open && endScreen.mode === "full";
+  useEffect(() => {
+    const onExternalClosed = () => {
+      if (!endScreenFullRef.current) closePlayerRef.current();
+    };
+    window.addEventListener(EXTERNAL_PLAYER_CLOSED_EVENT, onExternalClosed);
+    return () => window.removeEventListener(EXTERNAL_PLAYER_CLOSED_EVENT, onExternalClosed);
+  }, []);
+  const backFromPlayer = useCallback(async () => {
+    if (src.sportsDocked === false) {
+      // Keep the mounted playback engine and current source; only change its surface.
+      setDockMinimized(false);
+      replacePlayerSrc({ ...src, sportsDocked: true });
+      return;
+    }
+    if (toPage) return toPage();
+    // One press back: what plays is over, and the page of its title is there again.
+    await closePlayer();
+    // It was in that page already, so going back leaves the page.
+    if (src.pageDocked) window.setTimeout(goBack, 0);
+  }, [src, replacePlayerSrc, closePlayer, toPage, goBack]);
+  useLocalBackCapability(true);
+  useEffect(() => {
+    const onLocalBack = (e: Event) => {
+      e.preventDefault();
+      if (dismissChatHistory()) return;
+      void backFromPlayer();
+    };
+    window.addEventListener("harbor:local-back", onLocalBack);
+    return () => window.removeEventListener("harbor:local-back", onLocalBack);
+  }, [backFromPlayer]);
+
+  useKeyboardNavigation({
+    // TV focus navigation intentionally owns arrows and Space while enabled.
+    // Keep it opt-in so standard player hotkeys remain the default.
+    enabled:
+      settings.tvNavigation && settings.playerTvNavigation && !screenLocked && !src.pipDocked,
+    wrap: true,
+    arrows: chromeVisible && !pipMode,
+    onBack: () => {
+      if (dismissChatHistory()) return true;
+      void backFromPlayer();
+      return true;
+    },
+  });
+
+  const autoAdvancedRef = useRef(false);
+  const playbackStartedRef = useRef(false);
+  useEffect(() => {
+    autoAdvancedRef.current = false;
+    playbackStartedRef.current = false;
+  }, [src.url]);
+  if (
+    hasPlaybackStartedForStallCheck({
+      status: snap.status,
+      positionSec: getPlaybackPosition(),
+      videoWidth: snap.videoWidth,
+      videoHeight: snap.videoHeight,
+    })
+  ) {
+    playbackStartedRef.current = true;
+  }
+  useEffect(() => {
+    if (snap.status !== "error" || autoAdvancedRef.current) return;
+    if (!src.autoFired || playbackStartedRef.current || src.isLive || inRoom) return;
+    // Nothing of what there is plays: the player says so instead of asking again for ever.
+    if ((src.attempt ?? 0) >= MAX_AUTORETRY_ATTEMPTS) return;
+    autoAdvancedRef.current = true;
+    if (src.streamRef) {
+      markStreamDead(src.streamRef, "load-failed", STUB_TTL_MS);
+      noteFailedStart(src.streamRef);
+    }
+    exitPlayback();
+    openPicker(src.meta, src.episode, {
+      autoPlay: true,
+      attempt: (src.attempt ?? 0) + 1,
+      startAtMs: askedMoment(src),
+      resume: src.resume,
+      queueItemId: src.queueItemId,
+    });
+  }, [snap.status, src, inRoom, exitPlayback, openPicker]);
+
+  // Opt-in: advance to the next stream if this pick hasn't started playing within
+  // 10s (dead addon / stalled source). First-load only — a hard error is already
+  // handled above, and mid-playback buffering is left untouched.
+  const stallSrcRef = useRef(src);
+  stallSrcRef.current = src;
+  useEffect(() => {
+    if (!settings.autoNextStreamOnStall || !src.autoFired || src.isLive || inRoom) return;
+    if ((src.attempt ?? 0) >= MAX_AUTORETRY_ATTEMPTS) return;
+    const timer = window.setTimeout(() => {
+      const currentSnap = snapRef.current;
+      if (
+        autoAdvancedRef.current ||
+        playbackStartedRef.current ||
+        hasPlaybackStartedForStallCheck({
+          status: currentSnap.status,
+          positionSec: getPlaybackPosition(),
+          videoWidth: currentSnap.videoWidth,
+          videoHeight: currentSnap.videoHeight,
+        })
+      ) {
+        return;
+      }
+      const s = stallSrcRef.current;
+      autoAdvancedRef.current = true;
+      if (s.streamRef) {
+        markStreamDead(s.streamRef, "load-failed", STUB_TTL_MS);
+        noteFailedStart(s.streamRef);
+      }
+      exitPlayback();
+      openPicker(s.meta, s.episode, {
+        autoPlay: true,
+        attempt: (s.attempt ?? 0) + 1,
+        startAtMs: askedMoment(s),
+        resume: s.resume,
+        queueItemId: s.queueItemId,
+      });
+    }, stallWaitMs(settings.autoNextStreamOnStallSec));
+    return () => window.clearTimeout(timer);
+  }, [
+    src.url,
+    src.isLive,
+    src.autoFired,
+    settings.autoNextStreamOnStall,
+    settings.autoNextStreamOnStallSec,
+    inRoom,
+    exitPlayback,
+    openPicker,
+  ]);
+
+  const [dvrOpen, setDvrOpen] = useState(false);
+  const pickAnotherOrGuide = useCallback(() => {
+    if (liveOverlay.isLive) {
+      liveOverlay.setOpen(true);
+    } else {
+      pickAnother();
+    }
+  }, [liveOverlay, pickAnother]);
+
+  const [episodePanelOpen, setEpisodePanelOpen] = useState(false);
+  const sceneSearch = useSceneSearchOpen(
+    !isLiveLike &&
+      !docked &&
+      !src.pipDocked &&
+      !pipMode &&
+      !drawMode &&
+      !(bigPictureActive && settings.bigPicturePlayerUi !== "desktop"),
+  );
+  const { watchedFor } = usePlayerWatched({
+    meta: src.meta,
+    authKey,
+    imdbId: resolvedImdbId,
+    enabled: !!src.episode && (episodePanelOpen || !!adjacent.next || sceneSearch.open),
+  });
+  const nextEpMask = spoilerMaskFor(settings, {
+    watched: adjacent.next ? watchedFor(adjacent.next) : true,
+    isNextUp: true,
+  });
+  const nextEpMeta = adjacent.nextMeta ?? src.meta;
+  // Asked once the video runs, long before the card for the next episode comes up.
+  const nextEpFiller = useEpisodeFiller([{ meta: nextEpMeta, episode: airedNext }], {
+    on: snap.durationSec > 0,
+    anime: src.isAnime,
+  })(nextEpMeta, airedNext);
+  const isSeriesPlayback = !!src.episode && src.meta.type === "series";
+  // In the title's page the list beside the player is what comes next.
+  const showEpisodePanel =
+    src.pageDocked !== true &&
+    (isSeriesPlayback || (settings.queueDrivesNav && queue.length > 0 && !isLiveLike));
+
+  const showHeaderWarning =
+    src.notWebReady === true &&
+    engine === "html5" &&
+    !harborServer() &&
+    !settings.playerExternalMpv &&
+    (snap.status === "error" || snap.status === "loading");
+  const [noAudioDismissed, setNoAudioDismissed] = useState(false);
+  useEffect(() => {
+    setNoAudioDismissed(false);
+  }, [src.url]);
+  const showNoAudioWarning =
+    engine === "html5" &&
+    snap.noAudio === true &&
+    !noAudioDismissed &&
+    !liveOverlay.isLive &&
+    settings.playerEngine !== "auto";
+
+  const {
+    inRoomRef,
+    isHostRef,
+    initialSyncDoneRef,
+    startTogether,
+    syncNotice,
+    waitingFor,
+    skipWaiting,
+    keepWatching,
+    activity: roomActivity,
+    noteLocalAction,
+  } = useRoomSync({
+    inRoom,
+    isHost,
+    hasStarted,
+    setHasStarted,
+    selfFrameReadyRef,
+    roomSnapshot,
+    clientId,
+    src,
+    snap,
+    bridgeRef,
+    hostSourceRef,
+    guestPickRef,
+    hostOnlyRef,
+    publishState,
+    onIncomingState,
+    onIncomingCommand,
+    markReady,
+    sendStatus,
+    claimHost,
+    dropPolicy: settings.togetherDropPolicy,
+    suppressOutgoingFor,
+    setForeignNotice,
+    cast: cast.sync,
+  });
+  const activeKey = playbackKey(src.meta.id, src.episode);
+  useEffect(() => {
+    setActivePlayback(activeKey);
+    return () => setActivePlayback(null);
+  }, [activeKey, setActivePlayback]);
+
+  const lobby = useLobbyGate({
+    inRoom,
+    isHost,
+    hasStarted,
+    setHasStarted,
+    roomSnapshot,
+    startRoom,
+    startTogether,
+    autoStart: settings.togetherAutoStart,
+    suppressOutgoingFor,
+    bridgeRef,
+    initialSyncDoneRef,
+    mediaKey: `${src.meta.id}|${src.episode?.season ?? ""}|${src.episode?.episode ?? ""}`,
+  });
+
+  const roomSyncNotice = useMemo<{
+    notice: RoomSyncPillNotice;
+    onKeepWatching?: () => void;
+  } | null>(() => {
+    if (!inRoom || !hasStarted) return null;
+    if (syncNotice?.kind === "countdown") return { notice: syncNotice };
+    const people = roomSnapshot.participants;
+    const nameOf = (id: string | null) => people.find((p) => p.id === id)?.name ?? t("Host");
+    // The host's last anchor says whether it waits for people who drop.
+    const roomWaitsOnDrop = roomSnapshot.syncState?.waitOnDrop === true;
+    if (isHost) {
+      if (waitingFor.length === 0) return null;
+      const names = waitingFor.map(nameOf);
+      const dropped = waitingFor.some((id) => {
+        const p = people.find((q) => q.id === id);
+        return !p || p.away || !p.ready;
+      });
+      return {
+        notice: dropped ? { kind: "reconnect", names } : { kind: "waiting", names },
+        onKeepWatching: skipWaiting,
+      };
+    }
+    if (roomSnapshot.hostAway)
+      return roomWaitsOnDrop
+        ? {
+            notice: { kind: "host-away", host: nameOf(roomSnapshot.hostClientId) },
+            onKeepWatching: keepWatching,
+          }
+        : null;
+    if (syncNotice?.kind === "host-buffering")
+      return { notice: { kind: "host-buffering", host: nameOf(roomSnapshot.hostClientId) } };
+    // Only while the room actually holds; a skipped guest still loading or away plays on.
+    if (roomSnapshot.syncState?.playing !== false) return null;
+    const away = people.filter((p) => p.id !== clientId && p.away).map((p) => p.name);
+    if (roomWaitsOnDrop && away.length > 0) return { notice: { kind: "reconnect", names: away } };
+    const loading = people
+      .filter((p) => p.id !== clientId && roomSnapshot.participantStatus[p.id] === "buffering")
+      .map((p) => p.name);
+    return loading.length > 0 ? { notice: { kind: "waiting", names: loading } } : null;
+  }, [
+    inRoom,
+    hasStarted,
+    isHost,
+    clientId,
+    syncNotice,
+    waitingFor,
+    skipWaiting,
+    keepWatching,
+    roomSnapshot.participants,
+    roomSnapshot.participantStatus,
+    roomSnapshot.hostAway,
+    roomSnapshot.hostClientId,
+    roomSnapshot.syncState?.playing,
+    roomSnapshot.syncState?.waitOnDrop,
+    t,
+  ]);
+
+  const reactionsSupported = inRoom && (roomSnapshot.relayVersion ?? 0) >= RELAY_SOCIAL_VERSION;
+  const { reactions: floatingReactions, add: addFloatingReaction } = useFloatingReactions({
+    enabled: reactionsSupported,
+    onReaction,
+  });
+  const reactionLimiterRef = useRef(createReactionLimiter());
+  const reactToRoom = useCallback(
+    (emoji: ReactionEmoji) => {
+      if (!reactionLimiterRef.current()) return;
+      sendReaction(emoji);
+      addFloatingReaction(emoji, selfName);
+    },
+    [sendReaction, addFloatingReaction, selfName],
+  );
+
+  const activityNotice = useRoomActivityNotice({
+    inRoom,
+    isHost,
+    hasStarted,
+    participants: roomSnapshot.participants,
+    hostClientId: roomSnapshot.hostClientId,
+    hostOnly: roomSnapshot.syncState?.mediaId ? roomSnapshot.syncState.hostOnly === true : null,
+    activity: roomActivity,
+  });
+
+  const debridStop = useDebridStop({
+    bridgeRef,
+    src: activeMediaSrc,
+    snap,
+    debrids,
+    active: !cast.castDevice,
+    lookingBack: savedSnap !== snap,
+    canPick: !onlySource,
+    pickAnother,
+    leave: () => void closePlayer(),
+    captureExitSnapshot,
+    onReopened,
+  });
+  debridLinkDiedRef.current = debridStop.linkDied;
+
+  const { rememberSubChoice, cycleSubtitles, playPauseToggle, seekStep, seekTo } =
+    usePlaybackControls({
+      bridgeRef,
+      snapRef,
+      metaId: src.meta.id,
+      mediaKey: `${src.meta.id}|${src.episode?.season ?? ""}|${src.episode?.episode ?? ""}`,
+      subtitleStreamKey: subtitleStreamKey(activeMediaSrc.streamRef),
+      inRoom,
+      isHost,
+      hasStarted,
+      canControl,
+      castDevice: cast.castDevice,
+      startHost: lobby.startHost,
+      togglePlayCast: cast.togglePlayCast,
+      seekCast: cast.seekCast,
+      sendCommand,
+      controlLocked: roomSnapshot.syncState?.hostOnly === true,
+      onControlLocked: activityNotice.showLockedOut,
+      onRoomAction: noteLocalAction,
+      beforePlay: debridStop.beforePlay,
+    });
+
+  returnToPlayerRef.current = async (options = {}) => {
+    const actor = capturePlaybackActor();
+    const target = activeMediaSrc;
+    const activeBridge = bridgeRef.current;
+    await returnToActivePlayback(options, {
+      exitPip,
+      isCurrent: () => {
+        const current = returnTargetRef.current;
+        return (
+          activeBridge != null &&
+          bridgeRef.current === activeBridge &&
+          isPlaybackActorCurrent(actor) &&
+          playbackSourceKey(current) === playbackSourceKey(target) &&
+          current.meta.id === target.meta.id &&
+          current.episode?.season === target.episode?.season &&
+          current.episode?.episode === target.episode?.episode
+        );
+      },
+      canControl,
+      status: () => snapRef.current.status,
+      seekTo,
+      playPause: playPauseToggle,
+      focus: () => stageRef.current?.focus({ preventScroll: true }),
+    });
+  };
+  const textSync = useTextSync(bridgeRef.current, src.meta.id, rememberSubChoice, {
+    scopeKey: JSON.stringify([
+      bridgeKey,
+      playerLoadIdentity(activeMediaSrc, activeMediaSrc.url, season, episode),
+      capturePlaybackActor(),
+    ]),
+    beforeEnter: prepareLiveSync,
+  });
+  const [syncToast, setSyncToast] = useState<ToastInfo | null>(null);
+  const syncToastTimerRef = useRef<number | null>(null);
+  const showSyncToast = useCallback((kind: "ok" | "error", text: string) => {
+    if (syncToastTimerRef.current != null) window.clearTimeout(syncToastTimerRef.current);
+    setSyncToast({ kind, text });
+    syncToastTimerRef.current = window.setTimeout(
+      () => setSyncToast(null),
+      kind === "error" ? 5000 : 3000,
+    );
+  }, []);
+  useEffect(() => {
+    const onSubtitleFpsTransitionFailed = () => {
+      showSyncToast("error", t("Couldn't switch subtitles. Try again."));
+    };
+    window.addEventListener(SUBTITLE_FPS_TRANSITION_FAILED_EVENT, onSubtitleFpsTransitionFailed);
+    return () => {
+      window.removeEventListener(
+        SUBTITLE_FPS_TRANSITION_FAILED_EVENT,
+        onSubtitleFpsTransitionFailed,
+      );
+    };
+  }, [showSyncToast, t]);
+  useEffect(() => {
+    const onNoCaptions = () =>
+      showSyncToast("ok", t("The small window shows no subtitles. They need https or localhost."));
+    window.addEventListener(PIP_NO_CAPTIONS_EVENT, onNoCaptions);
+    return () => window.removeEventListener(PIP_NO_CAPTIONS_EVENT, onNoCaptions);
+  }, [showSyncToast, t]);
+  enterLiveSyncRef.current = () => {
+    void textSync.enter(activeMediaSrc.url, activeMediaSrc.headers);
+  };
+
+  const volumeIndicatorTimerRef = useRef<number | null>(null);
+  const [volumeIndicator, setVolumeIndicator] = useState<VolumeIndicatorState>({
+    visible: false,
+    volume: snap.volume,
+    muted: snap.muted,
+  });
+  const osd = usePlayerOsd();
+  const hideOsd = osd.hide;
+  const osdFlash = osd.flash;
+  const speedIndicatorTimerRef = useRef<number | null>(null);
+  const [speedIndicator, setSpeedIndicator] = useState<SpeedIndicatorState>({
+    visible: false,
+    rate: snap.rate,
+  });
+  const volumeHudEnabled = settings.playerVolumeHud;
+  const speedHudEnabled = settings.playerSpeedHud;
+  const showVolumeFeedback = useCallback(
+    (volume: number, muted: boolean) => {
+      if (!volumeHudEnabled) return;
+      if (volumeIndicatorTimerRef.current != null) {
+        window.clearTimeout(volumeIndicatorTimerRef.current);
+      }
+      hideOsd();
+      if (speedIndicatorTimerRef.current != null) {
+        window.clearTimeout(speedIndicatorTimerRef.current);
+        speedIndicatorTimerRef.current = null;
+      }
+      setSpeedIndicator((current) => (current.visible ? { ...current, visible: false } : current));
+      setVolumeIndicator({ visible: true, volume, muted });
+      volumeIndicatorTimerRef.current = window.setTimeout(() => {
+        setVolumeIndicator((current) => ({ ...current, visible: false }));
+        volumeIndicatorTimerRef.current = null;
+      }, 1200);
+    },
+    [volumeHudEnabled, hideOsd],
+  );
+  const showSpeedFeedback = useCallback(
+    (rate: number) => {
+      if (!speedHudEnabled) return;
+      if (speedIndicatorTimerRef.current != null) {
+        window.clearTimeout(speedIndicatorTimerRef.current);
+      }
+      if (volumeIndicatorTimerRef.current != null) {
+        window.clearTimeout(volumeIndicatorTimerRef.current);
+        volumeIndicatorTimerRef.current = null;
+      }
+      setVolumeIndicator((current) => (current.visible ? { ...current, visible: false } : current));
+      hideOsd();
+      setSpeedIndicator({ visible: true, rate });
+      speedIndicatorTimerRef.current = window.setTimeout(() => {
+        setSpeedIndicator((current) => ({ ...current, visible: false }));
+        speedIndicatorTimerRef.current = null;
+      }, 1200);
+    },
+    [speedHudEnabled, hideOsd],
+  );
+  useEffect(() => {
+    return () => {
+      if (volumeIndicatorTimerRef.current != null) {
+        window.clearTimeout(volumeIndicatorTimerRef.current);
+      }
+      if (speedIndicatorTimerRef.current != null) {
+        window.clearTimeout(speedIndicatorTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showActionFeedback = useCallback(
+    (feedback: ActionFeedback) => {
+      // One card at a time in the shared slot: an action replaces a volume card still on screen.
+      if (volumeIndicatorTimerRef.current != null) {
+        window.clearTimeout(volumeIndicatorTimerRef.current);
+        volumeIndicatorTimerRef.current = null;
+      }
+      setVolumeIndicator((current) => (current.visible ? { ...current, visible: false } : current));
+      if (speedIndicatorTimerRef.current != null) {
+        window.clearTimeout(speedIndicatorTimerRef.current);
+        speedIndicatorTimerRef.current = null;
+      }
+      setSpeedIndicator((current) => (current.visible ? { ...current, visible: false } : current));
+      osdFlash(feedback);
+    },
+    [osdFlash],
+  );
+  // The Anime4K badge already reports the mode, so the card only confirms a change while it is off.
+  const flashAnime4k = (on: boolean) => {
+    // Smart picture has no badge, so its card always confirms the change.
+    if (smartPictureOn(settings)) {
+      showActionFeedback({
+        icon: "upscale",
+        title: t("Smart picture"),
+        value: on ? t("On") : t("Off"),
+      });
+      return;
+    }
+    if (settings.playerAnime4kIndicator) return;
+    showActionFeedback({ icon: "upscale", title: "Anime4K", value: on ? t("On") : t("Off") });
+  };
+  // PARITY-DRIFT: the Google TV app sends you to Settings while Anime4K can't run here; Mac/Windows fetch the shaders on the first pick.
+  const anime4kNotSetUp = (): boolean => {
+    if (!isAndroidTv() || anime4k.available) return false;
+    showSyncToast("error", t("Anime4K isn't set up yet. Turn it on in Settings under Anime."));
+    return true;
+  };
+  // Ctrl+=, Ctrl+- and Ctrl+0 scale the interface app-wide; the player confirms the new scale.
+  const uiScaleSeen = useRef(settings.uiScale);
+  useEffect(() => {
+    if (uiScaleSeen.current === settings.uiScale) return;
+    uiScaleSeen.current = settings.uiScale;
+    showActionFeedback({
+      icon: "zoom",
+      title: t("Interface scale"),
+      value: `${Math.round(settings.uiScale * 100)}%`,
+    });
+  }, [settings.uiScale, showActionFeedback, t]);
+
+  const videoFill = useVideoFill(bridgeRef, src.url, playing, showActionFeedback);
+  useLivePictureEq(bridgeRef, src.url);
+  const anime4k = useAnime4k(
+    bridgeRef,
+    src.url,
+    src,
+    snap.videoWidth,
+    snap.videoSourceWidth,
+    bridgeReady,
+    snap.videoSourceHeight,
+    snap.firstFrameReady,
+  );
+  useSmartPicture(bridgeRef, bridgeKey, src.url, snap.status === "playing" && !snap.buffering, () =>
+    showActionFeedback({
+      icon: "upscale",
+      title: t("Smart picture"),
+      value: t("Running lighter"),
+    }),
+  );
+  const holdSpeed = useHoldSpeed({
+    enabled: !drawMode && !pipMode && !screenLocked,
+    getRate: () => snapRef.current.rate,
+    canEngage: () => snapRef.current.status === "playing",
+    setRate: (rate) => bridgeRef.current?.setRate(rate),
+    rate: settings.holdSpeedRate,
+  });
+
+  const reloadBusyRef = useRef(false);
+  const reloadSource = useCallback(() => {
+    const b = bridgeRef.current;
+    if (!b || reloadBusyRef.current) return;
+    const swapped = liveUrl !== src.url;
+    const url = swapped ? liveUrl : (transcodedUrl ?? src.url);
+    if (!url) return;
+    reloadBusyRef.current = true;
+    const wasPlaying = snapRef.current.status === "playing";
+    const resumeAt = isLiveLike ? 0 : Math.max(0, getPlaybackPosition());
+    showSyncToast("ok", t("Reloading the stream…"));
+    void b
+      .load({
+        url,
+        startupProfile: playbackStartupProfile(liveStreamRef ?? src.streamRef),
+        subtitles: src.subtitles,
+        notWebReady: src.notWebReady,
+        isLive: isLiveLike,
+        headers: swapped ? undefined : src.headers,
+        startAtSec: resumeAt > 5 ? resumeAt : isLiveLike ? undefined : startAtRef.current,
+      })
+      .then(() => {
+        if (wasPlaying) return b.play().catch(() => {});
+      })
+      .catch(() => {
+        showSyncToast("error", t("Couldn't reload the stream. Try picking another source."));
+      })
+      .finally(() => {
+        reloadBusyRef.current = false;
+      });
+  }, [
+    bridgeRef,
+    isLiveLike,
+    liveStreamRef,
+    liveUrl,
+    showSyncToast,
+    src.headers,
+    src.notWebReady,
+    src.streamRef,
+    src.subtitles,
+    src.url,
+    t,
+    transcodedUrl,
+  ]);
+
+  const serverRestartBusyRef = useRef(false);
+  const restartStreamServer = useCallback(() => {
+    if (serverRestartBusyRef.current) return;
+    if (isWeb()) {
+      showSyncToast("error", t("Pier's streaming server only runs in the desktop app."));
+      return;
+    }
+    serverRestartBusyRef.current = true;
+    showSyncToast("ok", t("Restarting the streaming server…"));
+    void (async () => {
+      const failure = await restartCastServer();
+      if (failure) {
+        serverRestartBusyRef.current = false;
+        showSyncToast("error", t("Couldn't restart the streaming server."));
+        return;
+      }
+      const ready = await awaitCastServerReady(10_000);
+      serverRestartBusyRef.current = false;
+      if (!ready) {
+        showSyncToast("error", t("The streaming server didn't come back up."));
+        return;
+      }
+      const url = liveUrl !== src.url ? liveUrl : (transcodedUrl ?? src.url);
+      if (isBundledEngineUrl(url) || isLocalEngineUrl(url)) {
+        reloadSource();
+        return;
+      }
+      showSyncToast("ok", t("Streaming server restarted."));
+    })();
+  }, [liveUrl, reloadSource, showSyncToast, src.url, t, transcodedUrl]);
+
+  const cycleAudio = useCallback(
+    (direction: 1 | -1) => {
+      const next = nextAudioTrack(snapRef.current.audioTracks, direction);
+      if (!next) return;
+      bridgeRef.current?.setAudioTrack(next.id);
+      if (next.lang) writePlayerPrefs(src.meta.id, { audioLang: next.lang });
+      showSyncToast(
+        "ok",
+        t("Audio: {name}", { name: trackDisplayName(next, snapRef.current.audioTracks, t) }),
+      );
+    },
+    [showSyncToast, src.meta.id, t],
+  );
+  const stepSubtitleSize = useCallback(
+    (direction: 1 | -1) => {
+      const size = stepSubFontSize(settings.subFontSize, direction);
+      if (size !== settings.subFontSize) update({ subFontSize: size });
+      showSyncToast("ok", t("Subtitle size: {size}", { size }));
+    },
+    [settings.subFontSize, showSyncToast, t, update],
+  );
+
+  // Starts a download, cancels one in progress, or reveals a finished one, like the Download button.
+  const downloadHotkey =
+    download && !isLocalSrc && !isLiveLike
+      ? () => {
+          const kind = download.status.kind;
+          if (kind === "downloading" || kind === "preparing") {
+            download.cancel();
+            showActionFeedback({ icon: "download", title: t("Download"), value: t("Cancelled") });
+          } else if (kind === "done") {
+            void download.reveal();
+          } else {
+            void download.start();
+            showActionFeedback({ icon: "download", title: t("Download"), value: t("Started") });
+          }
+        }
+      : undefined;
+
+  // Set below once the HDR stage is known; the panel only mounts on the plain full player.
+  const shortcutsAvailableRef = useRef(false);
+  const canShowShortcuts = useCallback(() => shortcutsAvailableRef.current, []);
+  const {
+    holdSpeedActive,
+    showStats,
+    setShowStats,
+    statsPage,
+    setStatsPage,
+    showConsole,
+    setShowConsole,
+    toggleStats,
+    shortcuts,
+    subtitleOffsetSec,
+  } = usePlayerHotkeys({
+    bridgeRef,
+    snap,
+    metaId: src.meta.id,
+    svpActive,
+    drawMode,
+    setDrawMode,
+    closePlayer,
+    returnToPreview: src.sportsDocked === false ? backFromPlayer : toPage,
+    playPauseToggle,
+    seekStep,
+    seekTo,
+    toggleFullscreen,
+    togglePip: togglePipMode,
+    fullscreen,
+    cycleSubtitles,
+    cycleAudio,
+    toggleSubling: sublingShown(settings)
+      ? () => update({ sublingInPlayer: !settings.sublingInPlayer })
+      : undefined,
+    onSubSize: stepSubtitleSize,
+    onDownload: downloadHotkey,
+    // A child's bar has no Cast button, so the key does nothing there either.
+    onCast: isKid ? undefined : () => cast.openCastMenu(null),
+    onEditLayout: bigPictureActive ? undefined : () => setLayoutEditorOpen(true),
+    canShowShortcuts,
+    playNext,
+    playPrev,
+    hasNextEpisode: hasNextEpisodeNow,
+    hasPrevEpisode: hasPrevEpisodeNow,
+    toggleSwitcher: () => (inPage ? pickAnother() : setSwitcherOpen((v) => !v)),
+    toggleEpisodePanel: () => setEpisodePanelOpen((v) => !v && showEpisodePanel),
+    toggleSceneSearch: sceneSearch.toggle,
+    liveOverlay,
+    toggleDvr: () => setDvrOpen((v) => !v),
+    sleep,
+    quickToolsEnabled,
+    ab,
+    frameGrab,
+    onToggleAnime4k: () => {
+      if (anime4kNotSetUp()) return;
+      const turningOn = anime4k.mode === "off";
+      if (turningOn) anime4k.turnOn();
+      else anime4k.setMode("off");
+      flashAnime4k(turningOn);
+    },
+    onAnime4kOn: () => {
+      if (anime4kNotSetUp()) return;
+      anime4k.turnOn();
+      flashAnime4k(true);
+    },
+    onAnime4kOff: () => {
+      anime4k.setMode("off");
+      flashAnime4k(false);
+    },
+    onReloadSource: reloadSource,
+    onRestartServer: restartStreamServer,
+    gif,
+    clip,
+    videoFill,
+    onVolumeFeedback: showVolumeFeedback,
+    onOsd: showActionFeedback,
+    onSpeedFeedback: showSpeedFeedback,
+  });
+
+  useEffect(() => {
+    if (snap.status === "idle" || snap.status === "ended" || snap.status === "error") {
+      clearMediaControls();
+      return;
+    }
+    const { title, subtitle, artUrl } = nowPlayingOf(src, isLiveLike);
+    const vol = snap.muted ? 0 : snap.volume;
+    const publish = (playing: boolean, position: number, duration: number) =>
+      updateMediaControls(
+        playing,
+        title,
+        subtitle,
+        src.ownServer ? null : artUrl,
+        isLiveLike ? null : duration,
+        isLiveLike ? null : position,
+        vol,
+        "video",
+        null,
+        {
+          live: isLiveLike,
+          rate: snap.rate,
+          previous: hasPrevEpisodeNow,
+          next: hasNextEpisodeNow,
+          stepSec: settings.seekForwardStepSec,
+        },
+      );
+    const isPlaying = snap.status === "playing" && (snap.firstFrameReady || snap.positionSec > 0.3);
+    publish(isPlaying, getPlaybackPosition(), snap.durationSec);
+
+    const unsub = subscribePlaybackClock(() => {
+      const livePos = getPlaybackPosition();
+      const currentSnap = snapRef.current;
+      if (
+        currentSnap.status === "idle" ||
+        currentSnap.status === "ended" ||
+        currentSnap.status === "error"
+      ) {
+        clearMediaControls();
+        return;
+      }
+      const playingNow =
+        currentSnap.status === "playing" && (currentSnap.firstFrameReady || livePos > 0.3);
+      publish(playingNow, livePos, currentSnap.durationSec);
+    });
+    return () => unsub();
+  }, [
+    snap.status,
+    snap.firstFrameReady,
+    src.meta.name,
+    src.episode,
+    src.liveProgram,
+    src.meta.poster,
+    src.meta.background,
+    src.ownServer,
+    isLiveLike,
+    hasPrevEpisodeNow,
+    hasNextEpisodeNow,
+    settings.seekForwardStepSec,
+    snap.rate,
+    snap.durationSec,
+    snap.volume,
+    snap.muted,
+  ]);
+  useEffect(() => () => clearMediaControls(), []);
+
+  const onPrevEpisode = useCallback(() => playPrevRef.current(), [playPrevRef]);
+  const onNextEpisode = useCallback(() => playNextRef.current(), [playNextRef]);
+  useRemotePlaybackBinding({
+    bridgeRef,
+    bridgeReady,
+    snap,
+    src,
+    castDevice: cast.castDevice,
+    castPlaying: cast.castPlaying,
+    castPositionSec: cast.castPositionSec,
+    playCast: cast.playCast,
+    pauseCast: cast.pauseCast,
+    seekCast: cast.seekCast,
+    stopCast: cast.stopCast,
+    onPickDevice: cast.onPickDevice,
+    onPrevEpisode,
+    onNextEpisode,
+    hasPrevEpisode: hasPrevEpisodeNow,
+    hasNextEpisode: hasNextEpisodeNow,
+    onVolumeFeedback: showVolumeFeedback,
+    room: inRoom ? { playPause: playPauseToggle, seekTo } : null,
+  });
+
+  const {
+    pendingResumeSec,
+    acknowledgeResume,
+    pendingSeekSec,
+    initialSeek,
+    clearPendingSeek,
+    sourceKey,
+    opened,
+    resumeReady,
+  } = useBridgeLoad({
+    bridgeRef,
+    inRoomRef,
+    isHostRef,
+    bridgeReady,
+    bridgeKey,
+    src,
+    transcodedUrl,
+    season,
+    episode,
+    authKey,
+    startAtRef,
+    castHandoffRef,
+  });
+
+  usePendingSeekApply({
+    onTv: () => castHandoffRef.current?.busy() ?? false,
+    pendingSeekSec,
+    initialSeek,
+    sourceKey,
+    startPaused: src.startPaused,
+    preserveExactPosition: src.startPositionMs != null,
+    clearPendingSeek,
+    durationSec: snap.durationSec,
+    bridgeRef,
+    inRoomRef,
+  });
+
+  useStubDetection({ src, snap, onStub: onStubEject, instantPlay: src.autoFired === true });
+
+  const reloadLive = useCallback(() => {
+    void bridgeRef.current
+      ?.load({
+        url: src.url,
+        subtitles: src.subtitles,
+        notWebReady: src.notWebReady,
+        isLive: true,
+        headers: src.headers,
+      })
+      .then(() => bridgeRef.current?.play())
+      .catch(() => {});
+  }, [src.url, src.subtitles, src.notWebReady, src.headers]);
+
+  useAutoEndExit({
+    src,
+    snap,
+    nextEp: airedNext,
+    canChangeEpisode,
+    roomGuest,
+    isLive: isLiveLike,
+    followed: !!src.match?.tour,
+    suspend: !!src.ownChannel || (queueOrSleepArmed && !isLiveLike) || endScreen.open,
+    startedNearEndRef,
+    reloadLive,
+    closePlayer,
+  });
+
+  // Before the queue, which switches off "stop after this title" when it does.
+  const { sameTitle, goOn } = useOwnChannel({
+    src,
+    snap,
+    failed: sourceError != null,
+    roomGuest,
+    stopsHere: sleep.stopsHere,
+    startedNearEndRef,
+    gate: gateAdvance,
+    closePlayer,
+  });
+  sameTitleRef.current = sameTitle;
+  goOnRef.current = goOn;
+
+  useQueueAdvance({
+    src,
+    snap,
+    queue,
+    isLive: isLiveLike,
+    roomGuest,
+    inRoom,
+    queueDrivesNav: queuePlaybackEnabled,
+    instantPlay: settings.instantPlay,
+    stopsHere: sleep.stopsHere,
+    skipsLocal: skipsLocalAfter(src.url, settings),
+    startedNearEndRef,
+    openPicker,
+    replacePlayerSrc,
+    closePlayer,
+  });
+
+  const cancelToPicker = useCallback(() => {
+    // On the television, leaving a channel of one's own leads to the guide in one step.
+    const tuned = bigPictureActive && !!src.ownChannel;
+    if (isLocalSrc || onlySource || tuned || src.meta.id?.startsWith("iptv:")) {
+      void closePlayer();
+      return;
+    }
+    bridgeRef.current?.destroy();
+    bridgeRef.current = null;
+    openPicker(src.meta, src.episode, { autoPlay: false, queueItemId: src.queueItemId });
+  }, [
+    bigPictureActive,
+    bridgeRef,
+    closePlayer,
+    isLocalSrc,
+    onlySource,
+    openPicker,
+    src.episode,
+    src.meta,
+    src.ownChannel,
+    src.queueItemId,
+  ]);
+  const { variant: streamNote, dismiss: dismissStreamPill } = useStreamPill({
+    srcUrl: src.url,
+    snap,
+    pipMode,
+    showWaiting,
+    isLocalSrc,
+    slowLoad,
+    inRoom,
+    streamCheckOpen,
+  });
+  const streamPillVariant = debridStop.stopped ? null : streamNote;
+
+  const playStreamRef = liveStreamRef ?? src.streamRef;
+  const playUrl = liveUrl ?? src.url;
+  useSeekr({
+    apiKey: settings.seekrApiKey,
+    metaId: src.meta.id,
+    imdbId: src.imdbId ?? resolvedImdbId,
+    imdbIdVerified: src.imdbId ? src.imdbIdVerified : resolvedImdbVerified,
+    type: src.meta.type,
+    episode: src.episode,
+    durationSec: snap.durationSec,
+    enabled: settings.seekPreviewEnabled,
+    isLive: isLiveLike,
+  });
+  useTrickplay({
+    url: playUrl,
+    headers: src.headers,
+    enabled: settings.seekPreviewEnabled,
+    opened,
+    isLive: isLiveLike,
+    playing: snap.status === "playing",
+    buffering: snap.buffering,
+    durationSec: snap.durationSec,
+    pinJumpTargets: jumpDigitsShown,
+  });
+  const adSegments = useAdSegments(
+    src.meta.id,
+    src.imdbId ?? null,
+    playStreamRef,
+    playUrl,
+    withinAdWindow(src.meta) || settings.adSkipEnabled,
+  );
+  const skipSegments = useSkipSegments(
+    src.meta,
+    src.episode,
+    snap.chapters,
+    snap.durationSec,
+    adSegments,
+  );
+  useEffect(() => {
+    setSkipSegmentsView(skipSegments);
+    return () => setSkipSegmentsView([]);
+  }, [skipSegments]);
+
+  useMpvEmbed({ engine, embedActive });
+
+  useMatchDisplayRate({
+    bridgeRef,
+    enabled: settings.matchDisplayRate && fullscreen && !pipMode && !inPage && !docked,
+    source: src.url,
+    ready: snap.firstFrameReady,
+  });
+  useSdrBoostGate({
+    engine,
+    hdrGamma: snap.hdrGamma,
+    enabled: settings.mpvTweaks?.["inverse-tone-mapping"] === "yes",
+  });
+
+  const { requested: hdrStageRequested, confirmed: hdrStageActive } = useHdrStage({
+    sourceKey: src.url,
+    engine,
+    embedActive,
+    hdrGamma: snap.hdrGamma,
+    playerHdrStage: docked || inPage ? "off" : settings.playerHdrStage,
+    playerHdrToSdr: settings.playerHdrToSdr,
+    onFallback: () => {
+      if (hdrFallbackNoticeShown) return;
+      hdrFallbackNoticeShown = true;
+      showSyncToast(
+        "error",
+        t("For reliable HDR on this display, switch to True HDR, separate window in Settings."),
+      );
+    },
+  });
+  // The HDR stage shows no panels.
+  const hideSceneSearch = sceneSearch.hide;
+  useEffect(() => hideSceneSearch(hdrStageActive), [hideSceneSearch, hdrStageActive]);
+  // Mirrors where StageOverlays renders the panel, so it never sits open while hidden.
+  const shortcutsAvailable = !docked && !pipMode && !hdrStageActive;
+  shortcutsAvailableRef.current = shortcutsAvailable;
+  const closeShortcuts = shortcuts.close;
+  useEffect(() => {
+    if (!shortcutsAvailable) closeShortcuts();
+  }, [closeShortcuts, shortcutsAvailable]);
+
+  const { mpvEmbedWindowsActive, stageBg } = embedFlags(
+    engine,
+    embedActive,
+    snap.videoWidth,
+    snap.videoHeight,
+  );
+  const { loaderActive } = useEverPlayed({
+    url: src.url,
+    status: snap.status,
+    durationSec: snap.durationSec,
+    swappingEp,
+    swapResolvingKey,
+  });
+  const [loaderShowing, setLoaderShowing] = useState(false);
+  const matchMoments = useMatchMoments({
+    src,
+    durationSec: snap.durationSec,
+    playing: snap.status === "playing",
+    paused: snap.status === "paused",
+    ended: snap.status === "ended",
+    opened,
+    isLive: isLiveLike,
+    seekTo,
+    replacePlayerSrc,
+  });
+  // The desktop play-picker is a mouse surface, so while it is up the ten-foot
+  // chrome stands aside rather than layering a D-pad surface over something a
+  // remote cannot drive. PiP and draw are mouse modes for the same reason.
+  const tenFoot =
+    bigPictureActive &&
+    settings.bigPicturePlayerUi !== "desktop" &&
+    !picker &&
+    !pipMode &&
+    !drawMode;
+  // One lever. showChrome feeds the transport, the quick tools, the ad-report
+  // button, the X-ray overlay and the P2P chip, and none of them belong on a
+  // television. Big Picture renders its own.
+  const showChrome =
+    !screenLocked &&
+    !layoutEditorOpen &&
+    !loaderActive &&
+    !loaderShowing &&
+    !tenFoot &&
+    (chromeVisible || drawMode);
+  const playerSnap =
+    cast.castDevice && !cast.audioRouting
+      ? { ...snap, status: (cast.castPlaying ? "playing" : "paused") as typeof snap.status }
+      : snap;
+  // The seek bar shows the moments of a match where a film has its chapters.
+  const liveShellSnap =
+    matchMoments.chapters.length > 0 && snap.chapters.length === 0
+      ? { ...playerSnap, chapters: matchMoments.chapters }
+      : playerSnap;
+  if (showChrome) shellSnapRef.current = liveShellSnap;
+  const shellSnap = showChrome ? liveShellSnap : shellSnapRef.current;
+  const volumeRef = useRef(snap.volume);
+  useEffect(() => {
+    volumeRef.current = snap.volume;
+  }, [snap.volume]);
+  const onVolumeWheel = useCallback(
+    (deltaY: number) => {
+      const dir = deltaY < 0 ? 1 : -1;
+      const boost = !isKid && bridgeRef.current?.capabilities().engine === "mpv";
+      const max = boost ? Math.max(1, Math.min(6, settings.volumeBoostMax || 2)) : 1;
+      const next = Math.min(max, Math.max(0, volumeRef.current + dir * 0.05));
+      volumeRef.current = next;
+      bridgeRef.current?.setVolume(next);
+      bridgeRef.current?.setMuted(false);
+      writePlayerVolume({ volume: next, muted: false });
+
+      if (settings.playerVolumeSfx) SFX.volumeChange(dir > 0);
+      showVolumeFeedback(next, false);
+    },
+    [showVolumeFeedback, isKid, settings.playerVolumeSfx, settings.volumeBoostMax],
+  );
+  const onEndScreenVolume = useCallback(
+    (value: number) => {
+      const next = Math.max(0, Math.min(1, value));
+      volumeRef.current = next;
+      bridgeRef.current?.setVolume(next);
+      bridgeRef.current?.setMuted(false);
+      writePlayerVolume({ volume: next, muted: false });
+      showVolumeFeedback(next, false);
+    },
+    [showVolumeFeedback],
+  );
+  const touch = useTouchGestures({
+    // A finger next to an open menu only closes the menu, as a mouse does.
+    enabled: settings.touchGestures && !drawMode && !pipMode && !screenLocked && !anyMenuOpen,
+    isLive: isLiveLike,
+    snapRef,
+    position: getPlaybackPosition,
+    stepBack: settings.seekBackStepSec,
+    stepForward: settings.seekForwardStepSec,
+    holdSpeed,
+    fill: videoFill,
+    playPause: playPauseToggle,
+    seekStep,
+    seekTo: (sec) => seekTo(sec, "exact"),
+    setVolume: onEndScreenVolume,
+    toggleChrome,
+    flash: showActionFeedback,
+  });
+  const onEndScreenMute = useCallback(() => {
+    const next = !snapRef.current.muted;
+    bridgeRef.current?.setMuted(next);
+    writePlayerVolume({ volume: volumeRef.current, muted: next });
+    showVolumeFeedback(volumeRef.current, next);
+  }, [showVolumeFeedback]);
+
+  const onLoaderRetry = useCallback(() => {
+    const b = bridgeRef.current;
+    if (!b) return;
+    const isLive = isLivePlaybackSrc(src);
+    const at = isLive ? 0 : getPlaybackPosition();
+    void b
+      .load({
+        url: src.url,
+        subtitles: src.subtitles,
+        notWebReady: src.notWebReady,
+        isLive,
+        headers: src.headers,
+        startAtSec: at > 5 ? at : isLive ? undefined : startAtRef.current,
+      })
+      // A load only gets the stream ready. In a room the host's state starts it.
+      .then(() => {
+        if (bridgeRef.current === b && !inRoomRef.current) return b.play();
+      })
+      .catch(() => {});
+  }, [src]);
+
+  const notesPlace = useNotesPlace(src, resolvedImdbVerified ? resolvedImdbId : null, isLiveLike);
+  const playerExtras: PlayerExtras = {
+    stats: { on: showStats, toggle: toggleStats },
+    jump: isLiveLike ? undefined : { to: seekTo, durationSec: snap.durationSec },
+    loop: quickToolsEnabled ? ab : undefined,
+    gif: quickToolsEnabled ? gif : undefined,
+    onClip: quickToolsEnabled ? clip.openChooser : undefined,
+    onClipSave: quickToolsEnabled ? clip.saveClip : undefined,
+    screenLock: screenLockEnabled ? lockScreen : undefined,
+    onNotes: notesPlace && !tenFoot ? toggleNotePanel : undefined,
+    onPrevChannel: liveOverlay.isLive ? liveOverlay.goPrevChannel : undefined,
+    onReloadSource: reloadSource,
+    onRestartServer: isWeb() ? undefined : restartStreamServer,
+    onFrameStep: bridgeRef.current?.frameStep
+      ? (dir) => bridgeRef.current?.frameStep?.(dir)
+      : undefined,
+    onEditLayout: tenFoot ? undefined : () => setLayoutEditorOpen(true),
+  };
+
+  const sourceFailure =
+    sourceError && !docked
+      ? {
+          error: sourceError,
+          reason: youtubeFrameId(src.url) ? snap.errorMessage : null,
+          onlySource: onlySource || isKid,
+          child: isKid,
+          onChoose: () => {
+            clearSourceError();
+            if (onlySource || isKid) {
+              void closePlayer();
+              return;
+            }
+            openPicker(src.meta, src.episode, { autoPlay: false, queueItemId: src.queueItemId });
+          },
+          onRetry: () => {
+            clearSourceError();
+            if (onlySource) {
+              replacePlayerSrc({ ...src, attempt: (src.attempt ?? 0) + 1 });
+              return;
+            }
+            openPicker(src.meta, src.episode, {
+              autoPlay: true,
+              startAtMs: askedMoment(src),
+              queueItemId: src.queueItemId,
+            });
+          },
+        }
+      : null;
+
+  const overlayProps: PlayerOverlayLayersProps = {
+    subling:
+      settings.sublingInPlayer &&
+      !tenFoot &&
+      !pipMode &&
+      !drawMode &&
+      !loaderActive &&
+      !cast.castDevice &&
+      // Over live TV it is there for the subtitles it makes from the sound, which a Mac and a Windows PC can.
+      (!isLivePlaybackSrc(src) || ((isMacDesktop() || isWindowsDesktop()) && !docked)),
+    reloadSource,
+    child: isKid,
+    questionOpen: !!(stillPrompt || sourceFailure || homeQuestion),
+    tenFoot,
+    playerExtras,
+    notesPlace,
+    snap,
+    engine,
+    src,
+    homeServerQualityControl: (
+      <HomeServerQualityControl
+        src={src}
+        positionMs={Math.max(0, snap.positionSec * 1000)}
+        playing={playing}
+        theme={resolveChromeTheme(settings.theme, settings.playerChromeTheme)}
+        replace={replacePlayerSrc}
+      />
+    ),
+    adStreamRef: playStreamRef,
+    adUrl: playUrl,
+    subShowInPip: settings.subShowInPip,
+    subAssNative,
+    showStats,
+    mpvDetailedStats: Boolean(settings.mpvDetailedStats),
+    statsPage,
+    onStatsPageChange: setStatsPage,
+    onCloseStats: () => setShowStats(() => false),
+    showConsole,
+    onCloseConsole: () => setShowConsole(false),
+    showShortcuts: shortcuts.open,
+    closeShortcuts: shortcuts.close,
+    holdSpeedActive: holdSpeedActive || holdSpeed.active,
+    holdSpeed,
+    touch,
+    subtitleOffsetSec,
+    volumeIndicator,
+    volumeHudPosition: settings.playerVolumeHudPosition,
+    speedIndicator,
+    speedHudPosition: settings.playerSpeedHudPosition,
+    actionIndicator: osd.state,
+    cropMode: videoFill.mode,
+    onCropMode: videoFill.setMode,
+    anime4kMode: anime4k.mode,
+    onAnime4kMode: anime4k.setMode,
+    anime4kAvailable: anime4k.available,
+    subDropToast: svpToast ?? subDropToast,
+    pipMode,
+    drawMode,
+    cast,
+    pickAnother,
+    pickAnotherOrGuide,
+    playPauseToggle,
+    toggleFullscreen,
+    onVolumeWheel,
+    onVolumeFeedback: showVolumeFeedback,
+    onSpeedFeedback: showSpeedFeedback,
+    isLocalSrc,
+    swappingEp,
+    swapResolvingKey,
+    closePlayer,
+    onBack: backFromPlayer,
+    cancelToPicker,
+    engineStats,
+    isP2pEngine,
+    setLoaderShowing,
+    onLoaderRetry,
+    bridgeRef,
+    strokes,
+    hideOthersDrawings,
+    clientId,
+    selfName,
+    selfColor,
+    onDrawStart,
+    onDrawPoint,
+    onDrawEnd,
+    clearStrokes,
+    showWaiting,
+    pendingResumeSec,
+    pendingSeekSec,
+    skipSegments,
+    hasNextEpisode: hasNextEpisodeNow,
+    hasNextEpDisplay: canChangeEpisode && !autoNextCancelled && !!airedNext,
+    nextEp: canChangeEpisode && !autoNextCancelled ? airedNext : null,
+    nextEpMask,
+    nextEpFiller,
+    pillsVisible: hasStarted || !inRoom,
+    allowAutoSkip: !roomGuest && resumeReady,
+    seekTo,
+    goToEpisode,
+    playNext,
+    playPrev,
+    hasPrevEpisodeNow,
+    setAutoNextCancelled,
+    showChrome: endScreen.open ? false : showChrome,
+    ab,
+    frameGrabToast: frameGrab.toast,
+    onScreenshot: () => frameGrab.trigger(),
+    gif,
+    clip,
+    loaderActive,
+    sourceFailed: sourceError != null,
+    failure: sourceFailure,
+    homeQuestion,
+    playerShellId: settings.playerShellId,
+    shellSnap,
+    matchMoments: matchMoments.control,
+    snapRef,
+    fullscreen,
+    showDraw: inRoom && roomSnapshot.participants.length > 1 && !cast.castDevice,
+    metaId: src.meta.id,
+    setAnyMenuOpen,
+    onSeekStep: seekStep,
+    rememberSubChoice,
+    togglePipMode,
+    setDrawMode,
+    wakeChrome,
+    setHideOthersDrawings,
+    // In its page the choice of source is above the video, not in the bar.
+    canPickAnother:
+      !inPage &&
+      canPickSource({
+        live: liveOverlay.isLive,
+        metaId: src.meta.id,
+        guideAllowed: !inRoom || isHost,
+      }),
+    resolvedImdbId,
+    resolvedImdbVerified,
+    contentAdvisory,
+    tmdbKey: settings.tmdbKey ?? null,
+    download: isLocalSrc ? undefined : download,
+    liveOverlay,
+    setDvrOpen,
+    openDvr:
+      liveOverlay.isLive && (!harborServer() || serverCan("recordings"))
+        ? () => setDvrOpen(true)
+        : undefined,
+    sleep,
+    adjacentPrev: adjacent.prev,
+    adjacentNext: adjacent.next,
+    canChangeEpisode,
+    inRoom,
+    participants: roomSnapshot.participants,
+    hostClientId: roomSnapshot.hostClientId,
+    syncState: roomSnapshot.syncState,
+    participantStatus: roomSnapshot.participantStatus,
+    participantOffset: roomSnapshot.participantOffset,
+    avatarsVisible: chromeVisible || !playing,
+    presenceMap,
+    participantLocations,
+    now,
+    avatarsCorner,
+    avatarsHidden,
+    chat,
+    sendChat,
+    onReact: reactionsSupported ? reactToRoom : undefined,
+    reactions: floatingReactions,
+    chromeVisible,
+    chatCorner,
+    chatHidden,
+    isHost,
+    staleIds: lobby.staleIds,
+    guestEscapeReady: lobby.guestEscapeReady,
+    autoStartAt: lobby.autoStartAt,
+    onCancelAutoStart: lobby.cancelAutoStart,
+    syncNotice: roomSyncNotice?.notice ?? null,
+    onKeepWatching: roomSyncNotice?.onKeepWatching,
+    activityNotice: activityNotice.notice,
+    onStart: lobby.startHost,
+    onPlayWithoutSync: lobby.playWithoutSync,
+    guestHostSource,
+    liveUrl,
+    currentInfoHash: playStreamRef?.infoHash ?? null,
+    currentFileIdx: playStreamRef?.fileIdx ?? null,
+    currentRef: playStreamRef ?? null,
+    switcherOpen,
+    foreignNotice,
+    onDismissForeign: () => setForeignNotice(null),
+    streamPillVariant,
+    mpvEmbedWindowsActive,
+    setStreamCheckOpen,
+    dismissStreamPill,
+    dvrOpen,
+    setSwitcherOpen,
+    onSwitchStream,
+    debridSlugs: debrids.map((d) => d.slug),
+    isSeriesPlayback: showEpisodePanel,
+    queueSessionAvailable,
+    queuePlaybackEnabled,
+    episodePanelOpen,
+    setEpisodePanelOpen,
+    upNextButtonVisible:
+      showEpisodePanel &&
+      chromeVisible &&
+      !episodePanelOpen &&
+      !switcherOpen &&
+      !pipMode &&
+      !drawMode &&
+      !episodesHidden &&
+      !roomGuest,
+    episodesCorner,
+    episodesHidden,
+    roomGuest,
+    onHostAdvance: broadcastEpisode,
+    watchedFor,
+    acknowledgeResume,
+    showHeaderWarning: showHeaderWarning && !streamPillVariant,
+    // An open panel would lie half under it. It comes back when the panel closes.
+    showNoAudioWarning:
+      showNoAudioWarning && (tenFoot || !(anyMenuOpen || switcherOpen || episodePanelOpen)),
+    // A browser has only the one player.
+    onUseMpv: isPierWeb() ? undefined : () => update({ playerEngine: "mpv" }),
+    onDismissNoAudio: () => setNoAudioDismissed(true),
+    // Text-sync props (preserved from fork)
+    onEnterSync: handleEnterSync,
+    syncMode: textSync.syncMode,
+    syncApi: textSync,
+    syncToast,
+    onSyncPlayPause: playPauseToggle,
+    sceneSearch: isLiveLike
+      ? null
+      : {
+          open: sceneSearch.open && textSync.syncMode === "idle" && !loaderActive,
+          onClose: sceneSearch.close,
+          bridge: bridgeRef.current,
+          src: activeMediaSrc,
+          imdbId: resolvedImdbId,
+          tracks: snap.subtitleTracks,
+          subDelaySec: snap.subDelaySec,
+          ready: resumeReady && snap.durationSec > 0,
+          resumeSec: pendingResumeSec ?? pendingSeekSec,
+          acknowledgeResume,
+          seekTo,
+          goToEpisode: inRoom ? undefined : goToEpisode,
+          watchedFor,
+          child: isKid,
+        },
+    avoidTopLock:
+      !docked &&
+      !hdrStageActive &&
+      screenLockEnabled &&
+      !(screenLocked && !!streamPillVariant && !switcherOpen) &&
+      (screenLocked
+        ? screenLockControlsVisible
+        : showChrome && !streamPillVariant && !switcherOpen),
+  };
+  const prefetchAddonId = liveStreamRef?.addonId ?? src.streamRef?.addonId ?? null;
+  const prefetchNextEpisode =
+    settings.autoPlayNextEpisode &&
+    !sleepAtEndArmed &&
+    !sleep.stopsHere &&
+    (!queuePlaybackEnabled || queueNextSameSeries) &&
+    !isLiveLike &&
+    canChangeEpisode &&
+    !!airedNext &&
+    (src.meta.type === "series" || /^(kitsu|mal|anilist|anidb):/.test(src.meta.id)) &&
+    prefetchAddonId
+      ? airedNext
+      : null;
+  const prefetchTarget = useMemo(
+    () =>
+      prefetchNextEpisode &&
+      src.meta.id.startsWith("tt") &&
+      src.episode?.sourceMetaId &&
+      !prefetchNextEpisode.sourceMetaId
+        ? { ...prefetchNextEpisode, sourceMetaId: src.episode.sourceMetaId }
+        : prefetchNextEpisode,
+    [prefetchNextEpisode, src.meta.id, src.episode?.sourceMetaId],
+  );
+  return (
+    <main
+      ref={stageRef}
+      data-harbor-player
+      data-detached={src.pipDocked || undefined}
+      inert={src.pipDocked || undefined}
+      data-docked={docked}
+      data-in-page={inPage || undefined}
+      data-native-dock={nativeDock}
+      data-audio-only={docked && dockMinimized}
+      tabIndex={-1}
+      dir="ltr"
+      className={`fixed z-[100] overflow-hidden ${docked ? "sports-player-dock" : "inset-0"} ${stageBg}`}
+      style={{
+        ...(screenLocked ? { cursor: "var(--harbor-cursor-default, default)" } : cursorStyle),
+        ...dockDrag.style,
+        ...(src.pipDocked ? { visibility: "hidden", pointerEvents: "none" } : {}),
+      }}
+      onMouseMove={wakeChrome}
+      onMouseEnter={wakeChrome}
+    >
+      {prefetchNextEpisode && prefetchAddonId && (
+        <NextEpisodePrefetch
+          key={`${src.meta.id}:${prefetchNextEpisode.season}:${prefetchNextEpisode.episode}:${prefetchNextEpisode.videoId ?? ""}`}
+          meta={src.meta}
+          nextEpisode={prefetchTarget ?? prefetchNextEpisode}
+          imdbId={resolvedImdbId}
+          imdbVerified={resolvedImdbVerified}
+          addonId={prefetchAddonId}
+          durationSec={snap.durationSec}
+        />
+      )}
+      <div
+        ref={videoMountRef}
+        data-player-video-mount
+        className="absolute"
+        style={{
+          left: shrinkEndScreen ? 32 : 0,
+          bottom: shrinkEndScreen ? 56 : 0,
+          width: shrinkEndScreen ? "clamp(340px, 18vw, 560px)" : "100%",
+          height: shrinkEndScreen ? "calc(clamp(340px, 18vw, 560px) * 0.5625)" : "100%",
+          borderRadius: shrinkEndScreen ? 14 : 0,
+          overflow: shrinkEndScreen ? "hidden" : undefined,
+          transition:
+            "left 340ms cubic-bezier(0.22,1,0.36,1), bottom 340ms cubic-bezier(0.22,1,0.36,1), width 340ms cubic-bezier(0.22,1,0.36,1), height 340ms cubic-bezier(0.22,1,0.36,1)",
+        }}
+        onPointerDown={holdSpeed.onPointerDown}
+        onPointerUp={holdSpeed.onPointerUp}
+        onPointerCancel={holdSpeed.onPointerCancel}
+        onLostPointerCapture={holdSpeed.onLostPointerCapture}
+        onClick={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (drawMode || pipMode) return;
+          if (holdSpeed.consumeClick()) return;
+          if (dismissedJustNow()) {
+            clearOverlayDismiss();
+            return;
+          }
+          const resuming = snap.status !== "playing";
+          playPauseToggle();
+          if (resuming) hideForResume();
+        }}
+      />
+      {src.ownServer && src.meta.poster && !docked && (
+        <AudiobookCover cover={src.meta.poster} name={src.title} />
+      )}
+      {docked && (
+        <SportsDockControls
+          dragHandlers={dockDrag.handlers}
+          src={src}
+          snap={snap}
+          bridge={bridgeRef.current}
+          minimized={dockMinimized}
+          onMinimize={() => setDockMinimized((value) => !value)}
+          onPlayPause={playPauseToggle}
+          onClose={() => void closePlayer()}
+          onExpand={() => {
+            setDockMinimized(false);
+            replacePlayerSrc({ ...src, sportsDocked: false });
+          }}
+          onFullscreen={() => {
+            setDockMinimized(false);
+            replacePlayerSrc({ ...src, sportsDocked: false });
+            toggleFullscreen();
+          }}
+        />
+      )}
+      {!docked && !hdrStageActive && <PlayerOverlayLayers {...overlayProps} />}
+      {layoutEditorOpen && (
+        <Suspense fallback={null}>
+          <InPlayerLayoutEditor theme={chromeTheme} onClose={() => setLayoutEditorOpen(false)} />
+        </Suspense>
+      )}
+      {endScreen.open && (
+        <EndScreen
+          mode={endScreen.mode}
+          src={src}
+          items={endScreen.items}
+          focused={endScreen.focused}
+          countdown={endScreen.countdown}
+          countdownTotal={endScreen.countdownTotal}
+          tmdbKey={settings.tmdbKey}
+          paused={snap.status !== "playing"}
+          durationSec={snap.durationSec}
+          volume={snap.volume}
+          muted={snap.muted}
+          onTogglePlay={playPauseToggle}
+          onVolume={onEndScreenVolume}
+          onToggleMute={onEndScreenMute}
+          onFocus={endScreen.focus}
+          onPlay={playFromEndScreen}
+          onInfo={(meta) => {
+            void closePlayer().then(() => openMeta(meta));
+          }}
+          onInteract={endScreen.interact}
+          onClose={() => void closePlayer()}
+          onDismiss={endScreen.dismiss}
+        />
+      )}
+      {!docked && !hdrStageActive && ((!streamPillVariant && !switcherOpen) || screenLocked) && (
+        <PlayerInteractionLockControls
+          enabled={screenLockEnabled}
+          locked={screenLocked}
+          visible={screenLocked ? screenLockControlsVisible : showChrome}
+          belowStreamPill={screenLocked && !!streamPillVariant && !switcherOpen}
+          compactStreamPill={mpvEmbedWindowsActive}
+          binding={screenLockBinding}
+          onLock={lockScreen}
+          onUnlock={unlockScreen}
+        />
+      )}
+      {stillPrompt && (
+        <StillWatchingPrompt
+          show={src.ownChannel?.name ?? src.meta.name ?? ""}
+          nextLabel={
+            src.meta.type === "series" && !src.ownChannel
+              ? `S${stillPrompt.season} E${stillPrompt.episode}`
+              : undefined
+          }
+          onContinue={continueWatching}
+          onExit={stopWatching}
+        />
+      )}
+      {sourceFailure && !tenFoot && <SourceErrorCard {...sourceFailure} />}
+      {homeQuestion && !tenFoot && !docked && <HomeQuestionCard {...homeQuestion} />}
+      <RecapOffer
+        src={src}
+        imdbId={src.imdbId ?? resolvedImdbId}
+        authKey={authKey}
+        playing={snap.status === "playing"}
+        paused={snap.status === "paused"}
+        blocked={
+          tenFoot ||
+          docked ||
+          !!src.pipDocked ||
+          inPage ||
+          isLiveLike ||
+          inRoom ||
+          isKid ||
+          !!src.ownChannel ||
+          !!cast.castDevice ||
+          !!(stillPrompt || sourceFailure || homeQuestion)
+        }
+        bridgeRef={bridgeRef}
+      />
+      {!tenFoot && <LeaveConfirmModal />}
+      {!tenFoot && !docked && (
+        <WindowButtonsOverQuestion open={!!(stillPrompt || sourceFailure || homeQuestion)} />
+      )}
+      <HdrStageBridge
+        active={hdrStageRequested}
+        payload={{
+          snap,
+          src,
+          shellId: settings.playerShellId,
+          engine,
+          visible: showChrome,
+          fullscreen,
+          resolvedImdbId,
+          tmdbKey: settings.tmdbKey ?? null,
+          canChangeEpisode,
+          hasPrevEp: hasPrevEpisodeNow,
+          hasNextEp: hasNextEpisodeNow,
+          pipMode,
+          screenLocked,
+          screenLockEnabled,
+          screenLockControlsVisible,
+          hotkeys: settings.hotkeys,
+        }}
+        handlers={{
+          playPause: playPauseToggle,
+          fullscreen: toggleFullscreen,
+          seek: seekTo,
+          seekStep,
+          rememberSub: rememberSubChoice,
+          setSubtitleTrack: (id) => bridgeRef.current?.setSubtitleTrack(id),
+          setSecondarySubtitleTrack: (id) => bridgeRef.current?.setSecondarySubtitleTrack(id),
+          addSubtitle: (url, lang, title, select, metadata) =>
+            bridgeRef.current?.addSubtitle(url, lang, title, select, metadata) ??
+            Promise.resolve(false),
+          pip: togglePipMode,
+          cast: () => cast.openCastMenu(null),
+          back: backFromPlayer,
+          prevEp: playPrev,
+          nextEp: playNext,
+          pickAnother: pickAnotherOrGuide,
+          screenshot: () => frameGrab.trigger(),
+          menuOpen: setAnyMenuOpen,
+          activity: () => {
+            wakeChrome();
+            if (screenLocked) wakeScreenLockControls();
+          },
+          lock: lockScreen,
+          unlock: unlockScreen,
+        }}
+      />
+    </main>
+  );
+}

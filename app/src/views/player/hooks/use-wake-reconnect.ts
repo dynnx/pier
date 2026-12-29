@@ -1,0 +1,74 @@
+import { useEffect, useRef, type RefObject } from "react";
+import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
+import { getPlaybackPosition } from "@/lib/player/playback-clock";
+import { isLocalUrl } from "@/lib/player/local-url";
+import { isLivePlaybackSrc } from "@/lib/player/live-src";
+import { freshHeadersFor } from "@/lib/own-servers/use-fresh-sign-in";
+import { tvCastLive } from "@/lib/tv-cast/guard";
+import type { PlayerSrc } from "@/lib/view";
+
+const WAKE_GAP_MS = 30_000;
+// A browser lets a hidden page's timers run only once a minute, which is no sleep.
+const HIDDEN_GAP_MS = 90_000;
+const TICK_MS = 2_000;
+
+export function useWakeReconnect(params: {
+  bridgeRef: RefObject<PlayerBridge | null>;
+  src: PlayerSrc;
+  snap: PlayerSnapshot;
+  activeUrlRef?: RefObject<string | null>;
+}) {
+  const { bridgeRef, src, snap, activeUrlRef } = params;
+  const srcRef = useRef(src);
+  srcRef.current = src;
+  const snapRef = useRef(snap);
+  snapRef.current = snap;
+
+  useEffect(() => {
+    let last = Date.now();
+    let hidden = document.hidden;
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      const gap = now - last;
+      last = now;
+      const most = hidden || document.hidden ? HIDDEN_GAP_MS : WAKE_GAP_MS;
+      hidden = document.hidden;
+      if (gap < most) return;
+
+      const s = srcRef.current;
+      if (isLocalUrl(s.url) || tvCastLive()) return;
+      const snap = snapRef.current;
+      if (snap.status === "ended" || snap.status === "idle") return;
+      if (snap.durationSec <= 0 && getPlaybackPosition() <= 0) return;
+      const b = bridgeRef.current;
+      if (!b) return;
+
+      const pos = getPlaybackPosition();
+      const live = isLivePlaybackSrc(s);
+      console.warn(
+        `[player] system resumed after ${Math.round(gap / 1000)}s asleep — reconnecting stream`,
+      );
+      // Reconnect what is playing now; a manual swap carries its headers in its proxy URL, so src headers stay with src.url.
+      const url = activeUrlRef?.current ?? s.url;
+      const load = (headers: typeof s.headers) =>
+        b.load({
+          url,
+          subtitles: s.subtitles,
+          notWebReady: s.notWebReady,
+          isLive: live,
+          headers,
+          startAtSec: !live && pos > 1 ? pos : undefined,
+          startPaused: snapRef.current.status === "paused",
+        });
+      if (url !== s.url) void load(undefined);
+      else if (!s.ownServer) void load(s.headers);
+      else
+        void freshHeadersFor(s)
+          .catch(() => s.headers)
+          .then((headers) => {
+            if (bridgeRef.current === b) void load(headers);
+          });
+    }, TICK_MS);
+    return () => window.clearInterval(id);
+  }, [bridgeRef, activeUrlRef]);
+}

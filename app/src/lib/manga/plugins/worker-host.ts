@@ -1,0 +1,421 @@
+import { harborServer } from "@/lib/server/info";
+import { SANDBOX_SOURCE } from "./sandbox";
+import {
+  runPluginGrpc,
+  runPluginHttp,
+  TEXT_CHALLENGE_TIMEOUT,
+  type PluginHttpPolicy,
+} from "./host-http";
+import { serializeHtml } from "./host-parse";
+import type {
+  InstalledPlugin,
+  PluginGrpcOpts,
+  PluginMeta,
+  FromWorker,
+  ToWorker,
+  PluginHttpOpts,
+  PluginHttpResult,
+} from "./types";
+
+type Pending = {
+  resolve: (v: unknown) => void;
+  reject: (e: Error) => void;
+  timer: ReturnType<typeof setTimeout>;
+  cancelTimer?: ReturnType<typeof setTimeout>;
+  signal?: AbortSignal;
+  onAbort?: () => void;
+};
+
+export type PluginWorkerOptions = {
+  onLog?: (level: string, args: unknown[]) => void;
+  onHttpRequest?: (url: string) => void;
+  /** The outcome of each request: its answer, or the error it ended in. */
+  onHttpResult?: (result: { answer: PluginHttpResult } | { error: unknown }) => void;
+  httpPolicy?: PluginHttpPolicy & { sameSiteHeaders?: boolean };
+  readyTimeoutMs?: number;
+  denyHttp?: boolean;
+  callTimeoutMs?: number;
+  /** Builds the code to run when the stored source is not a Harbor plugin by itself. */
+  source?: () => Promise<string>;
+  /** Its requests don't take a place in the line that all other plugins share. */
+  apart?: boolean;
+  /** Answers the plugin's requests instead of the shared client, for formats with their own rules. */
+  http?: (url: string, opts: PluginHttpOpts) => Promise<PluginHttpResult>;
+};
+
+export const INTERACTIVE_PLUGIN_TIMEOUT_MS = TEXT_CHALLENGE_TIMEOUT + 5_000;
+
+const MAX_CONCURRENT_HTTP = 6;
+const MAX_GLOBAL_HTTP = 16;
+let globalHttpInflight = 0;
+const globalHttpQueue: Array<() => void> = [];
+const MAX_HTML_BYTES = 6 * 1024 * 1024;
+const CANCEL_ACK_MS = 250;
+
+export class PluginWorker {
+  private plugin: InstalledPlugin;
+  private opts: PluginWorkerOptions;
+  private worker: Worker | null = null;
+  private url: string | null = null;
+  private ready: Promise<PluginMeta> | null = null;
+  private readyResolve: ((m: PluginMeta) => void) | null = null;
+  private readyReject: ((e: Error) => void) | null = null;
+  private readyTimer: ReturnType<typeof setTimeout> | null = null;
+  private calls = new Map<string, Pending>();
+  /** Calls whose time was up while others went on: the worker has until then to say it still runs. */
+  private checks = new Map<string, ReturnType<typeof setTimeout>>();
+  private seq = 0;
+  private httpInflight = 0;
+  private httpQueue: Array<() => void> = [];
+
+  constructor(plugin: InstalledPlugin, opts: PluginWorkerOptions = {}) {
+    this.plugin = plugin;
+    this.opts = opts;
+  }
+
+  meta(): Promise<PluginMeta> {
+    return this.ensure();
+  }
+
+  pendingCalls(): number {
+    return this.calls.size;
+  }
+
+  private ensure(): Promise<PluginMeta> {
+    if (!this.ready) this.ready = this.spawn();
+    return this.ready;
+  }
+
+  private spawn(): Promise<PluginMeta> {
+    const blob = new Blob([SANDBOX_SOURCE], { type: "text/javascript" });
+    this.url = URL.createObjectURL(blob);
+    // Harbor Server has the same script at its own address, where it gets no network at all.
+    const w = new Worker(harborServer() ? "/plugin-worker.js" : this.url);
+    this.worker = w;
+    // What a stopped worker still says belongs to nobody any more.
+    w.onmessage = (e) => {
+      if (this.worker === w) this.onMessage(e.data as FromWorker, w);
+    };
+    w.onerror = () => {
+      if (this.worker === w) this.crash("worker runtime error");
+    };
+    w.onmessageerror = () => {
+      if (this.worker === w) this.crash("worker message clone error");
+    };
+    return new Promise<PluginMeta>((resolve, reject) => {
+      this.readyResolve = resolve;
+      this.readyReject = reject;
+      if (this.opts.readyTimeoutMs) {
+        this.readyTimer = setTimeout(() => {
+          this.readyTimer = null;
+          if (this.readyReject) this.crash("did not start in time");
+        }, this.opts.readyTimeoutMs);
+      }
+      const start = (source: string) =>
+        w.postMessage({
+          type: "init",
+          source,
+          config: this.plugin.config ?? {},
+        } satisfies ToWorker);
+      if (!this.opts.source) {
+        start(this.plugin.source);
+        return;
+      }
+      // A worker torn down while its code was being built must not be started or blamed.
+      this.opts.source().then(
+        (source) => {
+          if (this.worker === w) start(source);
+        },
+        (e) => {
+          if (this.worker === w) this.crash(errText(e));
+        },
+      );
+    });
+  }
+
+  async call(
+    method: string,
+    args: unknown[],
+    timeoutMs: number,
+    signal?: AbortSignal,
+  ): Promise<unknown> {
+    if (signal?.aborted) throw abortError();
+    await this.ensure();
+    const w = this.worker;
+    if (!w) throw new Error("plugin worker unavailable");
+    if (signal?.aborted) throw abortError();
+    const id = "c" + ++this.seq;
+    return new Promise<unknown>((resolve, reject) => {
+      const timer = setTimeout(
+        () => this.timeUp(id, method),
+        Math.max(timeoutMs, this.opts.callTimeoutMs ?? 0),
+      );
+      const pending: Pending = { resolve, reject, timer, signal };
+      if (signal) {
+        pending.onAbort = () => this.cancel(id, method);
+        signal.addEventListener("abort", pending.onAbort, { once: true });
+      }
+      this.calls.set(id, pending);
+      w.postMessage({ type: "call", id, method, args } satisfies ToWorker);
+    });
+  }
+
+  private cancel(id: string, method: string): void {
+    const p = this.calls.get(id);
+    if (!p) return;
+    this.send({ type: "cancel", id });
+    p.cancelTimer = setTimeout(() => {
+      if (!this.calls.has(id)) return;
+      this.calls.delete(id);
+      clearTimeout(p.timer);
+      p.reject(abortError());
+      this.crash(method + " cancelled");
+    }, CANCEL_ACK_MS);
+  }
+
+  /** One call that takes too long ends the others only when the worker itself is stuck. */
+  private timeUp(id: string, method: string): void {
+    const reason = method + " timed out";
+    this.settle(id, null, new Error(reason));
+    if (!this.calls.size) {
+      this.crash(reason);
+      return;
+    }
+    this.checks.set(
+      id,
+      setTimeout(() => this.crash(reason), CANCEL_ACK_MS),
+    );
+    this.send({ type: "cancel", id });
+  }
+
+  private send(msg: ToWorker): void {
+    try {
+      this.worker?.postMessage(msg);
+    } catch {
+      /* worker gone */
+    }
+  }
+
+  /**
+   * Answers a request of this very worker. Every worker counts its requests from one, so the late
+   * answer to a stopped one would otherwise pass for the answer to its successor's.
+   */
+  private answer(to: Worker, msg: ToWorker): void {
+    if (this.worker === to) this.send(msg);
+  }
+
+  private settle(id: string, value: unknown, err: Error | null): void {
+    const p = this.calls.get(id);
+    if (!p) return;
+    this.calls.delete(id);
+    clearTimeout(p.timer);
+    if (p.cancelTimer) clearTimeout(p.cancelTimer);
+    if (p.signal && p.onAbort) p.signal.removeEventListener("abort", p.onAbort);
+    if (err) p.reject(err);
+    else p.resolve(value);
+  }
+
+  private onMessage(m: FromWorker, from: Worker): void {
+    if (!m || typeof m !== "object") return;
+    switch (m.type) {
+      case "ready":
+        if (this.readyTimer) {
+          clearTimeout(this.readyTimer);
+          this.readyTimer = null;
+        }
+        this.readyResolve?.(m.meta);
+        this.readyResolve = null;
+        this.readyReject = null;
+        break;
+      case "initError":
+        if (this.readyTimer) {
+          clearTimeout(this.readyTimer);
+          this.readyTimer = null;
+        }
+        this.readyReject?.(new Error(m.error));
+        this.readyResolve = null;
+        this.readyReject = null;
+        this.dispose();
+        break;
+      case "result":
+        this.settle(m.id, m.value, null);
+        break;
+      case "error":
+        this.settle(m.id, null, new Error(m.error));
+        break;
+      case "cancelled":
+        clearTimeout(this.checks.get(m.id));
+        this.checks.delete(m.id);
+        this.settle(m.id, null, abortError());
+        break;
+      case "http":
+        void this.onHttp(from, m.id, m.payload.url, m.payload.opts);
+        break;
+      case "grpc":
+        void this.onGrpc(from, m.id, m.payload.url, m.payload.requestBase64, m.payload.opts);
+        break;
+      case "parse":
+        this.onParse(from, m.id, m.payload.html);
+        break;
+      case "log":
+        this.opts.onLog?.(m.level, m.args);
+        break;
+      case "pong":
+        break;
+    }
+  }
+
+  private headerGate(url: string): { allowReferer?: string; allowCookie?: string } {
+    if (this.opts.httpPolicy?.sameSiteHeaders) return { allowReferer: url, allowCookie: url };
+    return { allowReferer: this.plugin.baseUrl, allowCookie: undefined };
+  }
+
+  private async onHttp(from: Worker, id: string, url: string, opts: PluginHttpOpts): Promise<void> {
+    if (this.opts.denyHttp) {
+      this.answer(from, {
+        type: "bridgeResult",
+        id,
+        ok: false,
+        error: "network not available here",
+      });
+      return;
+    }
+    this.opts.onHttpRequest?.(url);
+    await this.acquireHttp();
+    try {
+      // Stopped while it waited for its turn: nobody is left to read the answer.
+      if (this.worker !== from) return;
+      const trustedOpts: PluginHttpOpts = { ...opts, ...this.headerGate(url) };
+      const value = this.opts.http
+        ? await this.opts.http(url, opts)
+        : await runPluginHttp(url, trustedOpts, this.opts.httpPolicy);
+      this.opts.onHttpResult?.({ answer: value });
+      this.answer(from, { type: "bridgeResult", id, ok: true, value });
+    } catch (e) {
+      this.opts.onHttpResult?.({ error: e });
+      this.answer(from, { type: "bridgeResult", id, ok: false, error: errText(e) });
+    } finally {
+      this.releaseHttp();
+    }
+  }
+
+  private async onGrpc(
+    from: Worker,
+    id: string,
+    url: string,
+    requestBase64: string,
+    opts: PluginGrpcOpts,
+  ): Promise<void> {
+    if (this.opts.http) {
+      this.answer(from, {
+        type: "bridgeResult",
+        id,
+        ok: false,
+        error: "gRPC is not available here",
+      });
+      return;
+    }
+    await this.acquireHttp();
+    try {
+      if (this.worker !== from) return;
+      const value = await runPluginGrpc(url, requestBase64, { ...opts, ...this.headerGate(url) });
+      this.answer(from, { type: "bridgeResult", id, ok: true, value });
+    } catch (error) {
+      this.answer(from, { type: "bridgeResult", id, ok: false, error: errText(error) });
+    } finally {
+      this.releaseHttp();
+    }
+  }
+
+  private async acquireHttp(): Promise<void> {
+    if (this.httpInflight >= MAX_CONCURRENT_HTTP) {
+      await new Promise<void>((resolve) => this.httpQueue.push(resolve));
+    } else this.httpInflight++;
+    if (this.opts.apart) return;
+    if (globalHttpInflight >= MAX_GLOBAL_HTTP) {
+      await new Promise<void>((resolve) => globalHttpQueue.push(resolve));
+    } else globalHttpInflight++;
+  }
+
+  private releaseHttp(): void {
+    // Hand off reserved slots before admitting new arrivals.
+    if (!this.opts.apart) {
+      const globalNext = globalHttpQueue.shift();
+      if (globalNext) globalNext();
+      else globalHttpInflight--;
+    }
+    const next = this.httpQueue.shift();
+    if (next) next();
+    else this.httpInflight--;
+  }
+
+  private onParse(from: Worker, id: string, html: string): void {
+    if (typeof html !== "string" || html.length > MAX_HTML_BYTES) {
+      this.answer(from, { type: "bridgeResult", id, ok: false, error: "html payload rejected" });
+      return;
+    }
+    try {
+      const value = serializeHtml(html);
+      this.answer(from, { type: "bridgeResult", id, ok: true, value });
+    } catch (e) {
+      this.answer(from, { type: "bridgeResult", id, ok: false, error: errText(e) });
+    }
+  }
+
+  private rejectAll(err: Error): void {
+    for (const [, p] of this.calls) {
+      clearTimeout(p.timer);
+      if (p.cancelTimer) clearTimeout(p.cancelTimer);
+      if (p.signal && p.onAbort) p.signal.removeEventListener("abort", p.onAbort);
+      p.reject(err);
+    }
+    this.calls.clear();
+  }
+
+  private crash(reason: string): void {
+    const err = new Error("plugin worker crashed: " + reason);
+    this.rejectAll(err);
+    this.readyReject?.(err);
+    this.readyResolve = null;
+    this.readyReject = null;
+    this.teardown();
+    this.ready = null;
+  }
+
+  dispose(): void {
+    this.rejectAll(new Error("plugin disposed"));
+    this.teardown();
+    this.ready = null;
+    this.readyResolve = null;
+    this.readyReject = null;
+  }
+
+  private teardown(): void {
+    for (const timer of this.checks.values()) clearTimeout(timer);
+    this.checks.clear();
+    if (this.readyTimer) {
+      clearTimeout(this.readyTimer);
+      this.readyTimer = null;
+    }
+    if (this.worker) {
+      this.send({ type: "dispose" });
+      this.worker.terminate();
+      this.worker = null;
+    }
+    if (this.url) {
+      URL.revokeObjectURL(this.url);
+      this.url = null;
+    }
+  }
+}
+
+function abortError(): Error {
+  const e = new Error("cancelled");
+  e.name = "AbortError";
+  return e;
+}
+
+function errText(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  return String(e);
+}

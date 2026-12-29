@@ -1,0 +1,71 @@
+import stremioLogo from "@/assets/stremio.png";
+import nuvioLogo from "@/assets/nuvio.png";
+import { useT } from "@/lib/i18n";
+import { useSettings } from "@/lib/settings";
+import { isNuvioProviderActive } from "@/lib/active-profile-id";
+import { Section, settingsAnchor, useSettingsActiveContext } from "@/views/settings/shared";
+import { ROW_ACTION, ROW_ACTION_PRIMARY } from "@/views/settings/kit";
+
+export function SignedOutHero({ onSignIn }: { onSignIn: (mode: "register" | "signin") => void }) {
+  const t = useT();
+  const { setActive } = useSettingsActiveContext();
+  const { settings } = useSettings();
+  const isNuvio = settings.accountProvider === "nuvio" || isNuvioProviderActive();
+  return (
+    <Section
+      title={t("Community")}
+      subtitle={t(
+        "Only for public profiles and shared themes. This sign-in is run by harborcommunity.site and is separate from your Pier account.",
+      )}
+    >
+      <div className="hset-account-welcome">
+        <div className="flex min-w-0 flex-col items-start gap-6">
+          <div className="flex flex-col gap-3">
+            <h3 className="text-[28px] font-semibold leading-[34px] tracking-[-0.65px] text-ink">
+              {t("A little more you.")}
+            </h3>
+            <p className="max-w-[34ch] text-[16px] leading-[25px] text-ink-muted">
+              {t("Claim your @handle, share your themes, and make a profile of your own.")}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onSignIn("register")}
+              className={ROW_ACTION_PRIMARY}
+            >
+              {t("Create your account")}
+            </button>
+            <button type="button" onClick={() => onSignIn("signin")} className={ROW_ACTION}>
+              {t("Sign in")}
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-edge-soft py-6">
+        <img
+          src={isNuvio ? nuvioLogo : stremioLogo}
+          alt=""
+          className="h-8 w-8 shrink-0 object-contain rounded-md"
+        />
+        <div className="min-w-[220px] flex-1">
+          <p className="text-[15.5px] font-medium leading-[23px] text-ink">
+            {isNuvio ? t("Bringing your Nuvio library?") : t("Bringing your Stremio library?")}
+          </p>
+          <p className="mt-1 text-[15px] leading-[22px] text-ink-muted">
+            {isNuvio
+              ? t("Connect Nuvio to sync your profiles, watchlist, and addons.")
+              : t("Connect Stremio to bring in your library and addons.")}
+          </p>
+        </div>
+        <button
+          type="button"
+          className={ROW_ACTION}
+          onClick={() => setActive("account", settingsAnchor(isNuvio ? "Nuvio" : "Stremio"))}
+        >
+          {isNuvio ? t("Open Nuvio settings") : t("Open Stremio settings")}
+        </button>
+      </div>
+    </Section>
+  );
+}

@@ -1,0 +1,1180 @@
+/* The Sports front page: one big game in its teams' colors, then tiles, cards and today's list.
+ * Loaded last, so it settles the size of the title, tabs and buttons for every look. */
+:root .sports-hub.sports-hub {
+  --spg-line: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  --spg-live: #ff6a5c;
+  --spg-button: color-mix(in srgb, var(--color-ink) 9%, transparent);
+}
+:root[data-theme-layout="studio"] .sports-hub.sports-hub .sh-masthead {
+  align-items: center;
+  padding-bottom: 12px;
+}
+:root .sports-hub.sports-hub .sh-masthead h1 {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+:root .sports-hub.sports-hub .sh-head-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+:root .sports-hub.sports-hub .sh-head-actions :is(.sh-button, .sh-icon, .spg-menu > button) {
+  height: 38px;
+  min-height: 38px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--spg-button);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+:root .sports-hub.sports-hub .sh-head-actions :is(.sh-button, .spg-menu > button) {
+  padding-inline: 15px;
+}
+:root .sports-hub.sports-hub .sh-head-actions .sh-icon {
+  width: 38px;
+}
+:root
+  .sports-hub.sports-hub
+  .sh-head-actions
+  :is(.sh-button, .sh-icon, .spg-menu > button):is(:hover, [aria-expanded="true"]) {
+  background: color-mix(in srgb, var(--color-ink) 16%, transparent);
+}
+:root .sports-hub.sports-hub .sh-head-actions .sh-hide-scores[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-canvas);
+}
+.spg-menu.sports-select {
+  min-width: 0;
+  max-width: 240px;
+}
+.sports-hub .spg-menu > button {
+  gap: 8px;
+}
+:root .sports-hub.sports-hub .sh-view-tabs {
+  gap: 26px;
+  margin-bottom: 20px;
+  border-bottom-color: var(--spg-line);
+}
+:root .sports-hub.sports-hub .sh-view-tabs > button:not(.sh-icon) {
+  padding: 9px 0 11px;
+  font-size: 15px;
+  font-weight: 400;
+}
+:root .sports-hub.sports-hub .sh-view-tabs > button[aria-pressed="true"] {
+  font-weight: 600;
+}
+:root .sports-hub.sports-hub .sh-view-tabs > button[aria-pressed="true"]::after {
+  height: 2px;
+}
+.sports-hub .sh-body[data-front] {
+  max-width: calc(1872px + 2 * var(--studio-page-x, 40px));
+}
+
+/* Today in one line. */
+.spg-sum {
+  margin-bottom: 16px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+.spg-sum span {
+  color: var(--color-ink-muted);
+  font-weight: 400;
+}
+
+/* Section titles. */
+.spg-section {
+  margin-bottom: 46px;
+  min-width: 0;
+}
+.spg-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.spg-head h2 {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+}
+.spg-head p {
+  min-width: 0;
+  color: var(--color-ink-muted);
+  font-size: 14.5px;
+}
+.spg-head-slot {
+  margin-inline-start: auto;
+}
+.spg-head > button,
+.spg-day-foot > button {
+  flex: none;
+  color: var(--color-ink-muted);
+  font-size: 14.5px;
+  transition: color 0.15s ease;
+}
+.spg-head > button:hover,
+.spg-day-foot > button:hover {
+  color: var(--color-ink);
+}
+.spg-quiet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  color: var(--color-ink-muted);
+}
+.spg-live {
+  color: var(--spg-live);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.spg-live::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 7px;
+  border-radius: 50%;
+  background: #ff4a3a;
+  vertical-align: 1px;
+}
+
+/* Logos stand on team colors, so a hair of light keeps them apart from their own color. */
+.sports-hub [class^="spg-"] .sh-team-logo {
+  width: 1.35em;
+  height: 1.35em;
+}
+.sports-hub [class^="spg-"] .sh-team-logo img {
+  background: transparent;
+  filter: drop-shadow(0 0 0.8px rgb(255 255 255 / 0.95))
+    drop-shadow(0 0 0.8px rgb(255 255 255 / 0.6));
+}
+
+/* Pictures. */
+.spg-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+}
+.spg-scene[data-flip] {
+  transform: scaleX(-1);
+}
+.spg-scene > img,
+.spg-scene > .sh-hero-scenery {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The rink's boards are drawn apart and tinted for the host country, then laid over the hall. */
+.spg-scene > i {
+  position: absolute;
+  inset: 0;
+  background-color: var(--spg-boards);
+  background-image: var(--spg-mask);
+  background-position: center;
+  background-size: cover;
+  background-blend-mode: multiply;
+  mix-blend-mode: screen;
+}
+.spg-duel-scene > .sh-hero-scenery {
+  filter: grayscale(1) contrast(1.15) brightness(1.5);
+}
+.spg-halves {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: multiply;
+}
+.spg-halves > i {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(56% 0, 100% 0, 100% 100%, 44% 100%);
+}
+[dir="rtl"] .spg-halves > i {
+  clip-path: polygon(0 0, 44% 0, 56% 100%, 0 100%);
+}
+
+/* The one on top. */
+.spg-hero {
+  position: relative;
+  height: 560px;
+  margin-bottom: 46px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: #fff;
+  isolation: isolate;
+}
+.spg-hero .spg-live {
+  color: #fff;
+}
+.spg-hero .spg-live::before {
+  background: #fff;
+}
+.spg-hero .sh-button.primary {
+  min-height: 46px;
+  padding-inline: 24px;
+  border-radius: 99px;
+  background: #f5f5f6;
+  color: #111;
+  font-size: 15px;
+  font-weight: 600;
+}
+.spg-hero .sh-button.primary:hover {
+  background: #fff;
+}
+.sports-hub .spg-hero button:focus-visible {
+  outline-color: #fff;
+}
+.spg-hero.is-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 20px;
+  height: 260px;
+  padding: 38px 46px;
+  color: var(--color-ink);
+}
+.spg-hero.is-empty h2 {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.spg-duel {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.spg-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 38px 46px;
+}
+.spg-side + .spg-side {
+  align-items: flex-end;
+  text-align: end;
+}
+.spg-side .spg-side-name {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: 100%;
+  min-width: 0;
+  color: inherit;
+  text-align: inherit;
+}
+.spg-side + .spg-side .spg-side-name {
+  flex-direction: row-reverse;
+}
+.spg-side-name > span:last-child {
+  min-width: 0;
+}
+.spg-side-name strong {
+  display: block;
+  font-size: clamp(28px, calc(52px * 20 / var(--len, 1)), 52px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.spg-side-name small {
+  display: block;
+  margin-top: 6px;
+  font-size: 17px;
+  font-weight: 500;
+  color: inherit;
+}
+.sports-hub .spg-side .spg-side-name .sh-team-logo {
+  width: 72px;
+  height: 72px;
+  flex: none;
+}
+.spg-score {
+  margin-top: 40px;
+  font-size: 230px;
+  font-weight: 700;
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.spg-score[data-size="m"] {
+  font-size: 130px;
+}
+.spg-score[data-size="s"] {
+  font-size: 84px;
+}
+.sports-hub .spg-side-logo .sh-team-logo {
+  width: 220px;
+  height: 220px;
+  margin-top: 40px;
+}
+.spg-foot {
+  position: absolute;
+  inset-inline: 46px;
+  bottom: 34px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 17px;
+  font-weight: 500;
+}
+.spg-foot-when {
+  margin-inline-start: auto;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.spg-foot-where {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* An event: the picture, its name and the big date. */
+.spg-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    0deg,
+    rgb(6 10 16 / 0.88),
+    rgb(6 10 16 / 0.55) 38%,
+    rgb(6 10 16 / 0) 72%
+  );
+}
+.spg-event {
+  position: absolute;
+  inset-inline: 46px;
+  bottom: 40px;
+  z-index: 1;
+  max-width: 1100px;
+}
+.spg-event:has(+ .spg-date) {
+  padding-inline-end: 330px;
+  max-width: 1430px;
+}
+.spg-event-kind {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 21px;
+  font-weight: 600;
+}
+.spg-event > h2 {
+  margin: 6px 0 12px;
+  font-size: clamp(38px, calc(76px * 30 / var(--len, 1)), 76px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.spg-event > .spg-event-sides {
+  display: grid;
+  gap: 10px;
+  max-width: 900px;
+  font-size: 50px;
+}
+.spg-event-sides > span {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.spg-event-sides b {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+.sports-hub .spg-event-sides .sh-team-logo.large {
+  width: 1.1em;
+  height: 1.1em;
+}
+.spg-event-place {
+  margin-bottom: 24px;
+  font-size: 20px;
+  font-weight: 500;
+}
+.spg-event-place:empty {
+  display: none;
+}
+.spg-event-date {
+  display: none;
+}
+.spg-date {
+  position: absolute;
+  inset-inline-end: 46px;
+  bottom: 40px;
+  z-index: 1;
+  text-align: end;
+}
+.spg-date span {
+  font-size: 20px;
+  font-weight: 600;
+}
+.spg-date b {
+  display: block;
+  font-size: 150px;
+  font-weight: 700;
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+}
+.spg-date b[data-long] {
+  font-size: 104px;
+}
+
+/* Tiles of games and events. */
+.spg-tiles,
+.spg-cards,
+.spg-teams,
+.spg-eight {
+  display: grid;
+  grid-template-columns: repeat(var(--spg-columns), minmax(0, 1fr));
+  gap: 14px;
+}
+.spg-tiles {
+  --spg-columns: 5;
+}
+.spg-cards {
+  --spg-columns: 4;
+  row-gap: 28px;
+}
+.spg-teams {
+  --spg-columns: 4;
+}
+.spg-eight {
+  --spg-columns: 8;
+}
+.spg-tile {
+  display: block;
+  width: 100%;
+  text-align: start;
+}
+.spg-frame {
+  position: relative;
+  display: grid;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 9px;
+  isolation: isolate;
+}
+.spg-split {
+  grid-template-columns: 1fr 1fr;
+}
+/* The hover is a hair of light, so no color shifts under the text. */
+.spg-frame::after,
+.spg-team::after,
+.spg-follow::after,
+.spg-sport::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  pointer-events: none;
+  transition: box-shadow 0.15s ease;
+}
+:is(.spg-tile:hover .spg-frame, .spg-team:hover, .spg-follow:hover, .spg-sport:hover)::after {
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.55);
+}
+.spg-half {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--c);
+  color: var(--i);
+}
+.spg-half + .spg-half {
+  align-items: flex-end;
+  text-align: end;
+}
+.spg-half-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  font-size: 21px;
+}
+.spg-half + .spg-half .spg-half-name {
+  flex-direction: row-reverse;
+}
+.spg-half-name strong {
+  overflow: hidden;
+  font-size: clamp(14px, calc(21px * 8 / var(--len, 1)), 21px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spg-half > b {
+  font-size: 76px;
+  font-weight: 700;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.spg-half > b[data-size="m"] {
+  font-size: 42px;
+}
+.spg-half > b[data-size="s"] {
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+.spg-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 9px;
+  color: var(--color-ink-muted);
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+.spg-meta > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.spg-meta > .spg-live {
+  flex: none;
+  max-width: 60%;
+}
+.spg-picture {
+  color: #fff;
+}
+.spg-picture-text {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 14px 16px;
+  background: linear-gradient(0deg, rgb(0 0 0 / 0.84), rgb(0 0 0 / 0.05) 72%);
+  font-size: 18px;
+  line-height: 1.3;
+}
+.spg-picture-text strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.spg-picture-text small {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spg-picture-side {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.spg-picture-side strong {
+  -webkit-line-clamp: 1;
+}
+.spg-picture-side b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Coming up. */
+.spg-coming .spg-frame {
+  aspect-ratio: 16 / 10;
+}
+.spg-coming-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgb(4 8 14 / 0.78),
+    rgb(4 8 14 / 0.35) 38%,
+    rgb(4 8 14 / 0) 58%
+  );
+}
+.spg-coming-date {
+  position: absolute;
+  inset-inline-start: 18px;
+  top: 14px;
+  z-index: 2;
+}
+.spg-coming-date small {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+}
+.spg-coming-date b {
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+.spg-coming-date b[data-long] {
+  font-size: 40px;
+}
+.spg-circuit {
+  position: absolute;
+  inset-inline-end: 18px;
+  bottom: 16px;
+  z-index: 2;
+  max-width: 62%;
+  height: 58%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 8px rgb(0 0 0 / 0.6));
+}
+.spg-coming-logos {
+  position: absolute;
+  inset-inline: 18px;
+  bottom: 16px;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+}
+.sports-hub .spg-coming-logos .sh-team-logo {
+  width: 64px;
+  height: 64px;
+}
+.spg-tile-title {
+  display: block;
+  margin-top: 9px;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spg-tile-title + .spg-meta {
+  margin-top: 1px;
+}
+
+/* The rest of today. */
+.spg-day {
+  columns: 2;
+  column-gap: 44px;
+}
+.spg-day > li {
+  break-inside: avoid;
+  border-bottom: 1px solid var(--spg-line);
+}
+.spg-row {
+  display: grid;
+  grid-template-columns: 86px 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 57px;
+  font-size: 16px;
+  text-align: start;
+  transition: background 0.15s ease;
+}
+.spg-row:hover {
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+}
+.sports-hub .spg-row:focus-visible {
+  outline-offset: -2px;
+}
+.spg-row[data-off] {
+  opacity: 0.6;
+}
+.spg-row-when {
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spg-swatch {
+  position: relative;
+  display: flex;
+  width: 44px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 5px;
+  isolation: isolate;
+}
+.spg-swatch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+.spg-swatch > i {
+  flex: 1;
+}
+.spg-row-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.spg-row-name strong {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.spg-row-name > span:not(.sh-team-logo) {
+  color: var(--color-ink-muted);
+}
+.spg-row-name em {
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.spg-row-meta {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spg-day-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 26px;
+}
+.spg-day-foot > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+}
+.spg-day-foot svg {
+  transition: transform 0.18s ease;
+}
+.spg-day-foot [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* Followed teams, and teams to follow. */
+.spg-team {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  min-height: 168px;
+  padding: 18px 20px;
+  border-radius: 9px;
+  background: var(--c);
+  color: var(--i);
+}
+.spg-team .spg-team-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: inherit;
+  text-align: start;
+}
+/* The name opens the team, and so does the rest of its card. */
+.spg-team .spg-team-name::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+}
+.sports-hub .spg-team .spg-team-name .sh-team-logo {
+  width: 46px;
+  height: 46px;
+}
+.spg-team-name > span:last-child {
+  min-width: 0;
+}
+.spg-team-name strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.spg-team-name small {
+  display: block;
+  margin-top: 4px;
+  overflow: hidden;
+  color: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spg-team-games {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.spg-team-games > span:first-child {
+  display: grid;
+  min-width: 0;
+}
+.spg-team-games button {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spg-team-games button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sports-hub :is(.spg-team, .spg-follow) button:focus-visible,
+.sports-hub .spg-follow:focus-visible {
+  outline-color: var(--color-ink);
+}
+.spg-form {
+  display: inline-flex;
+  flex: none;
+  gap: 5px;
+  font-weight: 700;
+}
+.spg-form i {
+  font-style: normal;
+}
+.spg-follow {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 104px;
+  padding: 14px 16px;
+  border-radius: 9px;
+  background: var(--c, #2b2e35);
+  color: var(--i, #fff);
+  text-align: start;
+}
+.spg-follow-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 18px;
+}
+.spg-follow-name strong {
+  overflow: hidden;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+}
+.spg-follow small {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.spg-follow small > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.spg-sport {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 120px;
+  overflow: hidden;
+  border-radius: 9px;
+  color: #fff;
+  text-align: start;
+  isolation: isolate;
+}
+.spg-sport > span:last-child {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  padding: 34px 14px 11px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.82));
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* A few games fill the line; one or two keep a sensible size. */
+@container (min-width: 1440.02px) {
+  .spg-tiles[data-count="4"] {
+    --spg-columns: 4;
+  }
+  .spg-tiles:is([data-count="1"], [data-count="2"], [data-count="3"]) {
+    --spg-columns: 3;
+  }
+}
+/* Very wide windows: more on a line instead of ever bigger pictures. */
+@container (min-width: 2200px) {
+  .spg-tiles.spg-tiles[data-count] {
+    --spg-columns: 5;
+  }
+  .sports-hub .sh-body[data-front] {
+    max-width: none;
+  }
+  .spg-hero {
+    height: 660px;
+  }
+  .spg-cards,
+  .spg-teams {
+    --spg-columns: 6;
+  }
+  .spg-day {
+    columns: 3;
+  }
+}
+@container (max-width: 1440px) {
+  .spg-tiles {
+    --spg-columns: 3;
+  }
+  .spg-eight {
+    --spg-columns: 4;
+  }
+  .spg-hero {
+    height: 480px;
+  }
+  .spg-side-name strong {
+    font-size: clamp(24px, calc(40px * 20 / var(--len, 1)), 40px);
+  }
+  .sports-hub .spg-side .spg-side-name .sh-team-logo {
+    width: 56px;
+    height: 56px;
+  }
+  .spg-score {
+    font-size: 170px;
+  }
+  .spg-score[data-size="m"] {
+    font-size: 100px;
+  }
+  .spg-score[data-size="s"] {
+    font-size: 64px;
+  }
+  .sports-hub .spg-side-logo .sh-team-logo {
+    width: 170px;
+    height: 170px;
+  }
+  .spg-event > h2 {
+    font-size: clamp(32px, calc(56px * 30 / var(--len, 1)), 56px);
+  }
+  .spg-event > .spg-event-sides {
+    font-size: 40px;
+  }
+  .spg-date b {
+    font-size: 104px;
+  }
+  .spg-date b[data-long] {
+    font-size: 72px;
+  }
+}
+@container (max-width: 1180px) {
+  .spg-team-name strong {
+    font-size: 20px;
+  }
+  .sports-hub .spg-team .spg-team-name .sh-team-logo {
+    width: 36px;
+    height: 36px;
+  }
+  .spg-cards,
+  .spg-teams {
+    --spg-columns: 3;
+  }
+  .spg-row-meta > span {
+    display: none;
+  }
+}
+@container (max-width: 940px) {
+  .spg-tiles,
+  .spg-cards,
+  .spg-teams {
+    --spg-columns: 2;
+  }
+  .spg-day {
+    columns: 1;
+  }
+  .spg-hero {
+    height: 400px;
+  }
+  .spg-hero.is-empty {
+    height: 220px;
+    padding: 26px;
+  }
+  .spg-side {
+    padding: 26px;
+  }
+  .spg-side .spg-side-name {
+    gap: 12px;
+  }
+  .spg-side-name strong {
+    font-size: clamp(20px, calc(30px * 20 / var(--len, 1)), 30px);
+  }
+  .sports-hub .spg-side .spg-side-name .sh-team-logo {
+    width: 44px;
+    height: 44px;
+  }
+  .spg-score {
+    margin-top: 30px;
+    font-size: 120px;
+  }
+  .spg-score[data-size="m"] {
+    font-size: 72px;
+  }
+  .spg-score[data-size="s"] {
+    font-size: 44px;
+  }
+  .sports-hub .spg-side-logo .sh-team-logo {
+    width: 120px;
+    height: 120px;
+    margin-top: 24px;
+  }
+  .spg-foot,
+  .spg-event {
+    inset-inline: 26px;
+  }
+  .spg-event:has(+ .spg-date) {
+    padding-inline-end: 0;
+  }
+  .spg-event > h2 {
+    font-size: clamp(28px, calc(42px * 26 / var(--len, 1)), 42px);
+  }
+  .spg-event > .spg-event-sides {
+    font-size: 30px;
+  }
+  .spg-event-place,
+  .spg-event-kind {
+    font-size: 17px;
+  }
+  .spg-date,
+  .spg-foot-where {
+    display: none;
+  }
+  .spg-event-date {
+    display: inline;
+  }
+  .spg-event-place > .spg-event-date:not(:first-child)::before {
+    content: " · ";
+  }
+}
+@container (max-width: 620px) {
+  :root[data-theme-layout] .sports-hub.sports-hub .sh-masthead {
+    flex-wrap: wrap;
+  }
+  .sports-hub .spg-coming-logos .sh-team-logo {
+    width: 30px;
+    height: 30px;
+  }
+  .spg-coming-logos {
+    inset-inline: 14px;
+    bottom: 10px;
+  }
+  .spg-coming-date b {
+    font-size: 32px;
+  }
+  .spg-coming-date b[data-long] {
+    font-size: 22px;
+  }
+  .spg-tiles,
+  .spg-teams {
+    --spg-columns: 1;
+  }
+  .spg-eight {
+    --spg-columns: 2;
+  }
+  .spg-side .spg-side-name,
+  .spg-side + .spg-side .spg-side-name {
+    flex-direction: column;
+    align-items: inherit;
+  }
+  .spg-side-name strong {
+    font-size: 20px;
+  }
+  .spg-score {
+    font-size: 84px;
+  }
+  .spg-row {
+    grid-template-columns: 74px 44px minmax(0, 1fr);
+  }
+  .spg-row-meta {
+    display: none;
+  }
+}
+
+/* Transparency on: the colors on top run behind the page, and the list sits on frosted glass. */
+:root[data-living-color] .sports-hub.sports-hub {
+  --color-ink-muted: #d3d6dc;
+  --color-ink-subtle: #c4c8cf;
+  --spg-line: rgb(255 255 255 / 0.16);
+  --spg-live: #ff9a8d;
+  --spg-button: rgb(255 255 255 / 0.17);
+  background: transparent;
+}
+:root[data-living-color] .spg-day {
+  padding: 6px 22px;
+  border-radius: 14px;
+  background: rgb(14 15 18 / 0.4);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+/* A normal browser draws no blur (index.css), so the panel is darker there. */
+:root[data-in-browser][data-living-color] .spg-day {
+  background: rgb(14 15 18 / 0.66);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-living-color] .spg-day {
+    background: var(--color-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spg-head > button,
+  .spg-day-foot > button,
+  .spg-day-foot svg,
+  .spg-row,
+  .spg-frame::after,
+  .spg-team::after,
+  .spg-follow::after,
+  .spg-sport::after {
+    transition: none;
+  }
+}

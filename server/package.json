@@ -1,0 +1,21 @@
+{
+  "name": "harbor-server",
+  "version": "1.7.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Pier in your browser, from your own server.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node src/main.js",
+    "reset-password": "node src/main.js reset-password",
+    "test": "node --test --test-timeout=120000 \"test/*.test.js\"",
+    "update-web": "node scripts/update-web.mjs"
+  },
+  "dependencies": {
+    "webtorrent": "3.0.21",
+    "ws": "8.19.0"
+  }
+}

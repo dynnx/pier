@@ -1,0 +1,1160 @@
+/*
+ * Studio — Harbor's default look.
+ *
+ * Two layers:
+ *   1. `--studio-*` tokens and `studio-*` animation classes on :root. Any theme may use them, so
+ *      the shared components in src/components/studio/ look right under every theme.
+ *   2. Chrome rules gated behind [data-theme-layout="studio"]. They only apply while Studio is
+ *      the active layout.
+ *
+ * Every animation here stops under prefers-reduced-motion (see the end of the file).
+ * Colours come from the theme tokens (--color-canvas, --color-ink …) so other themes recolour
+ * the components for free. The values below are spacing, radius, type and motion only.
+ */
+
+:root {
+  /* Shell */
+  --studio-rail-w: 64px;
+  /* One menu button, the room between two, and the room above the first (see "Rail sizes"). */
+  --studio-rail-row: 44px;
+  --studio-rail-item-w: 44px;
+  --studio-rail-gap: 10px;
+  --studio-rail-top: 26px;
+  /* "Something new" on the bell. The same in every theme, so it always stands out. */
+  --studio-notice: #ff6b57;
+  --studio-notice-ink: #1a0603;
+  --studio-bar-h: 44px;
+  /* Same left edge on every page, Home included (about 24-32px from the rail in the reference). */
+  --studio-page-x: 32px;
+  --studio-page-top: 56px;
+  --studio-page-max: 1680px;
+
+  /* Spacing scale (4px grid) */
+  --studio-space-1: 4px;
+  --studio-space-2: 8px;
+  --studio-space-3: 12px;
+  --studio-space-4: 16px;
+  --studio-space-5: 20px;
+  --studio-space-6: 24px;
+  --studio-space-8: 32px;
+  --studio-space-10: 40px;
+  --studio-space-12: 48px;
+  --studio-row-gap: 44px;
+  --studio-card-gap: 16px;
+
+  /* Radii */
+  --studio-radius-xs: 4px;
+  --studio-radius-sm: 6px;
+  --studio-radius-md: 8px;
+  --studio-radius-lg: 12px;
+  --studio-radius-xl: 16px;
+  --studio-radius-pill: 9999px;
+
+  /* Type scale (px) */
+  --studio-text-display: 28px;
+  --studio-text-title: 22px;
+  --studio-text-section: 18px;
+  --studio-text-body: 14px;
+  --studio-text-label: 13px;
+  --studio-text-meta: 12.5px;
+  --studio-text-micro: 11px;
+
+  /* Surfaces that are not plain tokens */
+  --studio-hover: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  --studio-press: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  --studio-active: color-mix(in srgb, var(--color-ink) 9%, var(--color-canvas));
+  --studio-scrim: rgba(0, 0, 0, 0.55);
+  --studio-tooltip-bg: #f5f5f5;
+  --studio-tooltip-ink: #0f0f0f;
+  --studio-primary-bg: var(--color-ink);
+  --studio-primary-ink: var(--color-canvas);
+  --studio-panel-bg: color-mix(in srgb, var(--color-elevated) 64%, transparent);
+  /* What lies behind everything: lib/theme-ground.ts gives a theme more than its flat canvas. */
+  --ground-page: var(--color-canvas);
+  --ground-side: var(--color-canvas);
+  --ground-bar: var(--color-canvas);
+  /* For the few places that stay dark under every theme, like the full-screen music player. */
+  --studio-night: #1a1a1a;
+  --studio-night-surface: #212121;
+  --studio-night-card: #2b2b2b;
+  --studio-night-raised: #353535;
+
+  /* Shadows */
+  --studio-shadow-card: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --studio-shadow-pop:
+    0 18px 48px -14px rgba(0, 0, 0, 0.75),
+    0 0 0 1px color-mix(in srgb, var(--color-ink) 7%, transparent);
+  --studio-shadow-panel:
+    0 32px 80px -20px rgba(0, 0, 0, 0.8),
+    0 0 0 1px color-mix(in srgb, var(--color-ink) 8%, transparent);
+
+  /* Motion */
+  --studio-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --studio-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --studio-ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --studio-dur-instant: 90ms;
+  --studio-dur-fast: 150ms;
+  --studio-dur-base: 220ms;
+  --studio-dur-slow: 320ms;
+  --studio-dur-page: 260ms;
+  --studio-stagger: 28ms;
+}
+
+/* Studio's own near black. Every other theme, Studio grey included, keeps the values above. */
+:root[data-theme-preset="studio"] {
+  --studio-active: color-mix(in srgb, #fff 14%, var(--color-canvas));
+  --studio-primary-bg: #fff;
+  --studio-panel-bg: rgb(34 36 43 / 0.66);
+  --studio-night: #16171a;
+  --studio-night-surface: #1d1f23;
+  --studio-night-card: #26282d;
+  --studio-night-raised: #313339;
+}
+
+/* ───────────────────────── Keyframes ───────────────────────── */
+
+@keyframes studio-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes studio-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes studio-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes studio-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes studio-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes studio-drawer-in-end {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes studio-tooltip-in {
+  from {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes studio-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes studio-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@keyframes studio-badge-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ───────────────────────── Animation classes ───────────────────────── */
+
+.studio-anim-fade-in {
+  animation: studio-fade-in var(--studio-dur-base) var(--studio-ease) both;
+}
+.studio-anim-fade-up {
+  animation: studio-fade-up var(--studio-dur-slow) var(--studio-ease) both;
+}
+.studio-anim-pop {
+  animation: studio-pop var(--studio-dur-base) var(--studio-ease) both;
+}
+.studio-anim-panel {
+  animation: studio-panel-in var(--studio-dur-page) var(--studio-ease) both;
+}
+.studio-anim-panel-out {
+  animation: studio-panel-in var(--studio-dur-fast) var(--studio-ease-in-out) reverse both;
+}
+.studio-anim-drawer {
+  animation: studio-drawer-in var(--studio-dur-base) var(--studio-ease) both;
+}
+.studio-anim-drawer-end {
+  animation: studio-drawer-in-end var(--studio-dur-base) var(--studio-ease) both;
+}
+.studio-anim-scrim {
+  animation: studio-fade-in var(--studio-dur-base) ease both;
+}
+.studio-anim-scrim-out {
+  animation: studio-fade-in var(--studio-dur-fast) ease reverse both;
+}
+.studio-anim-badge {
+  animation: studio-badge-pop 320ms var(--studio-ease-spring) both;
+}
+
+/* Children enter one after another. Set `--i` on each child (0, 1, 2 …). */
+.studio-stagger > * {
+  animation: studio-fade-up var(--studio-dur-slow) var(--studio-ease) both;
+  animation-delay: calc(min(var(--i, 0), 12) * var(--studio-stagger));
+}
+
+/* Skeletons: soft dark blocks that breathe, as in the reference. */
+.studio-skeleton {
+  background: color-mix(in srgb, var(--color-ink) 7%, var(--color-canvas));
+  animation: studio-pulse 1.6s ease-in-out infinite;
+}
+.studio-skeleton[data-shimmer] {
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--color-ink) 6%, var(--color-canvas)) 30%,
+    color-mix(in srgb, var(--color-ink) 12%, var(--color-canvas)) 50%,
+    color-mix(in srgb, var(--color-ink) 6%, var(--color-canvas)) 70%
+  );
+  background-size: 300% 100%;
+  animation: studio-shimmer 1.5s linear infinite;
+}
+/* A row far down keeps its blocks until it is reached. Each one that breathes makes the browser sort
+   every layer of the page again in every frame, which held scrolling below 60 pictures a second. */
+html[data-scrolling] .studio-skeleton {
+  animation-play-state: paused;
+}
+
+/* Thin progress line used on cards and the hero. */
+.studio-progress {
+  height: 3px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-ink) 22%, transparent);
+  overflow: hidden;
+}
+.studio-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-ink);
+  transition: width var(--studio-dur-slow) var(--studio-ease);
+}
+
+/* Card hover: a slight lift and a centered play circle. */
+.studio-card-media {
+  transition:
+    transform var(--studio-dur-base) var(--studio-ease),
+    box-shadow var(--studio-dur-base) var(--studio-ease),
+    filter var(--studio-dur-base) var(--studio-ease);
+}
+.studio-card:hover .studio-card-media,
+.studio-card:focus-visible .studio-card-media {
+  transform: translateY(-2px);
+  box-shadow: var(--studio-shadow-card);
+}
+.studio-card-play {
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity var(--studio-dur-fast) var(--studio-ease),
+    transform var(--studio-dur-base) var(--studio-ease);
+}
+.studio-card:hover .studio-card-play,
+.studio-card:focus-visible .studio-card-play {
+  opacity: 1;
+  transform: none;
+}
+
+/* The white tooltip pill with a small arrow toward its anchor. */
+.studio-tooltip {
+  background: var(--studio-tooltip-bg);
+  color: var(--studio-tooltip-ink);
+  animation: studio-tooltip-in var(--studio-dur-fast) var(--studio-ease) both;
+}
+.studio-tooltip[data-side="right"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -4px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  background: inherit;
+  border-radius: 1.5px;
+  transform: translateY(-50%) rotate(45deg);
+}
+.studio-tooltip[data-side="bottom"]::before,
+.studio-tooltip[data-side="top"]::before {
+  content: "";
+  position: absolute;
+  left: calc(50% + var(--studio-tip-shift, 0px));
+  width: 8px;
+  height: 8px;
+  background: inherit;
+  border-radius: 1.5px;
+  transform: translateX(-50%) rotate(45deg);
+}
+.studio-tooltip[data-side="bottom"]::before {
+  top: -4px;
+}
+.studio-tooltip[data-side="top"]::before {
+  bottom: -4px;
+}
+[dir="rtl"] .studio-tooltip[data-side="right"]::before {
+  inset-inline-start: -4px;
+}
+
+/* Rail item active state. Filled square behind a white icon. */
+.studio-rail-item {
+  transition:
+    background-color var(--studio-dur-fast) ease,
+    color var(--studio-dur-fast) ease,
+    transform var(--studio-dur-instant) ease;
+}
+.studio-rail-item:active {
+  transform: scale(0.94);
+}
+.studio-rail-item[data-active] {
+  background: var(--studio-active);
+  color: var(--color-ink);
+}
+
+/* Rail sizes. A short window keeps every button in sight. */
+@media (max-height: 760px) {
+  :root {
+    --studio-rail-row: 40px;
+    --studio-rail-gap: 4px;
+    --studio-rail-top: 12px;
+  }
+}
+
+/* The panel folded down to icons: 40px buttons 6px apart with 10px corners, the name in a
+   tooltip to the right. Before the arranging sizes below, which win while the menu is arranged. */
+[data-icon-rail] {
+  --studio-rail-row: 40px;
+  --studio-rail-item-w: 40px;
+  --studio-rail-gap: 6px;
+  --studio-rail-top: 14px;
+}
+@media (max-height: 760px) {
+  [data-icon-rail] {
+    --studio-rail-row: 36px;
+    --studio-rail-gap: 4px;
+    --studio-rail-top: 10px;
+  }
+}
+[data-icon-rail] .studio-rail-item:not(.rounded-full) {
+  border-radius: 10px;
+}
+[data-icon-rail] [data-rail-foot] {
+  row-gap: 6px;
+}
+
+/* While the menu is being arranged it shows every page, so the rows get small. */
+[data-rail-editing] {
+  --studio-rail-row: 30px;
+  --studio-rail-item-w: 40px;
+  --studio-rail-gap: 2px;
+  --studio-rail-top: 6px;
+}
+[data-rail-editing] [data-rail-foot] {
+  --studio-rail-row: 44px;
+  --studio-rail-item-w: 44px;
+}
+
+/* Watch Together opens beside the rail's own button. Aero's dock and the player (no menu on
+   screen) keep it in the top corner. */
+:root:not([data-aero-dock]):not(
+    [data-chrome-hidden="true"]
+  )[data-theme-layout="studio"]
+  [data-together-shell] {
+  top: auto;
+  bottom: 16px;
+  inset-inline: calc(var(--studio-rail-w) + 8px) auto;
+}
+
+/* An open title in the rail, while it is the one on screen. */
+.studio-rail-title[data-active] {
+  background: var(--studio-active);
+  color: var(--color-ink);
+}
+
+/* ───────────────────────── The floating menu panel ─────────────────────────
+   218px wide, 10px from the window's edges. A page starts 24px past it (252px), or at 40px while
+   the panel is hidden. rail-open.tsx puts the state on the root element. Aero has a dock instead. */
+
+:root {
+  --studio-arrows-x: calc(var(--studio-rail-w) + 8px);
+}
+:root[data-studio-panel] {
+  --studio-rail-w: 228px;
+  --studio-page-x: 32px;
+  --studio-rail-row: 38px;
+  --studio-rail-gap: 2px;
+  --studio-rail-top: 0px;
+}
+@media (max-height: 700px) {
+  :root[data-studio-panel] {
+    --studio-rail-row: 34px;
+  }
+}
+:root[data-studio-panel="hidden"] {
+  --studio-rail-w: 16px;
+  --studio-arrows-x: 90px;
+}
+:root[data-studio-panel="hidden"][data-mac-dots] {
+  --studio-arrows-x: 172px;
+}
+[data-studio-menu-panel] {
+  inset-block: 10px;
+  inset-inline-start: 10px;
+  width: 218px;
+  padding-bottom: 10px;
+  border-radius: 18px;
+  translate: 0 0;
+}
+[data-studio-menu-panel][data-away] {
+  translate: -240px 0;
+}
+[dir="rtl"] [data-studio-menu-panel][data-away] {
+  translate: 240px 0;
+}
+:root[data-studio-panel] [data-studio-menu-panel][data-studio-rail] {
+  margin: 0;
+}
+[data-panel-glass],
+[data-rail-show] {
+  background: var(--studio-panel-bg);
+  -webkit-backdrop-filter: blur(34px) saturate(1.7);
+  backdrop-filter: blur(34px) saturate(1.7);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.09),
+    0 18px 50px -12px rgb(0 0 0 / 0.6);
+}
+[data-rail-show] {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+}
+/* Room for the Mac window buttons, which sit on top. */
+:root[data-mac-dots] [data-rail-show] {
+  padding-inline-start: 84px;
+}
+:root[data-studio-panel] .studio-panel-dots {
+  translate: 8px 8px;
+}
+[dir="rtl"]:root[data-studio-panel] .studio-panel-dots {
+  translate: -8px 8px;
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-panel-glass],
+  [data-rail-show] {
+    background: var(--color-elevated);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Harbor Server runs in a normal browser, where the blur behind the menu and the top bar is drawn
+   again on every scrolled frame and jumps. The same colours, but solid. */
+:root[data-in-browser] [data-panel-glass],
+:root[data-in-browser] [data-rail-show] {
+  background: linear-gradient(var(--studio-panel-bg), var(--studio-panel-bg)),
+    var(--color-canvas);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Ends in a soft shade, so rows slide under it instead of being cut off by a line. */
+:root[data-in-browser] [data-studio-topbar-fill] {
+  bottom: -20px;
+  background: linear-gradient(
+    var(--ground-bar) 45%,
+    color-mix(in srgb, var(--ground-bar) 78%, transparent) 70%,
+    transparent
+  );
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-studio-menu-panel] .studio-rail-item {
+  border-radius: 10px;
+}
+[data-studio-menu-panel] [data-harbor-search] {
+  height: 36px;
+  background: color-mix(in srgb, var(--color-canvas) 55%, transparent);
+}
+[data-studio-menu-panel] [data-harbor-search][data-active] {
+  background: color-mix(in srgb, var(--color-ink) 14%, transparent);
+}
+/* The gliding highlight stands in for each row's own. */
+[data-studio-menu-panel] .studio-rail-list [data-active] {
+  background: transparent;
+  color: var(--color-ink);
+}
+.studio-rail-mark {
+  position: absolute;
+  top: 0;
+  inset-inline: 10px;
+  z-index: -1;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-ink) 14%, transparent);
+  opacity: 0;
+  transition:
+    transform 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.2s ease,
+    opacity 0.15s ease;
+}
+[data-studio-menu-panel] .studio-rail-list {
+  isolation: isolate;
+}
+[data-studio-menu-panel] .studio-rail-list[data-edge-top] {
+  -webkit-mask-image: linear-gradient(transparent, #000 28px);
+  mask-image: linear-gradient(transparent, #000 28px);
+}
+[data-studio-menu-panel] .studio-rail-list[data-edge-bottom] {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-rail-mark {
+    transition: none;
+  }
+}
+
+/* ───────────────────────── The classic menu ─────────────────────────
+   Harbor's old sidebar: full height, solid, a line on its inner edge. Same pages and lists as the
+   panel, so only the surface, the lettering and the row sizes are its own. */
+:root[data-studio-menu="classic"][data-studio-panel="shown"] {
+  --studio-rail-w: 240px;
+}
+:root[data-studio-menu="classic"] {
+  --studio-rail-row: 44px;
+  --studio-rail-gap: 2px;
+}
+@media (max-height: 860px) {
+  :root[data-studio-menu="classic"] {
+    --studio-rail-row: 40px;
+  }
+}
+@media (max-height: 740px) {
+  :root[data-studio-menu="classic"] {
+    --studio-rail-row: 34px;
+  }
+}
+[data-studio-menu-panel="classic"] {
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 240px;
+  border-radius: 0;
+  border-inline-end: 1px solid var(--color-edge-soft);
+}
+[data-studio-menu-panel="classic"] > [data-panel-glass],
+:root[data-in-browser] [data-studio-menu-panel="classic"] > [data-panel-glass] {
+  background: var(--ground-side);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+/* The artwork's colors run on behind the open menu. Pulled out over a page it stays solid. */
+:root[data-living-color][data-studio-panel="shown"]
+  [data-studio-menu-panel="classic"]
+  > [data-panel-glass] {
+  background: rgb(0 0 0 / 0.34);
+}
+/* Pages that paint their own black let the color through instead. */
+:root:is([data-living-color], [data-ground]) .harbor-layer-active main:is(.bg-canvas, .media-start-scroll),
+:root:is([data-living-color], [data-ground])
+  .harbor-layer-active
+  main:is(.sports-hub, .sh-match-page, .sh-event-skeleton-page, .sports-access-page),
+:root:is([data-living-color], [data-ground]) .harbor-layer-active .sports-hub .sh-date-dock,
+:root:is([data-living-color], [data-ground]) .harbor-layer-active .games-view,
+:root:is([data-living-color], [data-ground])
+  .harbor-layer-active
+  .games-view
+  :is(
+    .games-showcase,
+    .games-home-hero,
+    .games-home-scene,
+    .games-detail-hero,
+    .games-console-hero,
+    .games-rom-hero,
+    .games-hack-lead,
+    .games-hack-mast,
+    .games-guides-toolbar
+  ),
+:root:is([data-living-color], [data-ground]) .harbor-layer-active .christmas-surface,
+:root:is([data-living-color], [data-ground]) .harbor-layer-active :is(.christmas-view, .xf-hero, .christmas-playlist),
+:root:is([data-living-color], [data-ground]) .harbor-layer-active .spooktober-surface,
+:root:is([data-living-color], [data-ground])
+  .harbor-layer-active
+  :is(
+    .spooktober-world,
+    .spooktober-runtime-status,
+    .spooktober-loading-scene,
+    .spooktober-playlist
+  ),
+:root:is([data-living-color], [data-ground]) .harbor-layer-active .studio-title-page,
+:root:is([data-living-color], [data-ground]) .harbor-layer-active .harbor-settings-shell,
+:root:is([data-living-color], [data-ground]) .harbor-layer-active > .h-full.bg-canvas,
+:root:is([data-living-color], [data-ground]) .harbor-layer-active main > .harbor-bleed-stremio.bg-canvas {
+  background-color: transparent;
+}
+/* Their banners end in that black, so the picture and its shade fade out instead. */
+:root:is([data-living-color], [data-ground]) .living-fade,
+:root:is([data-living-color], [data-ground])
+  .harbor-layer-active
+  .harbor-bleed-stremio
+  > :is(img, [class*="from-canvas"], [class*="to-canvas"]) {
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+/* Games' banners, each a picture and a shade side by side. */
+:root:is([data-living-color], [data-ground])
+  .games-view
+  :is(
+    .games-hero-art,
+    .games-hero-shade,
+    .games-console-hero-art,
+    .games-console-hero-shade,
+    .games-rom-hero-art,
+    .games-rom-hero-shade,
+    .games-hack-scene,
+    .games-hack-shade,
+    .games-guides-backdrop,
+    .mc-world-art,
+    .mc-world-shade
+  ),
+:root:is([data-living-color], [data-ground]) .games-view .games-showcase > .games-showcase-shade,
+:root:is([data-living-color], [data-ground]) .games-view .games-home-hero > .games-showcase-shade,
+:root:is([data-living-color], [data-ground]) .games-view .games-collection-banner > :is(img, .games-collection-shade),
+:root:is([data-living-color], [data-ground]) .games-view .games-guides-hero::after {
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+/* This one reaches 90px past the banner and slides down up to 80px as the page scrolls. */
+:root:is([data-living-color], [data-ground]) .games-view .games-home-hero > .games-showcase-scenes {
+  mask-image: linear-gradient(to bottom, #000 45%, transparent calc(100% - 175px));
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent calc(100% - 175px));
+}
+/* On its black page the season's box had no edge of its own; on the color it is a card. */
+:root:is([data-living-color], [data-ground]) .games-view .games-season-event {
+  border-radius: 8px;
+}
+/* Games' own menu, like Pier's. In a small window it opens over the page and stays solid. */
+@media (min-width: 1024px) {
+  :root[data-living-color] .harbor-layer-active .games-library-sidebar {
+    background: rgb(0 0 0 / 0.34);
+  }
+}
+/* Books' banner is black paper laid over a photo. The paper fades out at the bottom, so the photo
+   must not run on underneath it, and the black band below both has nothing left to blend. */
+:root:is([data-living-color], [data-ground]) .ebook-library-hero .ebook-hero-paper-shape {
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+:root:is([data-living-color], [data-ground]) .ebook-library-hero .ebook-hero-library-photo {
+  mask-image:
+    linear-gradient(to top, transparent 0, #000 140px),
+    linear-gradient(to right, transparent 35%, #000 62%);
+  -webkit-mask-image:
+    linear-gradient(to top, transparent 0, #000 140px),
+    linear-gradient(to right, transparent 35%, #000 62%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+}
+:root:is([data-living-color], [data-ground]) .ebook-library-hero::after {
+  display: none;
+}
+/* Christmas: the picture starts partway in, so it fades out on that side as well. */
+:root:is([data-living-color], [data-ground]) .christmas-view .xf-hero-art {
+  mask-image:
+    linear-gradient(to bottom, #000 55%, transparent),
+    linear-gradient(to right, transparent 19%, #000 60%);
+  -webkit-mask-image:
+    linear-gradient(to bottom, #000 55%, transparent),
+    linear-gradient(to right, transparent 19%, #000 60%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+}
+:root:is([data-living-color], [data-ground]) .christmas-view .xf-editorial-intro > img,
+:root:is([data-living-color], [data-ground]) .christmas-view .xf-editorial-intro::after {
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 17%, #000 60%, transparent),
+    linear-gradient(to right, transparent, #000 25%, #000 70%, transparent);
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent, #000 17%, #000 60%, transparent),
+    linear-gradient(to right, transparent, #000 25%, #000 70%, transparent);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+}
+/* Spooktober draws in a shadow root; these two reach its theme.css. */
+:root:is([data-living-color], [data-ground]) .spooktober-world {
+  --spook-ground: transparent;
+  --spook-fade: linear-gradient(to bottom, #000 45%, transparent 94%);
+  --spook-note: var(--color-ink);
+}
+/* The opening scene lets the color through, so the half-built page under it stays out of sight. */
+:root:is([data-living-color], [data-ground]) .spooktober-world[data-covered] {
+  opacity: 0;
+}
+/* A title's full page: its picture fades out the same way. */
+:root:is([data-living-color], [data-ground]) .studio-title-page .studio-title-art {
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+/* Bars that stay in view while a page scrolls. A title's and a game's tabs lie on the color like the
+   rest of the page until it slides under them. */
+:root[data-living-color][data-theme-layout="studio"]
+  :is(.studio-title-page, .games-detail)
+  .studio-sticky-bar:not([data-stuck]) {
+  background: transparent;
+}
+.living-behind {
+  background: var(--color-canvas);
+}
+:root[data-living-color][data-theme-layout="studio"]
+  :is(
+    :is(.studio-title-page, .games-detail) .studio-sticky-bar[data-stuck],
+    .harbor-layer-active main .sticky[class*="bg-canvas"]:not(.rounded-full, [role="dialog"] *),
+    .living-behind
+  ) {
+  --bar-1: var(--behind-1, var(--color-canvas));
+  --bar-2: var(--behind-2, var(--color-canvas));
+  --bar-3: var(--behind-3, var(--color-canvas));
+  --bar-4: var(--behind-4, var(--color-canvas));
+  /* It melts into the next picture's colors at the page's own pace. */
+  transition:
+    --bar-1 1.4s cubic-bezier(0.4, 0, 0.2, 1),
+    --bar-2 1.4s cubic-bezier(0.4, 0, 0.2, 1),
+    --bar-3 1.4s cubic-bezier(0.4, 0, 0.2, 1),
+    --bar-4 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+  background:
+    radial-gradient(ellipse 70% 75% at 8% 4%, var(--bar-4), transparent 100%) fixed,
+    radial-gradient(ellipse 75% 80% at 96% 12%, var(--bar-3), transparent 100%) fixed,
+    radial-gradient(ellipse 80% 75% at 82% 100%, var(--bar-2), transparent 100%) fixed,
+    radial-gradient(ellipse 85% 80% at 12% 96%, var(--bar-1), transparent 100%) fixed,
+    var(--color-canvas);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-living-color] :is(.studio-sticky-bar, .sticky, .living-behind) {
+    transition: none !important;
+  }
+}
+/* The bar a scrolled page slides under starts beside the menu and lets the color through. */
+:root[data-living-color][data-studio-panel="shown"][data-studio-menu="classic"]
+  [data-studio-topbar-fill] {
+  inset-inline-start: var(--studio-rail-w);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--color-canvas) 92%, transparent) 55%,
+    transparent
+  );
+}
+[data-studio-menu-panel="classic"][data-away] {
+  translate: -250px 0;
+}
+[dir="rtl"] [data-studio-menu-panel="classic"][data-away] {
+  translate: 250px 0;
+}
+:root[data-studio-menu="classic"] .studio-panel-dots {
+  translate: 4px 4px;
+}
+[dir="rtl"]:root[data-studio-menu="classic"] .studio-panel-dots {
+  translate: -4px 4px;
+}
+[data-studio-menu-panel="classic"] .studio-rail-item:not(.rounded-full) {
+  gap: 16px;
+  padding-inline: 14px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+/* The old menu's small gaps between its groups. */
+[data-studio-menu-panel="classic"]:not([data-rail-editing])
+  .studio-rail-list
+  :is([data-harbor-nav="discover"], [data-rail-group="library"]) {
+  margin-top: 12px;
+}
+[data-studio-menu-panel="classic"] .studio-rail-mark {
+  border-radius: 8px;
+  background: var(--color-elevated);
+  box-shadow: inset 0 0 0 1px var(--color-edge);
+}
+[data-studio-menu-panel="classic"] [data-harbor-search] {
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+}
+
+/* Home's banner runs on under the panel; its rows keep their place beside it. Home is the one page
+   that sets --studio-home-x on its scroller. */
+:root[data-studio-panel] main[style*="--studio-home-x"] {
+  margin-inline-start: calc(-1 * var(--studio-rail-w));
+  padding-inline-start: calc(var(--studio-rail-w) + var(--studio-home-x));
+}
+:root[data-studio-panel] [data-studio-hero] {
+  width: calc(100% + var(--studio-rail-w));
+  margin-inline-start: calc(-1 * var(--studio-rail-w));
+}
+:root[data-studio-panel] [data-studio-hero] > .absolute.bottom-0 {
+  padding-inline-start: calc(var(--studio-rail-w) + var(--studio-home-x));
+}
+/* The classic menu on its own panel is solid without the colour blend, so the banner starts beside it. */
+:root:not([data-living-color]):not([data-classic-side])[data-studio-menu="classic"][data-studio-panel="shown"]
+  main[style*="--studio-home-x"] {
+  margin-inline-start: 0;
+  padding-inline-start: var(--studio-home-x);
+}
+:root:not([data-living-color]):not([data-classic-side])[data-studio-menu="classic"][data-studio-panel="shown"]
+  [data-studio-hero] {
+  width: 100%;
+  margin-inline-start: 0;
+}
+:root:not([data-living-color]):not([data-classic-side])[data-studio-menu="classic"][data-studio-panel="shown"]
+  [data-studio-hero]
+  > .absolute.bottom-0 {
+  padding-inline-start: var(--studio-home-x);
+}
+
+/* ───────────────────────── Menus ─────────────────────────
+   The lists beside the rail, the profile menu and Studio's other pop-up menus share one look: a
+   rounded sheet that grows out of the button that opened it, rows with a quiet icon in front. */
+@keyframes studio-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.studio-menu {
+  border-radius: 14px;
+  animation: studio-menu-in 180ms var(--studio-ease) both;
+}
+.studio-menu .studio-menu-row {
+  border-radius: 9px;
+}
+.studio-menu-row .studio-menu-icon {
+  color: var(--color-ink-muted);
+  transition: color 100ms;
+}
+.studio-menu-row:is(:hover, :focus-visible, [aria-current="page"]) .studio-menu-icon {
+  color: var(--color-ink);
+}
+
+/* The sheet under the lists beside the rail, the profile menu and the bell's card: tinted from the
+   page's own black rather than a bluer grey, with white text and grey icons and no coloured accent.
+   With Transparency on it frosts what it covers without boosting its colours, so a red poster under
+   it does not turn it red. */
+/* Worked out once on the page's root: some menus redefine the canvas colour inside them. */
+:root {
+  --studio-sheet: color-mix(in srgb, #fff 5%, var(--color-canvas));
+}
+:root[data-theme-mode="light"] {
+  --studio-sheet: color-mix(in srgb, #fff 70%, var(--color-canvas));
+}
+.studio-sheet,
+html:root[data-theme-layout="studio"]
+  :is(
+    .menu-card,
+    .games-filter-popout,
+    .games-navigation-menu,
+    .context-menu-surface,
+    .harbor-profile-dropdown,
+    .harbor-status-picker
+  ) {
+  --studio-line: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  --studio-hover: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  --studio-on: color-mix(in srgb, var(--color-ink) 11%, transparent);
+  color: var(--color-ink);
+  background: var(--studio-sheet);
+  border-color: transparent;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 0 0 1px var(--studio-line),
+    0 24px 60px -18px rgb(0 0 0 / 0.75);
+}
+/* A light theme's sheet is its own white, lifted by the shadow alone. */
+html:root[data-theme-mode="light"]
+  :is(
+    .studio-sheet,
+    [data-theme-layout="studio"] :is(
+      .menu-card,
+      .games-filter-popout,
+      .games-navigation-menu,
+      .context-menu-surface
+    ),
+    [data-theme-layout="studio"] .harbor-profile-dropdown,
+    [data-theme-layout="studio"] .harbor-status-picker
+  ) {
+  box-shadow:
+    0 0 0 1px var(--studio-line),
+    0 18px 50px -18px rgb(0 0 0 / 0.3);
+}
+.studio-sheet .studio-menu-line {
+  background: var(--studio-line);
+}
+:root[data-living-color] .studio-sheet,
+html:root[data-living-color][data-theme-layout="studio"]
+  :is(
+    .menu-card,
+    .games-filter-popout,
+    .games-navigation-menu,
+    .context-menu-surface,
+    .harbor-profile-dropdown,
+    .harbor-status-picker
+  ) {
+  background: color-mix(in srgb, var(--studio-sheet) 84%, transparent);
+  -webkit-backdrop-filter: blur(40px) saturate(1.15);
+  backdrop-filter: blur(40px) saturate(1.15);
+}
+/* A normal browser draws no blur (index.css), so the sheet stays nearly solid there. */
+:root[data-in-browser][data-living-color] .studio-sheet,
+html:root[data-in-browser][data-living-color][data-theme-layout="studio"]
+  :is(
+    .menu-card,
+    .games-filter-popout,
+    .games-navigation-menu,
+    .context-menu-surface,
+    .harbor-profile-dropdown,
+    .harbor-status-picker
+  ) {
+  background: color-mix(in srgb, var(--studio-sheet) 96%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-living-color] .studio-sheet,
+  html:root[data-living-color][data-theme-layout="studio"]
+    :is(
+    .menu-card,
+    .games-filter-popout,
+    .games-navigation-menu,
+    .context-menu-surface,
+    .harbor-profile-dropdown,
+    .harbor-status-picker
+  ) {
+    background: var(--studio-sheet);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* A row gives a little under the pointer, so a click is felt before the menu goes. */
+.studio-menu-row,
+.studio-press {
+  transition-property: background-color, color, transform;
+}
+.studio-menu-row:active,
+.studio-press:active {
+  transform: scale(0.98);
+}
+.studio-menu-row:active {
+  background-color: var(--studio-on);
+}
+@keyframes studio-menu-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.studio-menu[data-closing] {
+  animation: studio-menu-out 110ms ease-in both;
+  pointer-events: none;
+}
+
+/* Music in a list, while a song plays: three bars that rise and fall out of step. */
+.studio-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  flex: none;
+}
+.studio-eq > span {
+  width: 2.5px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--color-ink-muted);
+  transform-origin: bottom;
+  animation: studio-eq 900ms ease-in-out infinite alternate;
+}
+.studio-eq > span:nth-child(2) {
+  animation-delay: -300ms;
+}
+.studio-eq > span:nth-child(3) {
+  animation-delay: -600ms;
+}
+@keyframes studio-eq {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* The icon rail's Search lines up with the open panel's, and so do the pages under it. */
+[data-studio-rail][data-icon-rail] [data-harbor-search] {
+  margin-block: -4px 14px;
+}
+
+/* ───────────────────────── Transparency ─────────────────────────
+   With Transparency on, the colour behind the pages runs on behind the menus, lists and drawers
+   too: they turn to frosted glass instead of a solid sheet. The rail lets it through as well. */
+:root[data-living-color] :is(.studio-glass, .harbor-profile-dropdown, .context-menu-surface) {
+  background: var(--studio-panel-bg);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+}
+:root[data-living-color] [data-studio-rail][data-icon-rail] {
+  background: rgb(0 0 0 / 0.34);
+}
+/* Pulled out over a page, the hidden menu frosts what it covers instead of turning solid. */
+:root[data-living-color][data-studio-panel="hidden"]
+  [data-studio-menu-panel="classic"]
+  > [data-panel-glass] {
+  background: var(--studio-panel-bg);
+  -webkit-backdrop-filter: blur(34px) saturate(1.7);
+  backdrop-filter: blur(34px) saturate(1.7);
+}
+/* A normal browser draws no blur (index.css), so the tint carries the contrast there on its own. */
+:root[data-in-browser][data-living-color]
+  :is(.studio-glass, .harbor-profile-dropdown, .context-menu-surface) {
+  background: color-mix(in srgb, var(--color-elevated) 90%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-living-color] :is(.studio-glass, .harbor-profile-dropdown, .context-menu-surface) {
+    background: var(--color-elevated);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ───────────────────────── Chrome under the Studio layout ───────────────────────── */
+
+[data-theme-layout="studio"] body {
+  background: var(--color-canvas);
+}
+
+[data-theme-layout="studio"] [data-studio-rail] {
+  scrollbar-width: none;
+}
+
+/* Any scrollbar-color makes Chromium drop the slim ::-webkit-scrollbar bars for the wide system ones. */
+[data-theme-layout="studio"]:where(:not([data-os="windows"])) * {
+  scrollbar-color: color-mix(in srgb, var(--color-ink) 16%, transparent) transparent;
+}
+
+/* ───────────────────────── Reduced motion ───────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-anim-fade-in,
+  .studio-anim-fade-up,
+  .studio-anim-pop,
+  .studio-menu,
+  .studio-menu[data-closing],
+  .studio-eq > span,
+  .studio-anim-panel,
+  .studio-anim-panel-out,
+  .studio-anim-drawer,
+  .studio-anim-drawer-end,
+  .studio-anim-scrim,
+  .studio-anim-scrim-out,
+  .studio-anim-badge,
+  .studio-stagger > *,
+  .studio-tooltip {
+    animation: none !important;
+  }
+  .studio-skeleton,
+  .studio-skeleton[data-shimmer] {
+    animation: none;
+  }
+  .studio-card-media,
+  .studio-card-play,
+  .studio-rail-item,
+  .studio-progress > span {
+    transition: none;
+  }
+  .studio-card:hover .studio-card-media {
+    transform: none;
+  }
+  .studio-rail-item:active {
+    transform: none;
+  }
+}
+
+/* Set by useWindowButtonsOver while a drawer or the music player starts at the rail. */
+:root[data-window-buttons-over] [data-studio-mac-dots] {
+  z-index: 121;
+}
+
+/* ───────────────────────── Empty pages ───────────────────────── */
+
+/* Older pages draw "nothing here" as a dashed box with an icon tile. Studio shows only the words. */
+[data-theme-layout="studio"] .border-dashed.text-center {
+  border-color: transparent;
+  background: none;
+}
+[data-theme-layout="studio"] .border-dashed.text-center > svg:first-child,
+[data-theme-layout="studio"] .border-dashed.text-center > span:first-child:has(> svg:only-child),
+[data-theme-layout="studio"] .border-dashed.text-center > div:first-child:has(> svg:only-child) {
+  display: none;
+}
+[data-theme-layout="studio"] .studio-xt-wide {
+  max-width: none;
+}

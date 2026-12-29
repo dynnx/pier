@@ -1,0 +1,35 @@
+// Studio look: Home.
+const studioHome: Record<string, string> = {
+  "studioHome.seasonEpisode": "Sezon {season}, Bölüm {episode}",
+  "studioHome.liveWatched": "Canlı, {ago} izlendi",
+  "Show labels and scores on Home posters": "Ana sayfa afişlerinde etiketleri ve puanları göster",
+  "studioHome.newEpisodesCaption": "İzlediğin dizilerden",
+  "studioHome.becauseYouWatched": "{title} izlediğin için",
+  "Because you finished it": "Bitirdiğin için",
+  "For this time of day": "Günün bu saati için",
+  "More for this time of day": "Günün bu saati için dahası",
+  "An easy start to the day": "Güne hafif bir başlangıç",
+  "A slow weekend morning": "Sakin bir hafta sonu sabahı",
+  "Short episodes for breakfast": "Kahvaltı için kısa bölümler",
+  "For the whole family": "Tüm aile için",
+  "An afternoon adventure": "Öğleden sonra macerası",
+  "Good films for tonight": "Bu akşam için iyi filmler",
+  "A series for the evening": "Akşam için bir dizi",
+  "Movie night": "Film gecesi",
+  "Shorter films for late": "Geç saatler için kısa filmler",
+  "Short episodes before bed": "Yatmadan önce kısa bölümler",
+  "Mysteries for a late night": "Gece geç saatler için gizemler",
+  "studioHome.becauseYouFinished": "{title} bittiği için",
+  "Anime This Season": "Bu sezonun animeleri",
+  "studioHome.comingUpCaption": "Önümüzdeki iki hafta içinde",
+  "New Releases": "Yeni çıkanlar",
+  "Coming Up": "Yaklaşanlar",
+  "studioHome.readingCaption": "Manga, kitaplar ve light novel'lar",
+  "studioHome.pauseSlideshow": "Slayt gösterisini duraklat",
+  "studioHome.playSlideshow": "Slayt gösterisini oynat",
+  "studioHome.liveInContinue": "İzlemeye Devam Et'te canlı TV",
+  "studioHome.liveInContinueHint":
+    "Son bir günde izlediğin canlı kanalları gösterir. Yalnızca filmleri ve dizileri tutmak için kapat.",
+};
+
+export default studioHome;

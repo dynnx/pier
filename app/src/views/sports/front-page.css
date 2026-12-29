@@ -1,0 +1,192 @@
+/* The plain lists of games on the Sports front page. The rest of the page is in page/page.css. */
+.sports-hub .sh-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.sfp-live {
+  color: var(--color-danger);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sfp-live::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.12em;
+}
+/* A hair of light around a logo: the dark blue ones are lost on a dark page without it. */
+.sports-hub .sfp-list .sh-team-logo img {
+  background: transparent;
+  filter: drop-shadow(0 0 0.6px color-mix(in srgb, var(--color-ink) 70%, transparent));
+}
+
+.sfp-section {
+  margin-bottom: 36px;
+  min-width: 0;
+}
+.sfp-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 36px;
+  margin-bottom: 6px;
+}
+.sfp-head h2 {
+  margin-inline-end: auto;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.sfp-more {
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--color-ink-muted);
+  transition: color 0.15s ease;
+}
+.sfp-more:hover {
+  color: var(--color-ink);
+}
+.sfp-more {
+  margin-top: 6px;
+}
+
+.sfp-multiview {
+  margin-bottom: 16px;
+}
+
+.sfp-list > li {
+  border-top: 1px solid var(--color-edge-soft);
+}
+.sfp-list > li:first-child {
+  border-top-color: transparent;
+}
+.sfp-game {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) minmax(96px, auto) minmax(0, 1fr) minmax(120px, 200px);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 0;
+  text-align: start;
+  font-size: 14px;
+  transition: background 0.15s ease;
+}
+.sfp-game:hover {
+  background: var(--color-surface);
+}
+.sports-hub .sfp-game:focus-visible {
+  outline-offset: -2px;
+}
+.sfp-when {
+  font-size: 13px;
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sfp-side {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.sfp-game > .sfp-side:nth-child(2):not(.sfp-event) {
+  flex-direction: row-reverse;
+}
+.sfp-event {
+  grid-column: 2 / 5;
+}
+.sports-hub .sfp-side .sh-team-logo {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+.sfp-side strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+}
+.sfp-side strong small {
+  margin-inline-end: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-ink-subtle);
+}
+.sfp-side[data-behind] strong {
+  color: var(--color-ink-muted);
+}
+.sfp-score {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.sfp-score b {
+  font-weight: inherit;
+  white-space: nowrap;
+}
+.sfp-score b:first-child {
+  text-align: end;
+}
+.sfp-score i {
+  font-style: normal;
+  color: var(--color-ink-subtle);
+}
+.sfp-score > span {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-ink-subtle);
+}
+.sfp-meta {
+  overflow: hidden;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--color-ink-subtle);
+}
+
+@container (max-width: 900px) {
+  .sfp-game {
+    grid-template-columns: 124px minmax(0, 1fr) minmax(72px, auto) minmax(0, 1fr) 92px;
+    gap: 10px;
+  }
+}
+@container (max-width: 720px) {
+  .sfp-game {
+    grid-template-columns: 92px minmax(0, 1fr) 72px minmax(0, 1fr);
+  }
+  .sfp-meta {
+    display: none;
+  }
+  .sfp-event {
+    grid-column: 2 / -1;
+  }
+}
+@container (max-width: 620px) {
+  .sfp-game {
+    grid-template-columns: 84px minmax(0, 1fr) 52px minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sfp-game,
+  .sfp-more {
+    transition: none;
+  }
+}

@@ -1,0 +1,186 @@
+// Drawn for Pier. A mark stands in for an add-on that brings no picture of its own, so each is one
+// plain shape on one flat colour and none of them means anything.
+export type Mark = { name: string; ground: string; ink: string; shape: string };
+
+export const MARKS: readonly Mark[] = [
+  {
+    name: "waves",
+    ground: "#0c6b64",
+    ink: "#d3f5ea",
+    shape: '<path d="M9 20q5-7 10 0t10 0 10 0M9 30q5-7 10 0t10 0 10 0" class="s" stroke-width="4.5"/>',
+  },
+  {
+    name: "dots",
+    ground: "#e9762b",
+    ink: "#fff6ea",
+    shape: '<circle cx="24" cy="24" r="5.5"/><g transform="rotate(0 24 24)"><circle cx="24" cy="11" r="3.3"/></g><g transform="rotate(60 24 24)"><circle cx="24" cy="11" r="3.3"/></g><g transform="rotate(120 24 24)"><circle cx="24" cy="11" r="3.3"/></g><g transform="rotate(180 24 24)"><circle cx="24" cy="11" r="3.3"/></g><g transform="rotate(240 24 24)"><circle cx="24" cy="11" r="3.3"/></g><g transform="rotate(300 24 24)"><circle cx="24" cy="11" r="3.3"/></g>',
+  },
+  {
+    name: "spark",
+    ground: "#172747",
+    ink: "#f7e8b4",
+    shape: '<path d="M24 7C25.500 18 30 22.500 41 24C30 25.500 25.500 30 24 41C22.500 30 18 25.500 7 24C18 22.500 22.500 18 24 7z"/>',
+  },
+  {
+    name: "asterisk",
+    ground: "#e6532c",
+    ink: "#fff3e4",
+    shape: '<g transform="rotate(0 24 24)"><rect x="21.2" y="8" width="5.6" height="32" rx="2.8" /></g><g transform="rotate(120 24 24)"><rect x="21.2" y="8" width="5.6" height="32" rx="2.8" /></g><g transform="rotate(240 24 24)"><rect x="21.2" y="8" width="5.6" height="32" rx="2.8" /></g>',
+  },
+  {
+    name: "peaks",
+    ground: "#2f8344",
+    ink: "#f3f4d8",
+    shape: '<path d="M8 36L14 20l5 9 6-18 6 17 4-8 6 16z"/>',
+  },
+  {
+    name: "moons",
+    ground: "#dbe7f7",
+    ink: "#1f56ad",
+    shape: '<circle cx="17.5" cy="24" r="8.5"/><circle cx="30.500" cy="24" r="7" class="s" stroke-width="3.200"/>',
+  },
+  {
+    name: "sine",
+    ground: "#10294a",
+    ink: "#6fd3e0",
+    shape: '<path d="M8 24C12 8 18 8 24 24S36 40 40 24" class="s" stroke-width="5"/>',
+  },
+  {
+    name: "hills",
+    ground: "#66753a",
+    ink: "#f5f0da",
+    shape: '<path d="M6 36L18 14l7 12 4-6 13 16z"/>',
+  },
+  {
+    name: "three",
+    ground: "#17171a",
+    ink: "#e2453d",
+    shape: '<circle cx="24" cy="16" r="6.5"/><circle cx="15" cy="31" r="6.5"/><circle cx="33" cy="31" r="6.5"/>',
+  },
+  {
+    name: "star",
+    ground: "#20406f",
+    ink: "#fff",
+    shape: '<path d="M24 8l4.700 10.700L40 20l-8.500 7.700L34 39l-10-6-10 6 2.500-11.300L8 20l11.300-1.300z"/>',
+  },
+  {
+    name: "flower",
+    ground: "#f5d5da",
+    ink: "#cf3d5c",
+    shape: '<g transform="rotate(0 24 24)"><path d="M24 24C16 19 16 10 20.500 8.500L24 11.500 27.500 8.500C32 10 32 19 24 24z"/></g><g transform="rotate(72 24 24)"><path d="M24 24C16 19 16 10 20.500 8.500L24 11.500 27.500 8.500C32 10 32 19 24 24z"/></g><g transform="rotate(144 24 24)"><path d="M24 24C16 19 16 10 20.500 8.500L24 11.500 27.500 8.500C32 10 32 19 24 24z"/></g><g transform="rotate(216 24 24)"><path d="M24 24C16 19 16 10 20.500 8.500L24 11.500 27.500 8.500C32 10 32 19 24 24z"/></g><g transform="rotate(288 24 24)"><path d="M24 24C16 19 16 10 20.500 8.500L24 11.500 27.500 8.500C32 10 32 19 24 24z"/></g>',
+  },
+  {
+    name: "lotus",
+    ground: "#c0312f",
+    ink: "#fff3e6",
+    shape: '<path d="M24 10c6 7 7 14 0 24c-7-10-6-17 0-24z"/><path d="M8 19c9 1 13 6 14 17C12 35 8 28 8 19zM40 19c-9 1-13 6-14 17c10-1 14-8 14-17z"/>',
+  },
+  {
+    name: "tulip",
+    ground: "#16243a",
+    ink: "#ea5145",
+    shape: '<path d="M24 8c4 4 6 8 6 12 2-3 4-5 6-6 1 10-2 18-12 18S11 24 12 14c2 1 4 3 6 6 0-4 2-8 6-12z"/><rect x="22.3" y="31" width="3.4" height="9" rx="1.7" />',
+  },
+  {
+    name: "rings",
+    ground: "#1f69c8",
+    ink: "#fff",
+    shape: '<circle cx="18" cy="24" r="8.500" class="s" stroke-width="4"/><circle cx="30" cy="24" r="8.500" class="s" stroke-width="4"/>',
+  },
+  {
+    name: "planet",
+    ground: "#143550",
+    ink: "#79d6c4",
+    shape: '<circle cx="24" cy="24" r="8.5"/><ellipse cx="24" cy="24" rx="17" ry="5.500" class="s" stroke-width="3" transform="rotate(-22 24 24)"/>',
+  },
+  {
+    name: "surf",
+    ground: "#66c4d6",
+    ink: "#12323d",
+    shape: '<path d="M6 38C6 20 18 9 31 11C38 12 41 18 39 23C37 19 32 18 29 21C25 25 28 33 42 38z"/>',
+  },
+  {
+    name: "target",
+    ground: "#2f5bd3",
+    ink: "#fff",
+    shape: '<circle cx="24" cy="24" r="13.500" class="s" stroke-width="4"/><circle cx="24" cy="24" r="5.5"/>',
+  },
+  {
+    name: "boat",
+    ground: "#3a7fb8",
+    ink: "#fff",
+    shape: '<path d="M7 26h34l-7 11H14zM23 9v14H11zM26 13l9 10h-9z"/>',
+  },
+  {
+    name: "sun",
+    ground: "#eeeae0",
+    ink: "#c8302e",
+    shape: '<circle cx="24" cy="24" r="9"/><g transform="rotate(0 24 24)"><rect x="22.2" y="7" width="3.6" height="5" rx="1.8" /></g><g transform="rotate(45 24 24)"><rect x="22.2" y="7" width="3.6" height="5" rx="1.8" /></g><g transform="rotate(90 24 24)"><rect x="22.2" y="7" width="3.6" height="5" rx="1.8" /></g><g transform="rotate(135 24 24)"><rect x="22.2" y="7" width="3.6" height="5" rx="1.8" /></g><g transform="rotate(180 24 24)"><rect x="22.2" y="7" width="3.6" height="5" rx="1.8" /></g><g transform="rotate(225 24 24)"><rect x="22.2" y="7" width="3.6" height="5" rx="1.8" /></g><g transform="rotate(270 24 24)"><rect x="22.2" y="7" width="3.6" height="5" rx="1.8" /></g><g transform="rotate(315 24 24)"><rect x="22.2" y="7" width="3.6" height="5" rx="1.8" /></g>',
+  },
+  {
+    name: "tiles",
+    ground: "#d5e58a",
+    ink: "#29502f",
+    shape: '<g transform="rotate(0 24 24)"><rect x="19.5" y="8" width="9" height="9" rx="1.5" transform="rotate(45 24 12.500)"/></g><g transform="rotate(90 24 24)"><rect x="19.5" y="8" width="9" height="9" rx="1.5" transform="rotate(45 24 12.500)"/></g><g transform="rotate(180 24 24)"><rect x="19.5" y="8" width="9" height="9" rx="1.5" transform="rotate(45 24 12.500)"/></g><g transform="rotate(270 24 24)"><rect x="19.5" y="8" width="9" height="9" rx="1.5" transform="rotate(45 24 12.500)"/></g><rect x="19.5" y="19.5" width="9" height="9" rx="1.5" transform="rotate(45 24 24)"/>',
+  },
+  {
+    name: "eight",
+    ground: "#11645a",
+    ink: "#f0ca6b",
+    shape: '<rect x="13" y="13" width="22" height="22" rx="1" /><rect x="13" y="13" width="22" height="22" rx="1" transform="rotate(45 24 24)"/>',
+  },
+  {
+    name: "leaf",
+    ground: "#23403a",
+    ink: "#f4ead2",
+    shape: '<path d="M39 8C24 9 13 18 12 32L8 40l3 1 4-6c14 0 21-9 22-18l-5 1 6-5c.700-2 1-3.500 1-5z"/>',
+  },
+  {
+    name: "ribbon",
+    ground: "#f3ecdd",
+    ink: "#cf4630",
+    shape: '<path d="M9 30C13 8 20 8 18 24S24 40 28 22S38 14 39 30" class="s" stroke-width="4.2"/>',
+  },
+  {
+    name: "cloud",
+    ground: "#76b8e4",
+    ink: "#fff",
+    shape: '<path d="M15 35a8 8 0 0 1-1-16a11 11 0 0 1 21-1a8.600 8.600 0 0 1-1 17z"/>',
+  },
+  {
+    name: "fan",
+    ground: "#d9d0bd",
+    ink: "#7c2f3b",
+    shape: '<path d="M24 38L6 20C15 8 33 8 42 20z"/><path d="M24 38L15 13M24 38L24 11M24 38L33 13" stroke="#d9d0bd" stroke-width="1.800"/>',
+  },
+  {
+    name: "ring",
+    ground: "#168a93",
+    ink: "#fff",
+    shape: '<path d="M34 14A14 14 0 1 0 38 24" class="s" stroke-width="5.5"/>',
+  },
+  {
+    name: "rocket",
+    ground: "#e84a86",
+    ink: "#fff6e8",
+    shape: '<path d="M24 7c6 5 8 12 7 20l6 7-8-1-5 4-5-4-8 1 6-7c-1-8 1-15 7-20z"/>',
+  },
+  {
+    name: "sprout",
+    ground: "#4a7439",
+    ink: "#eef3d2",
+    shape: '<path d="M24 41V12" class="s" stroke-width="3.2"/><path d="M24 7c4 4 4 7 0 10c-4-3-4-6 0-10zM25 24c1-6 5-8 11-8c0 6-4 9-11 8zM23 24c-1-6-5-8-11-8c0 6 4 9 11 8zM25 34c1-6 5-8 11-8c0 6-4 9-11 8zM23 34c-1-6-5-8-11-8c0 6 4 9 11 8z"/>',
+  },
+  {
+    name: "clover",
+    ground: "#c93f59",
+    ink: "#fff0ea",
+    shape: '<g transform="rotate(45 24 24)"><circle cx="24" cy="15" r="6.5"/></g><g transform="rotate(135 24 24)"><circle cx="24" cy="15" r="6.5"/></g><g transform="rotate(225 24 24)"><circle cx="24" cy="15" r="6.5"/></g><g transform="rotate(315 24 24)"><circle cx="24" cy="15" r="6.5"/></g>',
+  },
+  {
+    name: "bird",
+    ground: "#d6dce3",
+    ink: "#46586c",
+    shape: '<path d="M8 12c8 0 12 3 15 8 2-4 5-6 10-6l7 4-6 2c0 11-7 17-17 17l-9 4 5-8c-4-5-5-12-5-21z"/>',
+  },
+];

@@ -1,0 +1,153 @@
+import { useEffect, useState } from "react";
+import type { Meta } from "@/lib/cinemeta";
+import type { LibraryItem } from "@/lib/stremio";
+
+export type BpFocusPayload = { meta: Meta; cwItem?: LibraryItem };
+
+let current: Meta | null = null;
+let currentCw: LibraryItem | null = null;
+let pinned = false;
+let locked = false;
+const OPENED_MAX = 30;
+const opened = new Map<string, Meta>();
+const subs = new Set<(m: Meta | null) => void>();
+const registry = new WeakMap<HTMLElement, BpFocusPayload>();
+
+const busTrace: string[] = [];
+
+function note(op: string, m: Meta | null): void {
+  if (busTrace.length > 60) busTrace.shift();
+  busTrace.push(`${op} ${m ? m.name : "null"} pinned=${pinned} locked=${locked}`);
+}
+
+if (typeof window !== "undefined") {
+  (window as unknown as { __bpMeta?: () => unknown }).__bpMeta = () => ({
+    current: current ? { id: current.id, name: current.name } : null,
+    pinned,
+    locked,
+    trace: [...busTrace],
+  });
+}
+
+function emit(m: Meta | null): void {
+  for (const fn of subs) fn(m);
+}
+
+export function registerBpTarget(el: HTMLElement | null, payload: BpFocusPayload): void {
+  if (el) registry.set(el, payload);
+}
+
+export function publishBpTarget(el: HTMLElement | null): void {
+  if (locked || !el) return;
+  const payload = registry.get(el);
+  if (!payload) return;
+  publishBpMeta(payload.meta, payload.cwItem ?? null);
+}
+
+export function publishBpMeta(m: Meta | null, cwItem?: LibraryItem | null): void {
+  note("publish", m);
+  if (locked) return;
+  pinned = m !== null;
+  currentCw = m ? (cwItem ?? null) : null;
+  if (current?.id === m?.id) return;
+  current = m;
+  emit(m);
+}
+
+export function seedBpMeta(m: Meta | null, cwItem?: LibraryItem | null): void {
+  note("seed", m);
+  if (pinned || !m || current?.id === m.id) return;
+  currentCw = cwItem ?? null;
+  current = m;
+  emit(m);
+}
+
+/** A card that found its picture after it took the ring hands it to the page behind it. */
+export function refreshBpMeta(m: Meta): void {
+  if (locked || current?.id !== m.id || current.background || !m.background) return;
+  note("refresh", m);
+  current = m;
+  emit(m);
+}
+
+// A detail page owns its backdrop. Without this, focusing a recommendation
+// card republishes that meta and the hero swaps to the wrong title.
+export function lockBpMeta(m: Meta | null): void {
+  locked = false;
+  if (m?.id && m.name) {
+    opened.delete(m.id);
+    opened.set(m.id, m);
+    if (opened.size > OPENED_MAX) opened.delete(opened.keys().next().value!);
+  }
+  publishBpMeta(m);
+  locked = m !== null;
+}
+
+export function forceBpMeta(m: Meta | null): void {
+  locked = false;
+  publishBpMeta(m);
+}
+
+export function unlockBpMeta(): void {
+  locked = false;
+}
+
+export function unpinBpMeta(): void {
+  note("unpin", null);
+  locked = false;
+  pinned = false;
+}
+
+/** For pages whose items are not titles: the quick panel must not offer the last one seen. */
+export function useBpNoTitle(): void {
+  useEffect(() => {
+    unpinBpMeta();
+    forceBpMeta(null);
+  }, []);
+}
+
+export function readBpMeta(): Meta | null {
+  return current;
+}
+
+/**
+ * What is known of a title: the card it was opened from, or its own page from before. Back from a
+ * page without titles has no card any more, and no provider answers for an AniList number.
+ */
+export function bpMetaOf(id: string): Meta | null {
+  return current?.id === id ? current : (opened.get(id) ?? null);
+}
+
+/** The next person gets nothing of what this one opened. */
+export function forgetBpTitles(): void {
+  opened.clear();
+}
+
+export function readBpCwItem(): LibraryItem | null {
+  return currentCw && currentCw._id === current?.id ? currentCw : null;
+}
+
+export function useBpFocusedMeta(settleMs = 0): Meta | null {
+  const [meta, setMeta] = useState<Meta | null>(current);
+
+  useEffect(() => {
+    if (settleMs <= 0) {
+      subs.add(setMeta);
+      setMeta(current);
+      return () => void subs.delete(setMeta);
+    }
+    let timer = 0;
+    const onChange = (m: Meta | null) => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setMeta(m), settleMs);
+    };
+    subs.add(onChange);
+    setMeta(current);
+    return () => {
+      window.clearTimeout(timer);
+      subs.delete(onChange);
+    };
+  }, [settleMs]);
+
+  return meta;
+}

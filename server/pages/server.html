@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#111214" />
+    <title>Pier Server</title>
+    <link rel="icon" href="/tab.png" />
+    <link rel="stylesheet" href="/pages.css" />
+  </head>
+  <body>
+    <main class="wide">
+      <h1>Pier Server</h1>
+      <p>Settings, profiles and keys are saved on this server, so every browser that signs in has them.</p>
+      <a class="button" href="/">Back to Pier</a>
+      <section>
+        <h2>Status</h2>
+        <dl>
+          <dt>Version</dt>
+          <dd id="version">…</dd>
+          <dt>ffmpeg</dt>
+          <dd id="ffmpeg">…</dd>
+          <dt>Converting now</dt>
+          <dd id="converting">…</dd>
+          <dt>Saved items</dt>
+          <dd id="saved">…</dd>
+        </dl>
+      </section>
+      <section id="updates">
+        <h2>Updates</h2>
+        <p id="upd-line">…</p>
+        <p id="upd-error" class="warn" hidden></p>
+        <div class="row" role="group" aria-label="Update channel">
+          <button id="ch-public" type="button" aria-pressed="false">Public</button>
+          <button id="ch-beta" type="button" aria-pressed="false">Beta</button>
+        </div>
+        <p class="small">Beta gets new things first. They may break more often.</p>
+        <label class="check"><input id="upd-auto" type="checkbox" /> <span>Install updates by itself</span></label>
+        <div class="row">
+          <button id="upd-check" type="button">Check now</button>
+          <button id="upd-apply" type="button" hidden>Install</button>
+          <button id="upd-cancel" type="button" hidden>Don't install</button>
+        </div>
+        <details id="upd-notes" hidden>
+          <summary>What's new</summary>
+          <div class="notes" id="upd-notes-text"></div>
+          <a id="upd-link" href="#" target="_blank" rel="noreferrer">See it on GitHub</a>
+        </details>
+        <p class="small" id="upd-how">Installing is done by the update script on the server: <code>scripts\self-update.ps1</code> on Windows, <code>scripts/self-update.sh</code> elsewhere. Run it every hour to update by itself (README, Update).</p>
+        <p class="small" id="upd-when"></p>
+      </section>
+      <section id="episodes" hidden>
+        <h2>New episodes</h2>
+        <label class="check"><input id="ep-on" type="checkbox" /> <span>Save new episodes when Pier is closed</span></label>
+        <p class="small" id="ep-line"></p>
+      </section>
+      <section>
+        <h2>Change password</h2>
+        <p id="fixed" hidden>The password is set with HARBOR_PASSWORD on the server. Change it there.</p>
+        <form id="change">
+          <p>Every other browser has to sign in again, and every paired iPhone has to be paired again.</p>
+          <label><span>Current password</span><input id="old" type="password" autocomplete="current-password" required /></label>
+          <label><span>New password</span><input id="new" type="password" autocomplete="new-password" minlength="8" required /></label>
+          <button>Change password</button>
+        </form>
+      </section>
+      <section>
+        <h2>Discord</h2>
+        <p>Questions or ideas? Join <a href="https://discord.gg/XyCFpTjRcE" target="_blank" rel="noopener noreferrer">PIER Community on Discord</a>.</p>
+      </section>
+      <section>
+        <h2>Sign out</h2>
+        <p>Nothing is deleted. Your settings stay on the server.</p>
+        <div class="row">
+          <button id="out">Sign out here</button>
+          <button id="out-all">Sign out everywhere</button>
+        </div>
+      </section>
+      <div class="say" id="say" role="status"></div>
+    </main>
+    <script type="module" src="/server.js"></script>
+  </body>
+</html>

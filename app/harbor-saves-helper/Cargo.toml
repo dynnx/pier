@@ -1,0 +1,26 @@
+[package]
+name = "pier-saves-helper"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Pier's game save backups for another app of the same person: JSON lines over stdin and stdout."
+
+[dependencies]
+harbor-saves = { path = "../harbor-saves" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = { version = "0.36", default-features = false, features = ["system"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_System_Com",
+  "Win32_System_Registry",
+  "Win32_UI_Shell",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

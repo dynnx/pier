@@ -1,0 +1,188 @@
+import type { PluginKind, PluginView } from "@/lib/plugins";
+import { pluginErrorCode } from "@/lib/streams/plugins";
+
+type T = (key: string, vars?: Record<string, string | number>) => string;
+
+// The layer that runs Android extensions answers with its own sentence when it cannot start.
+// Recognising it keeps a missing runtime from reading as a plugin fault.
+const RUNTIME_GONE = /java runtime|HARBOR_JAVA|extension runtime is missing|extension bridge/i;
+
+function runtimeMissingText(t: T): string {
+  return t(
+    "Pier could not start the runtime that Android extensions need. Reinstall Pier, or install Java 17 or newer, then try again.",
+  );
+}
+
+export function errorText(t: T, e: unknown): string {
+  const code = pluginErrorCode(e);
+  const detail = e instanceof Error ? e.message : String(e);
+  if (code === "no-runtime" || RUNTIME_GONE.test(detail)) return runtimeMissingText(t);
+  switch (code) {
+    case "installation-disabled":
+      return t(
+        "Plugins are disabled for this installation. Use Modify installation in Settings to enable them.",
+      );
+    case "not-supported":
+      return t(detail);
+    case "only-https":
+      return t("Only https links are accepted.");
+    case "no-answer":
+    case "fetch-failed":
+      return t("That link did not answer.");
+    case "not-a-repo":
+    case "ebook-repo":
+      return t(
+        "This does not look like a plugin repository. Pier reads its own plugin manifests, provider-script manifests and Android extension repositories.",
+      );
+    case "manga-repo":
+      return t("This is a manga repository. Add it from the Manga page.");
+    case "stremio-addon":
+      return t("This is a Stremio addon manifest. Add it from the Addons page instead.");
+    case "android-extensions":
+      return t(
+        "That is an app link, not a web address. Open the repository in a browser and paste the https link to its JSON file.",
+      );
+    case "desktop-only":
+      return t("This kind of extension can only be installed in the desktop app.");
+    case "install-failed":
+      return t("Could not install: {error}", { error: detail });
+    case "already-added":
+      return detail && detail !== code
+        ? t("You already have this list: {name}", { name: detail })
+        : t("Already added.");
+    case "not-stream-plugin":
+      return t("Not a stream plugin: it exports no getStreams or streams function.");
+    case "too-large":
+      return t("File is larger than 2 MB.");
+    case "checksum":
+      return t("Checksum did not match the manifest.");
+    case "start-failed":
+      return t("Could not start: {error}", { error: detail });
+    default:
+      return t("Failed: {error}", { error: detail });
+  }
+}
+
+/** Said once about a list, so nobody looks for an extension that was left out of it. */
+export function skippedText(t: T, count: number): string {
+  return count === 1
+    ? t("1 more in that list is made in a way Pier can't run.")
+    : t("{count} more in that list are made in a way Pier can't run.", { count });
+}
+
+const FORMAT_LABELS: Record<string, string> = {
+  "provider-script": "Script",
+  "android-extension": "Android",
+  "seanime-stream": "Seanime",
+  "seanime-torrent": "Seanime",
+  sora: "Sora",
+  seanime: "Seanime",
+  lnreader: "LNReader",
+  aidoku: "Aidoku",
+};
+
+export function formatLabel(t: T, format: string): string | null {
+  return FORMAT_LABELS[format] ? t(FORMAT_LABELS[format]) : null;
+}
+
+/** What a row of a mixed Seanime list gives, as the list itself says only "Streams". */
+export function entryKindLabel(t: T, format: string): string | null {
+  if (format === "seanime-manga") return t("Manga");
+  if (format === "seanime-torrent") return t("Torrents");
+  return null;
+}
+
+export function kindLabel(t: T, kind: PluginKind): string {
+  if (kind === "stream") return t("Streams");
+  if (kind === "manga") return t("Manga");
+  return t("Books");
+}
+
+export type StateCopy = { desc: string | null; warn: string | null; lock: string | null };
+
+/** What an HTTP status in an extension's own words says about the site, whoever wrote them. */
+const STATUS =
+  /(?:http|status|code|failed|error|returned|responded|said)\D{0,20}?([45]\d\d)(?!\d)/i;
+const BROWSER_ONLY =
+  /desktop chrome browser|cloudflare|\b(?:re|h)?captcha\b|you have been blocked|blocks apps|just a moment/i;
+const UNREACHABLE =
+  /^no connection|enotfound|econnrefused|econnreset|dns error|failed to fetch|fetch failed|error sending request|network ?error|connection (?:refused|reset|closed)/i;
+
+/** A fault that lies with the site rather than with the extension, in one plain line. */
+export function siteProblemText(t: T, words: string): string | null {
+  // An address can hold "http" and any number, neither of which is an answer.
+  const error = words.replace(/\bhttps?:\/\/\S+/gi, "");
+  if (BROWSER_ONLY.test(error))
+    return t("The site blocks apps and only lets web browsers in, so Pier can't use it.");
+  const status = Number(STATUS.exec(error)?.[1]);
+  if ([401, 403, 429, 451].includes(status)) return t("The site refused Pier's request.");
+  if (status >= 500 || UNREACHABLE.test(error)) return t("The site is down or can't be reached.");
+  if (status === 404 || status === 410)
+    return t("The site has changed. This extension may need an update.");
+  return null;
+}
+
+/** Why an empty answer was empty, when a reason was named. */
+export function outageText(t: T, reason: string): string {
+  return siteProblemText(t, reason) ?? reason;
+}
+
+export function healthErrorText(t: T, error: string): string {
+  if (RUNTIME_GONE.test(error)) return runtimeMissingText(t);
+  const site = siteProblemText(t, error);
+  if (site) return site;
+  const timeout = /timed out/i.exec(error);
+  if (timeout) {
+    const secs = /(\d+)\s*(?:ms|s)/.exec(error);
+    return t("Timed out after {n} seconds.", {
+      n: secs ? Math.round(Number(secs[1]) / (error.includes("ms") ? 1000 : 1)) || 30 : 30,
+    });
+  }
+  if (/did not start|initError|not-stream-plugin|SyntaxError/i.test(error)) {
+    return t("Could not start: {error}", { error });
+  }
+  return t("Stopped with: {error}", { error });
+}
+
+export function stateCopy(t: T, p: PluginView): StateCopy {
+  switch (p.state) {
+    case "incompatible":
+      return {
+        desc: null,
+        warn: null,
+        lock: (p.error ?? "").startsWith("min:")
+          ? t("Needs Pier {version} or newer.", { version: (p.error ?? "").slice(4) })
+          : t("This file is not a stream plugin."),
+      };
+    case "repo-disabled":
+      return { desc: null, warn: null, lock: t("Turned off by its repository.") };
+    case "hidden-adult":
+      return { desc: null, warn: null, lock: t("Hidden by parental controls") };
+    case "unlisted":
+      return { desc: null, warn: t("No longer listed by its repository."), lock: null };
+    case "files-changed":
+      return {
+        desc: null,
+        warn: t("Plugin files changed on disk. Reinstall it from its repository."),
+        lock: null,
+      };
+    case "auto-paused":
+      return {
+        desc: null,
+        // The plugin is still switched on: the pause is Harbor standing it down. The row offers the
+        // retry, so this says what happened and leaves the action to the button beside it.
+        warn: t("Stopped after {n} failures.", { n: 3 }),
+        lock: null,
+      };
+    case "error":
+      return { desc: null, warn: p.error ? healthErrorText(t, p.error) : null, lock: null };
+    case "update":
+      return {
+        desc: t("v{version} available", { version: p.updateVersion ?? "" }),
+        warn: null,
+        lock: null,
+      };
+    default:
+      return { desc: null, warn: null, lock: null };
+  }
+}

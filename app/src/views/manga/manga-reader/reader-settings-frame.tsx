@@ -1,0 +1,155 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { useIsStudio } from "@/chrome/studio/use-studio";
+import { X } from "lucide-react";
+import { useT } from "@/lib/i18n";
+
+// The drawings are white with orange: turned over for light themes, keeping the orange.
+export const ON_LIGHT = "[html[data-theme-mode=light]_&]:[filter:invert(1)_hue-rotate(180deg)]";
+
+export type ReaderSettingsCategory<T extends string> = {
+  id: T;
+  label: string;
+  icon?: string;
+  glyph?: ReactNode;
+};
+
+export function ReaderSettingsFrame<T extends string>({
+  categories,
+  category,
+  onCategory,
+  onClose,
+  direction,
+  children,
+}: {
+  categories: ReaderSettingsCategory<T>[];
+  category: T;
+  onCategory: (category: T) => void;
+  onClose: () => void;
+  direction?: "ltr" | "rtl";
+  children: ReactNode;
+}) {
+  const [shown, setShown] = useState(false);
+  const [closing, setClosing] = useState(false);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setShown(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(onClose, 180);
+    return () => window.clearTimeout(timer);
+  }, [closing, onClose]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setClosing(true);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  const visible = shown && !closing;
+  const studio = useIsStudio();
+  const t = useT();
+  if (studio)
+    return (
+      <>
+        <div aria-hidden onClick={() => setClosing(true)} className="fixed inset-0 z-[87]" />
+        <div
+          dir={direction}
+          data-reader-panel
+          data-reader-keyboard-overlay
+          role="dialog"
+          aria-label={t("Reader settings")}
+          className={`studio-reader-popover fixed end-3 top-14 z-[88] flex max-h-[calc(100vh-5rem)] w-fit min-w-[340px] max-w-[min(620px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border border-edge bg-surface text-ink shadow-[0_24px_70px_-20px_rgba(0,0,0,0.85)] transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${visible ? "scale-100 opacity-100" : "scale-[0.96] opacity-0"}`}
+        >
+          <div className="flex shrink-0 items-start gap-2 border-b border-edge px-3 py-2.5">
+            <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+              {categories.map((item) => {
+                const on = category === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-tv-nav-cell
+                    onClick={() => onCategory(item.id)}
+                    onMouseDown={(event) => event.preventDefault()}
+                    aria-pressed={on}
+                    className={`h-7 shrink-0 rounded-full px-3 text-[12.5px] font-medium transition-colors duration-150 ${on ? "bg-white text-[#0f0f0f]" : "bg-elevated text-ink-muted hover:bg-raised hover:text-ink"}`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              aria-label={t("Close panel")}
+              onClick={() => setClosing(true)}
+              onMouseDown={(event) => event.preventDefault()}
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-ink-muted transition-colors duration-150 hover:bg-raised hover:text-ink"
+            >
+              <X size={15} />
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+            <div key={category} className="studio-anim-fade-in">
+              {children}
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  return (
+    <>
+      <div
+        aria-hidden
+        onClick={() => setClosing(true)}
+        className={`fixed inset-0 z-[87] bg-black/45 backdrop-blur-[2px] transition-opacity duration-200 ease-out ${visible ? "opacity-100" : "opacity-0"}`}
+      />
+      <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[88] flex flex-col items-center px-4">
+        <div
+          dir={direction}
+          data-reader-panel
+          style={{ transformOrigin: "bottom center" }}
+          className={`pointer-events-auto w-fit max-w-full overflow-hidden rounded-3xl border border-edge-soft bg-raised/95 shadow-[0_24px_60px_-16px_rgba(0,0,0,0.75)] backdrop-blur-2xl transition-all duration-200 ease-out ${visible ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-[0.96] opacity-0"}`}
+        >
+          <div className="border-b border-edge-soft/70 px-6 py-4">
+            <div key={category} className="reader-tab-in">
+              {children}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-stretch gap-1 px-3 py-2.5">
+            {categories.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onCategory(item.id)}
+                onMouseDown={(event) => event.preventDefault()}
+                aria-pressed={category === item.id}
+                className={`flex min-w-[68px] flex-1 flex-col items-center gap-1 rounded-2xl px-2 py-2 transition duration-150 active:scale-[0.94] ${category === item.id ? "bg-accent/15" : "hover:bg-elevated/70"}`}
+              >
+                <span
+                  className={`grid h-[26px] w-[26px] place-items-center transition ${category === item.id ? "opacity-100" : "opacity-65"}`}
+                >
+                  {item.glyph ?? (
+                    <img
+                      src={`/reader-icons/${item.icon}.png`}
+                      alt=""
+                      className={`h-full w-full object-contain ${ON_LIGHT}`}
+                    />
+                  )}
+                </span>
+                <span
+                  className={`text-[10.5px] font-medium ${category === item.id ? "text-accent" : "text-ink-muted"}`}
+                >
+                  {item.label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

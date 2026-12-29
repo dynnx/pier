@@ -1,0 +1,1 @@
+import{j as u}from"./context-EqFKcJeb.js";import{bU as x,cN as a}from"./hub-runtime-CeD0ufPP.js";function i({meta:t,membership:n,...o}){const{open:e}=x(),s=a(()=>({kind:"meta",meta:t,membership:n}));return u.jsx("button",{...o,ref:s,onContextMenu:r=>e(r,{kind:"meta",meta:t,membership:n})})}export{i as M};

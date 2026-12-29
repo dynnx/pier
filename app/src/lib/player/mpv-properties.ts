@@ -1,0 +1,134 @@
+import { invoke } from "@tauri-apps/api/core";
+import {
+  createSubtitleFpsCoordinator,
+  validateSubtitleFps,
+  type SubtitleFpsChoice,
+} from "./subtitle-fps";
+
+const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+let subtitleFpsGeneration = 0;
+
+async function readMpvNumber(name: string): Promise<number | null> {
+  if (!isTauri) return null;
+  try {
+    const value = await invoke<number | string>("mpv_get_property", { name });
+    if (value == null || value === "") return null;
+    const parsed = typeof value === "number" ? value : Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+async function readMpvBoolean(name: string): Promise<boolean | null> {
+  if (!isTauri) return null;
+  try {
+    const value = await invoke<boolean | number | string>("mpv_get_property", { name });
+    if (typeof value === "boolean") return value;
+    if (typeof value === "number") return value !== 0;
+    const normalized = value.trim().toLowerCase();
+    if (normalized === "yes" || normalized === "true" || normalized === "1") return true;
+    if (normalized === "no" || normalized === "false" || normalized === "0") return false;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** A property as mpv holds it now; null when there is no mpv to ask. */
+export async function readMpvProp(name: string): Promise<string | null> {
+  if (!isTauri) return null;
+  try {
+    const value = await invoke<number | string | null>("mpv_get_property", { name });
+    return value == null ? null : String(value);
+  } catch {
+    return null;
+  }
+}
+
+/** The playing embedded audio track as `0:a:N`'s N; mpv numbers a file's own audio tracks from 1 in stream order. */
+export async function readMpvEmbeddedAudioOrdinal(): Promise<number | null> {
+  if ((await readMpvBoolean("current-tracks/audio/external")) !== false) return null;
+  const id = await readMpvNumber("current-tracks/audio/id");
+  return id != null && Number.isInteger(id) && id >= 1 ? id - 1 : null;
+}
+
+export async function readMpvVideoFps(): Promise<number | null> {
+  const estimated = await readMpvNumber("estimated-vf-fps");
+  if (estimated != null && estimated > 0) return estimated;
+  const container = await readMpvNumber("container-fps");
+  return container != null && container > 0 ? container : null;
+}
+
+/** Shown = speed × written + delay. mpv counts the subtitles' FPS against the file's own. */
+export async function readMpvSubtitleSpeed(): Promise<number> {
+  const [fps, video, speed] = await Promise.all(
+    ["sub-fps", "container-fps", "sub-speed"].map(readMpvNumber),
+  );
+  return (fps && video ? fps / video : 1) * (speed || 1);
+}
+
+export async function readMpvSubtitleFps(): Promise<{
+  supported: boolean;
+  value: number | null;
+}> {
+  if ((await readMpvBoolean("idle-active")) !== false) {
+    return { supported: false, value: null };
+  }
+  await waitForMpvSubtitleFpsTransitions();
+  if ((await readMpvBoolean("idle-active")) !== false) {
+    return { supported: false, value: null };
+  }
+  const raw = await readMpvNumber("sub-fps");
+  if ((await readMpvBoolean("idle-active")) !== false) {
+    return { supported: false, value: null };
+  }
+  if (raw == null) return { supported: false, value: null };
+  if (raw === 0) return { supported: true, value: null };
+  const result = validateSubtitleFps(raw);
+  return result.ok ? { supported: true, value: result.value } : { supported: false, value: null };
+}
+
+async function writeMpvSubtitleFpsValue(value: number): Promise<void> {
+  if (!isTauri) throw new Error("mpv is unavailable outside the desktop player.");
+  await invoke("mpv_set_property", { name: "sub-fps", value });
+}
+
+const coordinator = createSubtitleFpsCoordinator({ writeFps: writeMpvSubtitleFpsValue });
+
+async function waitForMpvSubtitleFpsTransitions(): Promise<void> {
+  while (true) {
+    const generation = subtitleFpsGeneration;
+    await coordinator.whenSettled();
+    if (generation === subtitleFpsGeneration) return;
+  }
+}
+
+export async function writeMpvSubtitleFps(
+  choice: SubtitleFpsChoice,
+  generation: number,
+  isCurrent: () => boolean = () => true,
+): Promise<void> {
+  await coordinator.apply(choice, () => generation === subtitleFpsGeneration && isCurrent());
+}
+
+export async function resetMpvSubtitleFpsForTransition(
+  onResetError?: (error: unknown) => void,
+): Promise<void> {
+  invalidateMpvSubtitleFpsContext();
+  await coordinator.resetForTransition(onResetError);
+}
+
+export function markMpvSubtitleFpsSessionRecreated(): void {
+  invalidateMpvSubtitleFpsContext();
+  coordinator.markSessionRecreated();
+}
+
+export function invalidateMpvSubtitleFpsContext(): number {
+  subtitleFpsGeneration += 1;
+  return subtitleFpsGeneration;
+}
+
+export function getMpvSubtitleFpsGeneration(): number {
+  return subtitleFpsGeneration;
+}

@@ -1,0 +1,1550 @@
+import type HlsPlayer from "hls.js";
+import type MpegTs from "mpegts.js";
+import {
+  initialPlayerSnapshot,
+  type PlayerBridge,
+  type PlayerCapabilities,
+  type PlayerSnapshot,
+  type PlayerSource,
+  type TrackInfo,
+} from "../bridge";
+import { findShownCue, parseSubtitle } from "@/lib/subtitles/parser";
+import { decodeSubtitleBytes } from "@/lib/subtitles/encoding";
+import {
+  SubtitlePreparationError,
+  SUBTITLE_PREPARATION_LIMITS,
+  prepareSubtitle,
+} from "@/lib/subtitles/prepare";
+import { readNonNetworkSubtitleBytes } from "@/lib/subtitles/save-to-disk";
+import { stripSdhText } from "@/lib/subtitles/sdh-filter";
+import { subtitleTrackDownloadHeaders } from "@/lib/subtitles/provider-auth";
+import { takePreparedSubtitle } from "@/lib/subtitles/prepared-registry";
+import { clearPendingSub, markPendingSub } from "@/lib/subtitles/pending-subs";
+import {
+  clearTranslationJobs,
+  createSubtitleTranslationQueue,
+  isTranslationPendingError,
+  registerTranslationJob,
+  type PendingSubtitleTranslation,
+} from "@/lib/subtitles/translation-jobs";
+import { markAddedSub } from "@/lib/subtitles/added-subs";
+import { generatedOfferLanguageCode } from "@/lib/subtitles/language";
+import type { SubTrack } from "./types";
+import type { SubtitleLoadMetadata } from "@/lib/subtitles/types";
+import { bufferedAhead, keepTracks, readAudioTracks, videoAudio } from "./audio-tracks";
+import { createExoVideo, exoAvailable, isExoVideo } from "../exo-video";
+import { guardMedia } from "../guard";
+import { harborServer } from "@/lib/server/info";
+import { isWeb } from "@/lib/platform";
+import { browserCastCaps } from "@/lib/cast/system-cast";
+import { createServerVideo, isServerVideo, readsEmbedded } from "@/lib/server/video";
+import { mapErrorCode } from "./error-map";
+import { t } from "@/lib/i18n";
+import { noteSubtitleOrigin } from "@/lib/subtitles/subtitle-memory";
+import { mountCustomPip } from "./pip";
+import { drawsCaptionTracks, mirrorCaption, PIP_NO_CAPTIONS_EVENT } from "./pip-captions";
+import {
+  PLAIN,
+  isPictureDial,
+  pictureFilter,
+  placeSvgFilter,
+  ratioOf,
+  shapeTransform,
+  svgFiltersWork,
+} from "./picture";
+import { finishPlaybackTrace, markPlaybackTrace } from "@/lib/perf/playback-trace";
+import { isPlayerInteractionLocked } from "@/lib/player/interaction-lock";
+import { waitsForClick } from "@/lib/server/click-to-start";
+import {
+  SubtitleSelectionCoordinator,
+  type SubtitleSelectionOrigin,
+} from "@/lib/player/subtitle-selection";
+import { PreparedSubtitleSeedBatch } from "@/lib/subtitles/seed-batch";
+import { subtitlesBeside } from "@/lib/download/keep-subtitles";
+import { isSafeProviderSubtitleUrl } from "@/lib/subtitles/provider-url";
+
+let DOCUMENT_PIP_KNOWN_BROKEN = false;
+
+// ExoPlayer reports where it is four times a second, so a check per frame would
+// only redo the same answer, on a chip that has no frames to spare.
+const EXO_CUE_TICK_MS = 100;
+
+export function createHtml5Bridge(): PlayerBridge {
+  let video: HTMLVideoElement | null = null;
+  // Watch-party drift correction on top of the user's speed; never shown in snap.rate.
+  let syncRateFactor = 1;
+  let host: HTMLElement | null = null;
+  let snap: PlayerSnapshot = initialPlayerSnapshot();
+  const listeners = new Set<(s: PlayerSnapshot) => void>();
+  let pendingStart: number | null = null;
+  let pipWindow: Window | null = null;
+  let pipCleanup: (() => void) | null = null;
+  let abLoopA: number | null = null;
+  let abLoopB: number | null = null;
+  let mediaSessionBound = false;
+  let pendingVolume = 1;
+  let hls: HlsPlayer | null = null;
+  let tsPlayer: ReturnType<typeof MpegTs.createPlayer> | null = null;
+  let isLiveSrc = false;
+  let audioProbeDone = false;
+  const subTracks: SubTrack[] = [];
+  let activeSubId: string | null = null;
+  let secondarySubId: string | null = null;
+  let subDelaySec = 0;
+  let hideSdh = false;
+  let cueTickerRaf: number | null = null;
+  let cueTickerId: number | null = null;
+  let lastCueId = "";
+  let lastSecondRaw: string | null = null;
+  let lastSecondText = "";
+  let activeTraceId: string | null = null;
+  let mediaRevision = 0;
+  let loadedMedia: Pick<PlayerSource, "url" | "headers"> | null = null;
+  let autoplayUnmuteTimer: ReturnType<typeof setTimeout> | null = null;
+  type PlayOptions = Parameters<PlayerBridge["play"]>[0];
+  /** How the video was last told to play; null once it was paused. A reload goes on from here. */
+  let wanted: { options: PlayOptions } | null = null;
+  /** The media revision whose load has not finished. */
+  let opening = -1;
+  let starting: { revision: number; preserveMuted: boolean; done: Promise<void> } | null = null;
+  const mainSubtitleSelection = new SubtitleSelectionCoordinator();
+  const secondarySubtitleSelection = new SubtitleSelectionCoordinator();
+
+  let picture = PLAIN;
+  let aspect: number | null = null;
+  let zoom = 0;
+  let boxWatcher: ResizeObserver | null = null;
+
+  const drawPicture = () => {
+    if (!video) return;
+    placeSvgFilter(video.ownerDocument, picture);
+    video.style.filter = pictureFilter(picture, svgFiltersWork());
+  };
+  const drawShape = () => {
+    if (!video) return;
+    const { videoWidth: width, videoHeight: height, clientWidth, clientHeight } = video;
+    const box = { width: clientWidth, height: clientHeight };
+    video.style.transform = shapeTransform(box, { width, height }, aspect, zoom);
+  };
+
+  const closePip = async () => {
+    if (pipWindow) {
+      try {
+        pipWindow.close();
+      } catch {}
+      pipCleanup?.();
+    }
+    if (document.pictureInPictureElement) await document.exitPictureInPicture().catch(() => {});
+  };
+
+  const emit = () => {
+    const next: PlayerSnapshot = { ...snap };
+    listeners.forEach((l) => l(next));
+  };
+
+  const probeAudio = () => {
+    if (audioProbeDone || !video) return;
+    if (video.paused || video.muted || pendingVolume <= 0) return;
+    if (!Number.isFinite(video.currentTime) || video.currentTime < 2.5) return;
+    if (hls && Array.isArray(hls.audioTracks) && hls.audioTracks.length > 0) {
+      audioProbeDone = true;
+      return;
+    }
+    const c = video as HTMLVideoElement & {
+      webkitAudioDecodedByteCount?: number;
+      webkitVideoDecodedByteCount?: number;
+    };
+    if (typeof c.webkitAudioDecodedByteCount !== "number") {
+      audioProbeDone = true;
+      return;
+    }
+    audioProbeDone = true;
+    if (c.webkitAudioDecodedByteCount === 0 && (c.webkitVideoDecodedByteCount ?? 1) > 0) {
+      snap.noAudio = true;
+    }
+  };
+
+  const refreshSnapshot = () => {
+    if (!video) return;
+    const hadFirstFrame = snap.firstFrameReady;
+    probeAudio();
+    snap.positionSec = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+    snap.durationSec = Number.isFinite(video.duration) ? video.duration : 0;
+    snap.bufferedSec = bufferedAhead(video);
+    // A paused stream can still be waiting for data after a stall or seek.
+    snap.buffering = !video.ended && video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA;
+    snap.volume = pendingVolume;
+    snap.muted = video.muted;
+    snap.rate =
+      syncRateFactor === 1
+        ? video.playbackRate
+        : Math.round((video.playbackRate / syncRateFactor) * 1000) / 1000;
+    snap.audioTracks = keepTracks(snap.audioTracks, readHlsAudioTracks() ?? readAudioTracks(video));
+    snap.subtitleTracks = keepTracks(snap.subtitleTracks, readCustomSubtitleTracks());
+    snap.subDelaySec = subDelaySec;
+    snap.videoWidth = video.videoWidth || 0;
+    snap.videoHeight = video.videoHeight || 0;
+    snap.videoSourceWidth = snap.videoWidth;
+    snap.videoSourceHeight = snap.videoHeight;
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && snap.videoWidth > 0) {
+      snap.firstFrameReady = true;
+    }
+    if (!hadFirstFrame && snap.firstFrameReady) {
+      markPlaybackTrace(activeTraceId, "first-frame");
+      finishPlaybackTrace(activeTraceId, "ready");
+      activeTraceId = null;
+    }
+    // Play after an error goes on without a new load, and the old error is over then.
+    snap.errorCode = video.error ? mapErrorCode(video.error.code) : null;
+    snap.errorMessage = video.error?.message || null;
+    if (video.error) {
+      snap.status = "error";
+    } else if (video.ended) {
+      snap.status = "ended";
+    } else if (!video.paused) {
+      snap.status = "playing";
+    } else if (video.readyState >= 3 || snap.firstFrameReady) {
+      // If paused mid-playback, report "paused" so the BufferingIndicator stays visible.
+      // Without this check, hitting pause could fall through to "loading", causing the
+      // BufferingIndicator to hide since it does not render when snap.status is "loading".
+      snap.status = "paused";
+    } else {
+      snap.status = "loading";
+    }
+    emit();
+  };
+
+  const readHlsAudioTracks = (): TrackInfo[] | null => {
+    if (!hls || !Array.isArray(hls.audioTracks) || hls.audioTracks.length === 0) return null;
+    const cur = hls.audioTrack;
+    return hls.audioTracks.map((t, i) => ({
+      id: `hls-${i}`,
+      label: t.name || (t.lang ? t.lang.toUpperCase() : `Audio ${i + 1}`),
+      lang: t.lang || undefined,
+      title: t.name || undefined,
+      kind: "audio" as const,
+      selected: i === cur,
+      default: t.default === true,
+    }));
+  };
+
+  // Subtitles inside the file. Only ExoPlayer (Android TV) and Harbor Server can read
+  // them; they send the current line and everything else treats them like any other track.
+  const readEmbeddedSubtitleTracks = (): TrackInfo[] => {
+    if (!readsEmbedded(video)) return [];
+    return video.embeddedSubtitles().map((t) => ({
+      id: t.id,
+      label: t.title || (t.lang ? t.lang.toUpperCase() : "Subtitle"),
+      lang: t.lang,
+      title: t.title,
+      codec: t.codec,
+      kind: "subtitle" as const,
+      selected: t.id === activeSubId,
+      external: false,
+      prepared: true,
+      forced: t.forced,
+      default: t.default,
+    }));
+  };
+
+  const isEmbeddedSubtitle = (id: string | null): boolean =>
+    id !== null && readsEmbedded(video) && video.embeddedSubtitles().some((t) => t.id === id);
+
+  const readCustomSubtitleTracks = (): TrackInfo[] => {
+    const added = subTracks.map((t) => ({
+      id: t.id,
+      label: t.title || (t.lang ? t.lang.toUpperCase() : "Subtitle"),
+      lang: t.lang,
+      title: t.title,
+      kind: "subtitle" as const,
+      selected: t.id === activeSubId,
+      secondary: t.id === secondarySubId,
+      external: t.external,
+      imported: t.metadata?.imported,
+      prepared: t.metadata?.prepared === true || (t.cues != null && t.cues.length > 0),
+      autoSelectionEligible: t.metadata?.autoSelectionEligible,
+      url: t.originalUrl ?? t.url,
+      originalUrl: t.metadata?.originalUrl ?? t.originalUrl,
+      downloadAuth: t.metadata?.downloadAuth,
+      format: t.metadata?.format,
+      release: t.metadata?.release,
+      provider: t.metadata?.provider,
+      providerDerived: t.metadata?.providerDerived,
+      localTrusted: t.metadata?.localTrusted,
+      fps: t.metadata?.fps,
+      downloads: t.metadata?.downloads,
+      author: t.metadata?.author,
+      uploadedAt: t.metadata?.uploadedAt,
+      rating: t.metadata?.rating,
+      productionType: t.metadata?.productionType,
+      releaseType: t.metadata?.releaseType,
+      hearingImpaired: t.metadata?.hearingImpaired,
+      forced: t.metadata?.forced,
+      foreignOnly: t.metadata?.foreignOnly,
+      machineTranslated: t.metadata?.machineTranslated,
+      fromTrusted: t.metadata?.fromTrusted,
+      providerMatch: t.metadata?.providerMatch,
+      timingStatus: t.metadata?.timingStatus,
+      timingMeasurementStatus: t.metadata?.timingMeasurementStatus,
+      matchExplanation: t.metadata?.matchExplanation,
+      matchScore: t.metadata?.matchScore,
+      matchConfidence: t.metadata?.matchConfidence,
+      matchReasons: t.metadata?.matchReasons,
+      subId: t.metadata?.subId,
+    }));
+    return [...readEmbeddedSubtitleTracks(), ...added];
+  };
+
+  const tickCues = () => {
+    if (!video) return;
+    const t = (Number.isFinite(video.currentTime) ? video.currentTime : 0) - subDelaySec;
+    let changed = false;
+    const track = subTracks.find((s) => s.id === activeSubId);
+    if (isEmbeddedSubtitle(activeSubId) && readsEmbedded(video)) {
+      const cue = video.embeddedCue(t);
+      const text = hideSdh ? stripSdhText(cue.text) : cue.text;
+      if (text !== snap.subText) {
+        snap.subText = text;
+        snap.subStartSec = cue.startSec;
+        changed = true;
+      }
+    } else if (!track || !track.cues) {
+      if (snap.subText !== "") {
+        snap.subText = "";
+        snap.subStartSec = 0;
+        changed = true;
+      }
+    } else {
+      const cue = findShownCue(track.cues, t);
+      const cueId = cue ? `${cue.start}|${cue.text}` : "";
+      if (cueId !== lastCueId) {
+        lastCueId = cueId;
+        const raw = cue?.text ?? "";
+        snap.subText = hideSdh ? stripSdhText(raw) : raw;
+        snap.subStartSec = cue?.start ?? 0;
+        changed = true;
+      }
+    }
+    const second = secondarySubId ? subTracks.find((s) => s.id === secondarySubId) : null;
+    const secondCue = second?.cues ? findShownCue(second.cues, t) : null;
+    const secondRaw = secondCue?.text ?? "";
+    if (secondRaw !== lastSecondRaw) {
+      lastSecondRaw = secondRaw;
+      lastSecondText = hideSdh ? stripSdhText(secondRaw) : secondRaw;
+    }
+    if (lastSecondText !== snap.secondarySubText) {
+      snap.secondarySubText = lastSecondText;
+      changed = true;
+    }
+    if (changed) emit();
+  };
+
+  const cueTickLoop = () => {
+    cueTickerRaf = null;
+    tickCues();
+    cueTickerRaf = window.requestAnimationFrame(cueTickLoop);
+  };
+  // A hidden tab draws no frames, while its small window goes on.
+  const tickHidden = () => {
+    if (document.hidden) tickCues();
+  };
+
+  const startCueTicker = () => {
+    if (cueTickerRaf != null || cueTickerId != null) return;
+    if (isExoVideo(video)) {
+      cueTickerId = window.setInterval(tickCues, EXO_CUE_TICK_MS);
+      return;
+    }
+    cueTickerRaf = window.requestAnimationFrame(cueTickLoop);
+  };
+
+  const stopCueTicker = () => {
+    if (cueTickerId != null) {
+      window.clearInterval(cueTickerId);
+      cueTickerId = null;
+    }
+    if (cueTickerRaf == null) return;
+    window.cancelAnimationFrame(cueTickerRaf);
+    cueTickerRaf = null;
+  };
+
+  const applyVolume = (v: number) => {
+    pendingVolume = v;
+    if (!video) return;
+    video.volume = Math.min(1, Math.max(0, v));
+  };
+
+  const teardownTs = () => {
+    if (!tsPlayer) return;
+    try {
+      tsPlayer.pause();
+      tsPlayer.unload();
+      tsPlayer.detachMediaElement();
+      tsPlayer.destroy();
+    } catch {}
+    tsPlayer = null;
+  };
+
+  const disposeSubtitleTracks = () => {
+    for (const track of subTracks) track.cleanup?.();
+    subTracks.length = 0;
+  };
+
+  const ensureLoaded = (
+    track: SubTrack,
+    options: { deferred?: PendingSubtitleTranslation } = {},
+  ): Promise<boolean> => {
+    if (track.cues) return Promise.resolve(track.cues.length > 0);
+    if (track.loadingPromise) return track.loadingPromise;
+    const requestMediaRevision = mediaRevision;
+    track.loading = true;
+    let loadingPromise: Promise<boolean>;
+    loadingPromise = (async () => {
+      try {
+        if (/^https?:/i.test(track.url)) {
+          const prepared = await prepareSubtitle({
+            url: track.url,
+            format: track.metadata?.format,
+            encoding: track.metadata?.encoding,
+            language: track.lang,
+            release: track.metadata?.release,
+            filename: track.metadata?.rawFilename,
+            allowLocalNetwork: track.metadata?.localTrusted === true,
+            translation: track.metadata?.translation === true,
+            requestHeaders: subtitleTrackDownloadHeaders(
+              track.metadata?.downloadAuth,
+              track.url,
+              track.metadata?.providerDerived ?? Boolean(track.metadata?.provider),
+            ),
+          });
+          if (requestMediaRevision !== mediaRevision || !subTracks.includes(track)) {
+            prepared.cleanup();
+            return false;
+          }
+          if (
+            options.deferred &&
+            (!options.deferred.active || options.deferred.mediaRevision !== mediaRevision)
+          ) {
+            // The viewer picked something else or the media changed while the addon
+            // was still translating.
+            prepared.cleanup();
+            return false;
+          }
+          track.cleanup?.();
+          track.cleanup = prepared.cleanup;
+          track.url = prepared.playableUrl;
+          track.cues = prepared.cues;
+          track.metadata = {
+            ...track.metadata,
+            format: prepared.format,
+            encoding: prepared.encoding,
+            rawFilename: prepared.rawFilename,
+            archive: prepared.archive,
+            prepared: true,
+          };
+          clearPendingSub(track.originalUrl ?? track.url);
+        } else {
+          const options = { ...track.metadata, lang: track.lang };
+          const bytes = await readNonNetworkSubtitleBytes(
+            track.url,
+            SUBTITLE_PREPARATION_LIMITS.subtitleFileBytes,
+          );
+          const cues = parseSubtitle(decodeSubtitleBytes(bytes, options), options.format);
+          if (requestMediaRevision !== mediaRevision || !subTracks.includes(track)) return false;
+          track.cues = cues;
+        }
+        return track.cues.length > 0;
+      } catch (e) {
+        console.warn("[subtitles] failed to load track", {
+          provider: track.metadata?.provider,
+          release: track.metadata?.release,
+          error: e instanceof Error ? e.name : "unknown",
+        });
+        const pendingFailure =
+          e instanceof SubtitlePreparationError &&
+          (e.reason === "translation-pending" ||
+            (!track.metadata?.translation &&
+              track.metadata?.refreshable === true &&
+              (e.reason === "invalid-cues" || e.reason === "unsupported-format")));
+        if (pendingFailure) {
+          if (options.deferred) {
+            // The queue owns the retry and failure bookkeeping for deferred work.
+            throw e;
+          }
+          // The addon answered before the subtitle was ready: a pending job, not a failure.
+          const pendingUrl = track.originalUrl ?? track.url;
+          markPendingSub(pendingUrl);
+          startPendingTranslation({
+            url: pendingUrl,
+            lang: track.lang,
+            title: track.title,
+            metadata: track.metadata,
+          });
+        }
+        if (requestMediaRevision === mediaRevision && subTracks.includes(track)) track.cues = [];
+        return false;
+      } finally {
+        delete track.loadingPromise;
+        track.loading = false;
+        if (requestMediaRevision === mediaRevision && subTracks.includes(track)) {
+          refreshSnapshot();
+          tickCues();
+        }
+      }
+    })();
+    track.loadingPromise = loadingPromise;
+    return loadingPromise;
+  };
+
+  const onAny = () => {
+    if (
+      video &&
+      abLoopA != null &&
+      abLoopB != null &&
+      abLoopB > abLoopA &&
+      video.currentTime >= abLoopB - 0.05
+    ) {
+      video.currentTime = abLoopA;
+    }
+    refreshSnapshot();
+    updateMediaSessionPosition();
+  };
+  const onError = () => {
+    refreshSnapshot();
+  };
+  // Media keys and the small window play and pause the <video> itself.
+  const onPlay = () => {
+    wanted ??= { options: undefined };
+  };
+  const onPause = () => {
+    if (!video?.paused || video.ended || video.error) return;
+    // A load stops the old source, and the word of that comes late.
+    if (opening === mediaRevision || starting?.revision === mediaRevision) return;
+    wanted = null;
+  };
+  const onLoaded = () => {
+    if (!video) return;
+    if (pendingStart != null && Number.isFinite(video.duration)) {
+      const max = video.duration - 5;
+      if (pendingStart > 5 && pendingStart < max) video.currentTime = pendingStart;
+      pendingStart = null;
+    }
+    refreshSnapshot();
+  };
+
+  const bind = () => {
+    if (!video) return;
+    video.addEventListener("loadedmetadata", onLoaded);
+    video.addEventListener("loadeddata", onAny);
+    video.addEventListener("durationchange", onAny);
+    video.addEventListener("play", onAny);
+    video.addEventListener("play", onPlay);
+    video.addEventListener("playing", onAny);
+    video.addEventListener("pause", onAny);
+    video.addEventListener("pause", onPause);
+    video.addEventListener("ended", onAny);
+    video.addEventListener("seeked", onAny);
+    video.addEventListener("timeupdate", onAny);
+    video.addEventListener("progress", onAny);
+    video.addEventListener("ratechange", onAny);
+    video.addEventListener("volumechange", onAny);
+    video.addEventListener("error", onError);
+    video.addEventListener("waiting", onAny);
+    video.addEventListener("canplay", onAny);
+    videoAudio(video)?.addEventListener?.("change", onAny);
+    video.textTracks?.addEventListener?.("change", onAny);
+  };
+
+  const bindMediaSession = () => {
+    if (mediaSessionBound) return;
+    if (!video) return;
+    if (!("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession;
+    try {
+      ms.setActionHandler("play", () => {
+        if (isPlayerInteractionLocked()) return;
+        video?.play().catch(() => {});
+      });
+      ms.setActionHandler("pause", () => {
+        if (isPlayerInteractionLocked()) return;
+        video?.pause();
+      });
+      ms.setActionHandler("seekbackward", (details) => {
+        if (isPlayerInteractionLocked()) return;
+        if (!video) return;
+        const offset = details && details.seekOffset != null ? details.seekOffset : 30;
+        video.currentTime = Math.max(0, video.currentTime - offset);
+      });
+      ms.setActionHandler("seekforward", (details) => {
+        if (isPlayerInteractionLocked()) return;
+        if (!video) return;
+        const offset = details && details.seekOffset != null ? details.seekOffset : 30;
+        const max = Number.isFinite(video.duration)
+          ? video.duration - 0.25
+          : video.currentTime + offset;
+        video.currentTime = Math.min(max, video.currentTime + offset);
+      });
+      ms.setActionHandler("seekto", (details) => {
+        if (isPlayerInteractionLocked()) return;
+        if (!video || details.seekTime == null) return;
+        video.currentTime = details.seekTime;
+      });
+      mediaSessionBound = true;
+    } catch (e) {
+      console.warn("[html5] media session setup failed", e);
+    }
+  };
+
+  const updateMediaSessionPosition = () => {
+    if (!mediaSessionBound || !video) return;
+    if (!("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession as MediaSession & {
+      setPositionState?: (state: {
+        duration: number;
+        position: number;
+        playbackRate: number;
+      }) => void;
+    };
+    if (!ms.setPositionState) return;
+    if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+    try {
+      ms.setPositionState({
+        duration: video.duration,
+        position: Math.max(0, Math.min(video.duration, video.currentTime)),
+        playbackRate: video.playbackRate || 1,
+      });
+    } catch {}
+  };
+
+  const unbind = () => {
+    if (!video) return;
+    video.removeEventListener("loadedmetadata", onLoaded);
+    video.removeEventListener("loadeddata", onAny);
+    video.removeEventListener("durationchange", onAny);
+    video.removeEventListener("play", onAny);
+    video.removeEventListener("play", onPlay);
+    video.removeEventListener("playing", onAny);
+    video.removeEventListener("pause", onAny);
+    video.removeEventListener("pause", onPause);
+    video.removeEventListener("ended", onAny);
+    video.removeEventListener("seeked", onAny);
+    video.removeEventListener("timeupdate", onAny);
+    video.removeEventListener("progress", onAny);
+    video.removeEventListener("ratechange", onAny);
+    video.removeEventListener("volumechange", onAny);
+    video.removeEventListener("error", onError);
+    video.removeEventListener("waiting", onAny);
+    video.removeEventListener("canplay", onAny);
+    videoAudio(video)?.removeEventListener?.("change", onAny);
+    video.textTracks?.removeEventListener?.("change", onAny);
+  };
+
+  // A translating addon accepts a subtitle URL before the finished file exists. The
+  // queue re-checks that exact URL until the addon serves the finished subtitle; a
+  // viewer pick or a media change drops anything still waiting.
+  const translationQueue = createSubtitleTranslationQueue();
+  let pendingTranslations: PendingSubtitleTranslation[] = [];
+
+  const dropPendingTranslation = (job: PendingSubtitleTranslation) => {
+    job.active = false;
+    pendingTranslations = pendingTranslations.filter((entry) => entry !== job);
+  };
+
+  const cancelPendingTranslations = () => {
+    translationQueue.clear();
+    if (pendingTranslations.length === 0) return;
+    for (const job of pendingTranslations) job.active = false;
+    pendingTranslations = [];
+    clearTranslationJobs();
+  };
+
+  const addSubtitleInternal = async (
+    url: string,
+    lang: string | undefined,
+    title: string | undefined,
+    select: boolean | undefined,
+    metadata: SubtitleLoadMetadata | undefined,
+    origin: SubtitleSelectionOrigin,
+    pending: PendingSubtitleTranslation | null = null,
+  ): Promise<boolean> => {
+    const requestMediaRevision = mediaRevision;
+    const translation = metadata?.translation === true;
+    // Asking a translating addon to produce a file is the viewer's decision:
+    // automatic discovery and preloads only ever see translations that are ready.
+    if (
+      pending === null &&
+      translation &&
+      /^https?:/i.test(url) &&
+      (select !== true || origin !== "manual")
+    ) {
+      return false;
+    }
+    const addLang = translation ? generatedOfferLanguageCode(lang) || lang : lang;
+    const id = `ext-${subTracks.length}-${Date.now()}`;
+    // A finished translation is deferred automatic work. The viewer asked for it,
+    // so it selects unless a later pick or a media change dropped the request.
+    const wantsSelection =
+      pending !== null && translation
+        ? true
+        : select === true && mainSubtitleSelection.claim(mediaRevision, origin);
+    const selectionRequest = wantsSelection
+      ? mainSubtitleSelection.begin(mediaRevision, id, activeSubId)
+      : null;
+    const prepared = takePreparedSubtitle(url);
+    const providerDerived = metadata?.providerDerived ?? Boolean(metadata?.provider);
+    if (!prepared && providerDerived && !isSafeProviderSubtitleUrl(url)) return false;
+    // Replace a previous track for the same source so a re-fetched provider subtitle
+    // (translating addon) does not stack a duplicate.
+    const sourceUrl = metadata?.originalUrl ?? url;
+    const prior = prepared
+      ? undefined
+      : subTracks.find((track) => track.originalUrl === sourceUrl || track.url === sourceUrl);
+    const removePrior = () => {
+      const at = prior ? subTracks.indexOf(prior) : -1;
+      if (at < 0) return;
+      const [oldTrack] = subTracks.splice(at, 1);
+      oldTrack.cleanup?.();
+      if (activeSubId === oldTrack.id) activeSubId = null;
+    };
+    // One that is to be shown is fetched first: a failed fetch must not take the old one away.
+    if (!selectionRequest) removePrior();
+    if (requestMediaRevision !== mediaRevision) {
+      prepared?.cleanup();
+      return false;
+    }
+    if (pending !== null && (!pending.active || pending.mediaRevision !== mediaRevision)) {
+      // The viewer picked something else, turned subtitles off, or the media changed.
+      prepared?.cleanup();
+      return false;
+    }
+    const track: SubTrack = {
+      id,
+      url,
+      originalUrl: metadata?.originalUrl ?? url,
+      lang: addLang,
+      title,
+      external: true,
+      cues: prepared?.cues ?? null,
+      loading: false,
+      metadata: prepared
+        ? {
+            ...metadata,
+            format: prepared.format,
+            encoding: prepared.encoding,
+            rawFilename: prepared.rawFilename,
+            archive: prepared.archive,
+            prepared: true,
+          }
+        : metadata,
+      cleanup: prepared?.cleanup,
+    };
+    subTracks.push(track);
+    noteSubtitleOrigin(url, sourceUrl);
+    if (selectionRequest) {
+      let loaded: boolean;
+      try {
+        loaded = await ensureLoaded(track, pending ? { deferred: pending } : {});
+      } catch (error) {
+        // A deferred translation keeps retrying: drop this attempt's placeholder so
+        // the track list does not stack one per attempt.
+        const index = subTracks.indexOf(track);
+        if (index >= 0) subTracks.splice(index, 1);
+        track.cleanup?.();
+        track.cleanup = undefined;
+        throw error;
+      }
+      if (requestMediaRevision !== mediaRevision || !subTracks.includes(track)) {
+        const index = subTracks.indexOf(track);
+        if (index >= 0) {
+          subTracks.splice(index, 1);
+          track.cleanup?.();
+          track.cleanup = undefined;
+        }
+        return false;
+      }
+      if (!loaded) {
+        const index = subTracks.indexOf(track);
+        if (index >= 0) subTracks.splice(index, 1);
+        track.cleanup?.();
+        track.cleanup = undefined;
+      } else removePrior();
+      const settlement = mainSubtitleSelection.settle(
+        selectionRequest,
+        mediaRevision,
+        loaded,
+        (candidateId) => subTracks.some((candidate) => candidate.id === candidateId),
+      );
+      if (settlement.current) {
+        activeSubId = settlement.selectedId;
+        if (readsEmbedded(video)) video.selectEmbeddedSubtitle(null);
+        lastCueId = "";
+      }
+      refreshSnapshot();
+      tickCues();
+      return loaded;
+    }
+    refreshSnapshot();
+    return true;
+  };
+
+  const attemptPendingTranslation = async (job: PendingSubtitleTranslation): Promise<boolean> => {
+    const added = await addSubtitleInternal(
+      job.url,
+      job.lang,
+      job.title,
+      true,
+      job.metadata,
+      "automatic",
+      job,
+    ).catch((error: unknown) => {
+      if (!isTranslationPendingError(error)) dropPendingTranslation(job);
+      throw error;
+    });
+    if (added) markAddedSub(job.url);
+    dropPendingTranslation(job);
+    return added;
+  };
+
+  const startPendingTranslation = (
+    job: Omit<PendingSubtitleTranslation, "mediaRevision" | "active">,
+  ) => {
+    // One job per URL: concurrent failures for the same addon offer join the first.
+    if (pendingTranslations.some((entry) => entry.url === job.url)) return;
+    const pending: PendingSubtitleTranslation = { ...job, mediaRevision, active: true };
+    pendingTranslations = [...pendingTranslations, pending];
+    registerTranslationJob({
+      url: pending.url,
+      lang: pending.lang,
+      title: pending.title,
+      metadata: pending.metadata,
+    });
+    void translationQueue.run(
+      pending.url,
+      () => pending.active && pending.mediaRevision === mediaRevision,
+      () => attemptPendingTranslation(pending),
+    );
+  };
+
+  const start = async (options: PlayOptions): Promise<void> => {
+    if (!video) return;
+    const v = video;
+    const revision = mediaRevision;
+    // Paused, or another source: this start is over.
+    const over = () => wanted === null || revision !== mediaRevision;
+    if (pendingStart != null && v.readyState < 1) {
+      await new Promise<void>((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          v.removeEventListener("loadedmetadata", finish);
+          resolve();
+        };
+        v.addEventListener("loadedmetadata", finish, { once: true });
+        setTimeout(finish, 4000);
+      });
+      if (over()) return;
+    }
+    if (pendingStart != null && Number.isFinite(v.duration)) {
+      const max = v.duration - 5;
+      if (pendingStart > 5 && pendingStart < max) v.currentTime = pendingStart;
+      pendingStart = null;
+    }
+    // A video using a network speaker must never enter the autoplay unmute fallback.
+    if (options?.preserveMuted) {
+      if (autoplayUnmuteTimer != null) clearTimeout(autoplayUnmuteTimer);
+      autoplayUnmuteTimer = null;
+      await v.play();
+      return;
+    }
+    v.muted = false;
+    try {
+      await v.play();
+    } catch (error) {
+      if (over() || waitsForClick(error, v)) return;
+      v.muted = true;
+      try {
+        await v.play();
+        if (autoplayUnmuteTimer != null) clearTimeout(autoplayUnmuteTimer);
+        autoplayUnmuteTimer = setTimeout(() => {
+          autoplayUnmuteTimer = null;
+          if (v && !v.paused) v.muted = false;
+        }, 200);
+      } catch {}
+    }
+  };
+
+  /** A load and the one who asked for it may both start the video: that is one start. */
+  const play = (options?: PlayOptions): Promise<void> => {
+    wanted = { options };
+    const preserveMuted = options?.preserveMuted === true;
+    if (starting?.revision === mediaRevision && starting.preserveMuted === preserveMuted)
+      return starting.done;
+    const mine = { revision: mediaRevision, preserveMuted, done: start(options) };
+    starting = mine;
+    const settled = () => {
+      if (starting === mine) starting = null;
+    };
+    mine.done.then(settled, settled);
+    return mine.done;
+  };
+
+  return {
+    attach(h) {
+      host = h;
+      const v = exoAvailable()
+        ? createExoVideo()
+        : harborServer()
+          ? createServerVideo()
+          : document.createElement("video");
+      v.playsInline = true;
+      v.preload = "auto";
+      v.style.width = "100%";
+      v.style.height = "100%";
+      v.style.objectFit = "contain";
+      v.style.background = "black";
+      h.appendChild(v);
+      video = v;
+      bind();
+      v.addEventListener("timeupdate", tickHidden);
+      v.addEventListener("loadedmetadata", drawShape);
+      v.addEventListener("resize", drawShape);
+      if (!isExoVideo(v)) {
+        boxWatcher = new ResizeObserver(drawShape);
+        boxWatcher.observe(v);
+        mirrorCaption(v, (listen) => {
+          listeners.add(listen);
+          return () => listeners.delete(listen);
+        });
+      }
+    },
+    mediaElement() {
+      return video && !isExoVideo(video) ? video : null;
+    },
+    detach() {
+      mediaRevision += 1;
+      mainSubtitleSelection.invalidate();
+      secondarySubtitleSelection.invalidate();
+      cancelPendingTranslations();
+      unbind();
+      stopCueTicker();
+      if (hls) {
+        try {
+          hls.destroy();
+        } catch {}
+        hls = null;
+      }
+      teardownTs();
+      if (video) {
+        try {
+          video.pause();
+          while (video.firstChild) video.removeChild(video.firstChild);
+          video.removeAttribute("src");
+          video.load();
+        } catch {}
+      }
+      if (video && host?.contains(video)) host.removeChild(video);
+      boxWatcher?.disconnect();
+      boxWatcher = null;
+      video = null;
+      host = null;
+    },
+    async load(src: PlayerSource) {
+      if (!video) return;
+      const asked = { url: src.url, headers: src.headers };
+      mediaRevision += 1;
+      opening = mediaRevision;
+      if (src.startPaused || src.startLater) wanted = null;
+      mainSubtitleSelection.invalidate();
+      secondarySubtitleSelection.invalidate();
+      cancelPendingTranslations();
+      if (activeTraceId && activeTraceId !== src.traceId) {
+        finishPlaybackTrace(activeTraceId, "replaced");
+      }
+      activeTraceId = src.traceId ?? null;
+      markPlaybackTrace(activeTraceId, "bridge-load");
+      isLiveSrc = src.isLive === true;
+      pendingStart = src.startAtSec ?? null;
+      if (hls) {
+        try {
+          hls.destroy();
+        } catch {}
+        hls = null;
+      }
+      teardownTs();
+      try {
+        if (video.src) {
+          video.pause();
+          video.removeAttribute("src");
+          video.load();
+        }
+      } catch {}
+      while (video.firstChild) video.removeChild(video.firstChild);
+      video.muted = false;
+      if (video.volume === 0) video.volume = 1;
+
+      if (isServerVideo(video)) {
+        const openRevision = mediaRevision;
+        const served = await video.viaServer(src);
+        if (!served || !video || openRevision !== mediaRevision) return;
+        src = served;
+      }
+      const bare = src.url.toLowerCase().split("?")[0];
+      const lowerUrl = src.url.toLowerCase();
+      const isHls =
+        bare.endsWith(".m3u8") || lowerUrl.includes("m3u8") || lowerUrl.includes("/playlist/");
+      const isTs =
+        bare.endsWith(".ts") || (isLiveSrc && !isHls && !/\.(mp4|webm|mov|mkv|mpd)$/.test(bare));
+      // Fetched when a stream needs them: together they are 780 KB of script, and
+      // a television, which plays everything through ExoPlayer, never does.
+      const needsLibrary = !isExoVideo(video);
+      const loadRevision = mediaRevision;
+      const Hls = needsLibrary && isHls && !src.systemHls ? (await import("hls.js")).default : null;
+      const mpegts = needsLibrary && isTs ? (await import("mpegts.js")).default : null;
+      const seeds = [...(src.subtitles ?? []), ...(await subtitlesBeside(src.url))];
+      if (!video || loadRevision !== mediaRevision) return;
+      let address = src.url;
+      if (!isExoVideo(video) && "__TAURI_INTERNALS__" in window) {
+        address = (await guardMedia(src.url, src.headers)).url;
+        if (!video || loadRevision !== mediaRevision) return;
+      }
+      if (isExoVideo(video)) {
+        // ExoPlayer reads every format itself and starts at the right place.
+        video.open({
+          url: src.url,
+          headers: src.headers,
+          startAtSec: pendingStart ?? undefined,
+          isLive: isLiveSrc,
+          // Like mpv: a load plays by itself. The recovery reloads rely on that.
+          play: !src.startPaused,
+        });
+        pendingStart = null;
+      } else if (Hls?.isSupported()) {
+        hls = new Hls(
+          isLiveSrc
+            ? {
+                enableWorker: true,
+                lowLatencyMode: false,
+                liveDurationInfinity: true,
+                backBufferLength: 30,
+              }
+            : { enableWorker: true },
+        );
+        hls.loadSource(address);
+        hls.attachMedia(video);
+        if (isServerVideo(video)) video.watch(hls, Hls);
+        hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, refreshSnapshot);
+        hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, refreshSnapshot);
+      } else if (mpegts?.isSupported()) {
+        tsPlayer = mpegts.createPlayer(
+          { type: "mpegts", url: address, isLive: isLiveSrc, cors: true },
+          { enableWorker: true, liveBufferLatencyChasing: isLiveSrc, lazyLoadMaxDuration: 4 },
+        );
+        tsPlayer.attachMediaElement(video);
+        tsPlayer.on(mpegts.Events.ERROR, refreshSnapshot);
+        tsPlayer.load();
+      } else {
+        video.src = address;
+      }
+      markPlaybackTrace(activeTraceId, "loadfile-accepted");
+      disposeSubtitleTracks();
+      activeSubId = null;
+      secondarySubId = null;
+      subDelaySec = 0;
+      lastCueId = "";
+      snap.subText = "";
+      snap.subStartSec = 0;
+      snap.secondarySubText = "";
+      snap.subDelaySec = 0;
+      if (seeds.length) {
+        const seedRevision = mediaRevision;
+        const seedTracks: SubTrack[] = [];
+        for (let i = 0; i < seeds.length; i++) {
+          const s = seeds[i];
+          if (s.trustedSource !== true && !isSafeProviderSubtitleUrl(s.url)) continue;
+          const track: SubTrack = {
+            id: ("id" in s && s.id) || `seed-${i}`,
+            url: s.url,
+            originalUrl: s.url,
+            lang: s.lang,
+            title: undefined,
+            external: true,
+            cues: null,
+            loading: false,
+            metadata: {
+              originalUrl: s.url,
+              providerDerived: s.trustedSource !== true,
+              localTrusted: s.trustedSource === true,
+              autoSelectionEligible: false,
+            },
+          };
+          subTracks.push(track);
+          seedTracks.push(track);
+        }
+        const seedBatch = new PreparedSubtitleSeedBatch(seedTracks);
+        void Promise.all(
+          seedTracks.map(async (track) => {
+            if (await ensureLoaded(track)) seedBatch.markReady(track);
+          }),
+        ).then(() => {
+          seedBatch.commit(
+            () => seedRevision === mediaRevision,
+            (readyTracks) => {
+              for (const track of readyTracks) {
+                if (!subTracks.includes(track)) continue;
+                track.metadata = {
+                  ...track.metadata,
+                  prepared: true,
+                  autoSelectionEligible: true,
+                };
+              }
+              refreshSnapshot();
+              tickCues();
+            },
+          );
+        });
+      }
+      loadedMedia = asked;
+      snap.subtitleTracks = readCustomSubtitleTracks();
+      snap.status = "loading";
+      snap.errorCode = null;
+      snap.errorMessage = null;
+      snap.noAudio = false;
+      audioProbeDone = false;
+      snap.positionSec = 0;
+      snap.durationSec = 0;
+      snap.bufferedSec = 0;
+      snap.buffering = false;
+      snap.firstFrameReady = false;
+      startCueTicker();
+      opening = -1;
+      emit();
+      // A new source leaves a <video> standing still. Whoever was watching goes on watching.
+      if (wanted && !isExoVideo(video)) void play(wanted.options).catch(() => {});
+    },
+    play,
+    pause() {
+      wanted = null;
+      starting = null;
+      video?.pause();
+    },
+    frameStep(dir) {
+      if (!video) return;
+      wanted = null;
+      video.pause();
+      const fd = 1 / 24;
+      const hi = Number.isFinite(video.duration) ? video.duration - 0.05 : video.currentTime + fd;
+      video.currentTime = Math.max(0, Math.min(hi, video.currentTime + dir * fd));
+    },
+    seek(sec) {
+      if (!video) return;
+      if (isLiveSrc && video.seekable.length > 0) {
+        const lo = video.seekable.start(0);
+        const hi = video.seekable.end(0) - 0.5;
+        video.currentTime = Math.max(lo, Math.min(sec, hi));
+        return;
+      }
+      if (!Number.isFinite(video.duration)) {
+        pendingStart = sec;
+        return;
+      }
+      const max = video.duration - 0.25;
+      video.currentTime = Math.max(0, Math.min(sec, max));
+    },
+    setVolume(v) {
+      if (!video) return;
+      const clamped = Math.max(0, Math.min(6, v));
+      applyVolume(clamped);
+      if (clamped > 0) video.muted = false;
+      snap.volume = clamped;
+      emit();
+    },
+    setMuted(m) {
+      if (m && autoplayUnmuteTimer != null) {
+        clearTimeout(autoplayUnmuteTimer);
+        autoplayUnmuteTimer = null;
+      }
+      if (video) video.muted = m;
+    },
+    setRate(r) {
+      if (video) video.playbackRate = r * syncRateFactor;
+    },
+    setSyncRateFactor(factor) {
+      const next = Number.isFinite(factor) && factor > 0 ? factor : 1;
+      if (next === syncRateFactor) return;
+      const userRate = video ? Math.round((video.playbackRate / syncRateFactor) * 1000) / 1000 : 1;
+      syncRateFactor = next;
+      if (video) video.playbackRate = userRate * next;
+    },
+    setAudioTrack(id) {
+      if (hls && Array.isArray(hls.audioTracks) && hls.audioTracks.length > 0) {
+        const idx = hls.audioTracks.findIndex(
+          (t, i) => String(i) === id || String(t.id) === id || `hls-${i}` === id,
+        );
+        if (idx >= 0) {
+          hls.audioTrack = idx;
+          refreshSnapshot();
+        }
+        return;
+      }
+      const tracks = video ? videoAudio(video) : null;
+      if (!tracks) return;
+      for (let i = 0; i < tracks.length; i++) {
+        const t = tracks[i];
+        t.enabled = String(i) === id || (t as { id?: string }).id === id;
+      }
+      refreshSnapshot();
+    },
+    canAutoSelectSubtitle: () => mainSubtitleSelection.canAutoSelect(mediaRevision),
+    getLoadedMediaSource: () => (video ? loadedMedia : null),
+    setSubtitleTrack(id, origin = "manual") {
+      if (!mainSubtitleSelection.claim(mediaRevision, origin)) return;
+      // The viewer picked (or turned subtitles off) themselves: a translation
+      // still being fetched is no longer wanted.
+      if (origin === "manual") cancelPendingTranslations();
+      if (readsEmbedded(video)) video.selectEmbeddedSubtitle(isEmbeddedSubtitle(id) ? id : null);
+      if (id != null && isEmbeddedSubtitle(id)) {
+        mainSubtitleSelection.invalidate();
+        activeSubId = id;
+        lastCueId = "";
+        refreshSnapshot();
+        return;
+      }
+      if (id == null) {
+        mainSubtitleSelection.invalidate();
+        activeSubId = null;
+        lastCueId = "";
+        snap.subText = "";
+        snap.subStartSec = 0;
+        refreshSnapshot();
+        tickCues();
+        return;
+      }
+      const track = subTracks.find((candidate) => candidate.id === id);
+      if (!track) return;
+      const request = mainSubtitleSelection.begin(mediaRevision, id, activeSubId);
+      void ensureLoaded(track).then((loaded) => {
+        const settlement = mainSubtitleSelection.settle(
+          request,
+          mediaRevision,
+          loaded,
+          (candidateId) => subTracks.some((candidate) => candidate.id === candidateId),
+        );
+        if (!settlement.current) return;
+        activeSubId = settlement.selectedId;
+        lastCueId = "";
+        refreshSnapshot();
+        tickCues();
+      });
+    },
+    setSecondarySubtitleTrack(id) {
+      if (id == null) {
+        secondarySubtitleSelection.invalidate();
+        secondarySubId = null;
+        snap.secondarySubText = "";
+      } else {
+        const track = subTracks.find((t) => t.id === id);
+        if (!track) return;
+        const request = secondarySubtitleSelection.begin(mediaRevision, id, secondarySubId);
+        void ensureLoaded(track).then((loaded) => {
+          const settlement = secondarySubtitleSelection.settle(
+            request,
+            mediaRevision,
+            loaded,
+            (candidateId) => subTracks.some((candidate) => candidate.id === candidateId),
+          );
+          if (!settlement.current) return;
+          secondarySubId = settlement.selectedId;
+          if (secondarySubId == null) snap.secondarySubText = "";
+          refreshSnapshot();
+          tickCues();
+        });
+        return;
+      }
+      refreshSnapshot();
+      tickCues();
+    },
+    setSubVisible() {},
+    setSubHideSdh(on) {
+      if (hideSdh === on) return;
+      hideSdh = on;
+      lastCueId = "";
+      lastSecondRaw = null;
+      tickCues();
+    },
+    setSubDelay(sec) {
+      subDelaySec = sec;
+      lastCueId = "";
+      snap.subDelaySec = sec;
+      tickCues();
+      emit();
+    },
+    setAudioDelay() {},
+    setPanscan(value) {
+      if (video) video.style.objectFit = value > 0 ? "cover" : "contain";
+    },
+    setVideoZoom(log2) {
+      zoom = log2;
+      drawShape();
+    },
+    setAspectOverride(ratio) {
+      aspect = ratioOf(ratio);
+      drawShape();
+    },
+    setStretch(on) {
+      if (video && on) video.style.objectFit = "fill";
+    },
+    setVideoEq(name, value) {
+      if (!isPictureDial(name) || picture[name] === value) return;
+      picture = { ...picture, [name]: value };
+      drawPicture();
+    },
+    setAnime4kShaders() {},
+    async addSubtitle(url, lang, title, select, metadata, origin = "manual"): Promise<boolean> {
+      return await addSubtitleInternal(url, lang, title, select, metadata, origin);
+    },
+    getSelectedTrackCues() {
+      const track = subTracks.find((t) => t.id === activeSubId);
+      return track?.cues ?? null;
+    },
+    getSelectedTrackUrl() {
+      const track = subTracks.find((t) => t.id === activeSubId);
+      return track?.url ?? null;
+    },
+    setAudioNormalize() {},
+    setMediaInfo(info) {
+      if (!("mediaSession" in navigator)) return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: info.title,
+          artist: info.artist ?? "Pier",
+          artwork: info.artwork ? [{ src: info.artwork, sizes: "512x512" }] : [],
+        });
+      } catch {}
+    },
+    async screenshot(path) {
+      try {
+        if (!video || !video.videoWidth) return { ok: false, error: "video not ready" };
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return { ok: false, error: "no 2d context" };
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const blob: Blob | null = await new Promise((res) =>
+          canvas.toBlob((b) => res(b), "image/png"),
+        );
+        if (!blob) return { ok: false, error: "encode failed" };
+        if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+          const fs = await import("@tauri-apps/plugin-fs");
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          const dir = path.replace(/[\\/][^\\/]+$/, "");
+          if (dir && dir !== path) await fs.mkdir(dir, { recursive: true }).catch(() => {});
+          await fs.writeFile(path, bytes);
+          return { ok: true, path };
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = path.split(/[\\/]/).pop() || "harbor-frame.png";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return { ok: true, path };
+      } catch (e) {
+        return { ok: false, error: e instanceof Error ? e.message : String(e) };
+      }
+    },
+    setAbLoop(a, b) {
+      abLoopA = a;
+      abLoopB = b;
+    },
+    async requestPiP() {
+      if (!video || !host) return;
+      if (pipWindow || document.pictureInPictureElement === video) {
+        await closePip();
+        return;
+      }
+      bindMediaSession();
+      const dpip = (
+        window as Window & {
+          documentPictureInPicture?: {
+            requestWindow: (o: { width: number; height: number }) => Promise<Window>;
+          };
+        }
+      ).documentPictureInPicture;
+      const tryDocumentPip = async (): Promise<boolean> => {
+        if (DOCUMENT_PIP_KNOWN_BROKEN) return false;
+        if (!dpip || typeof dpip.requestWindow !== "function") return false;
+        try {
+          const aspectW = Math.max(
+            360,
+            Math.min(
+              560,
+              video!.videoWidth ? Math.round((video!.videoWidth / video!.videoHeight) * 280) : 480,
+            ),
+          );
+          const w = await dpip.requestWindow({ width: aspectW, height: 280 });
+          mountCustomPip(
+            w,
+            video!,
+            host!,
+            (listen) => {
+              listeners.add(listen);
+              return () => listeners.delete(listen);
+            },
+            () => snap,
+          );
+          pipWindow = w;
+          drawPicture();
+          const note = document.createElement("p");
+          note.textContent = t("Playing in the small window");
+          note.className =
+            "absolute inset-0 m-auto h-fit text-center text-[15px] font-medium text-ink-muted";
+          host!.append(note);
+          pipCleanup = () => {
+            note.remove();
+            if (!host || !video) {
+              pipWindow = null;
+              pipCleanup = null;
+              return;
+            }
+            const wasPlaying = !video.paused && !video.ended;
+            const time = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+            const wasMuted = video.muted;
+            const vol = video.volume;
+            if (!host.contains(video)) host.appendChild(video);
+            drawPicture();
+            video.muted = wasMuted;
+            video.volume = vol;
+            if (Math.abs(video.currentTime - time) > 0.5) {
+              try {
+                video.currentTime = time;
+              } catch {}
+            }
+            if (wasPlaying) {
+              const tryPlay = () => video!.play().catch(() => {});
+              tryPlay();
+              setTimeout(() => {
+                if (video && video.paused && !video.ended) tryPlay();
+              }, 60);
+            }
+            pipWindow = null;
+            pipCleanup = null;
+          };
+          w.addEventListener("pagehide", pipCleanup, { once: true });
+          return true;
+        } catch (e) {
+          DOCUMENT_PIP_KNOWN_BROKEN = true;
+          console.warn("[html5] document PiP unsupported in this host, using native PiP", e);
+          return false;
+        }
+      };
+
+      const useDocPip = await tryDocumentPip();
+      if (useDocPip) return;
+
+      const v = video as HTMLVideoElement & {
+        requestPictureInPicture?: () => Promise<PictureInPictureWindow>;
+        disablePictureInPicture?: boolean;
+      };
+      if (v.disablePictureInPicture) v.disablePictureInPicture = false;
+      if (typeof v.requestPictureInPicture === "function") {
+        try {
+          await v.requestPictureInPicture();
+          const subtitled = activeSubId != null || secondarySubId != null;
+          if (subtitled && !drawsCaptionTracks()) window.dispatchEvent(new Event(PIP_NO_CAPTIONS_EVENT));
+        } catch (e) {
+          console.warn("[html5] native PiP failed", e);
+        }
+      }
+    },
+    exitPiP: closePip,
+    async requestFullscreen() {
+      if (!host) return;
+      if (typeof host.requestFullscreen === "function") {
+        await host.requestFullscreen().catch(() => {});
+      }
+    },
+    async exitFullscreen() {
+      if (typeof document.exitFullscreen === "function") {
+        await document.exitFullscreen().catch(() => {});
+      }
+    },
+    capabilities(): PlayerCapabilities {
+      const browserCast = browserCastCaps(isWeb());
+      const nativePiP =
+        "pictureInPictureEnabled" in document ? document.pictureInPictureEnabled : false;
+      const docPiP = "documentPictureInPicture" in window;
+      return {
+        engine: "html5",
+        pictureInPicture: !!nativePiP || docPiP,
+        airplay: browserCast.airplay,
+        // Only a browser has a Google Cast picker; the desktop app casts through cast.rs.
+        chromecast: browserCast.googleCast,
+        hdrPassthrough: false,
+        hardwareDecode: true,
+      };
+    },
+    subscribe(l) {
+      listeners.add(l);
+      l({ ...snap });
+      return () => {
+        listeners.delete(l);
+      };
+    },
+    destroy() {
+      mediaRevision += 1;
+      mainSubtitleSelection.invalidate();
+      secondarySubtitleSelection.invalidate();
+      cancelPendingTranslations();
+      finishPlaybackTrace(activeTraceId, "aborted");
+      activeTraceId = null;
+      stopCueTicker();
+      disposeSubtitleTracks();
+      activeSubId = null;
+      if (hls) {
+        try {
+          hls.destroy();
+        } catch {}
+        hls = null;
+      }
+      teardownTs();
+      if (pipWindow) {
+        try {
+          pipWindow.close();
+        } catch {}
+        pipWindow = null;
+        pipCleanup = null;
+      }
+      if (mediaSessionBound && "mediaSession" in navigator) {
+        try {
+          const ms = navigator.mediaSession;
+          ms.setActionHandler("play", null);
+          ms.setActionHandler("pause", null);
+          ms.setActionHandler("seekbackward", null);
+          ms.setActionHandler("seekforward", null);
+          ms.setActionHandler("seekto", null);
+          ms.metadata = null;
+        } catch {}
+        mediaSessionBound = false;
+      }
+      unbind();
+      boxWatcher?.disconnect();
+      boxWatcher = null;
+      if (video) {
+        try {
+          video.pause();
+          while (video.firstChild) video.removeChild(video.firstChild);
+          video.removeAttribute("src");
+          video.load();
+        } catch {}
+      }
+      if (video && video.parentElement) {
+        video.parentElement.removeChild(video);
+      }
+      video = null;
+      host = null;
+      listeners.clear();
+    },
+  };
+}

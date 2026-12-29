@@ -1,0 +1,380 @@
+import { FINAL_URL_HEADER, safeFetch, safeFetchBase64, safeFetchBytes } from "@/lib/safe-fetch";
+import { HOME_BLOCK_HEADER, isHomeHost } from "@/lib/home-address";
+import { isBlockedUrl } from "@/lib/privacy/blocklist";
+import { SUBTITLE_PUBLIC_NETWORK_HEADER } from "@/lib/subtitles/provider-url";
+import { sameSiteHost } from "@/lib/same-site-host";
+import { harborServer } from "@/lib/server/info";
+import type { PluginGrpcOpts, PluginGrpcResult, PluginHttpOpts, PluginHttpResult } from "./types";
+
+export type PluginHttpPolicy = {
+  publicOnly?: boolean;
+  background?: boolean;
+  maxBytes?: number;
+  openHeaders?: boolean;
+};
+
+const MAX_BYTES = 8 * 1024 * 1024;
+// The most a policy can ask for.
+const MAX_POLICY_BYTES = 16 * 1024 * 1024;
+const DEFAULT_TIMEOUT = 20_000;
+const MAX_TIMEOUT = 120_000;
+// A Cloudflare solve is user-interactive. Text calls must outlive the solver window
+// so the retried request can reach the same source call instead of being aborted.
+export const TEXT_CHALLENGE_TIMEOUT = 120_000;
+
+const PLUGIN_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
+
+const DENY_HEADERS = new Set([
+  "host",
+  "cookie",
+  "set-cookie",
+  "authorization",
+  "content-length",
+  "connection",
+  "origin",
+  "referer",
+]);
+
+const ALLOW_RESPONSE_HEADERS = new Set([
+  "content-type",
+  "content-length",
+  "last-modified",
+  "etag",
+  "date",
+  "cache-control",
+  "expires",
+  "content-language",
+  "content-encoding",
+  "content-disposition",
+  "content-range",
+  "accept-ranges",
+  "retry-after",
+  "link",
+  "location",
+  "vary",
+  "age",
+  "server",
+  "grpc-status",
+  "grpc-message",
+  "grpc-encoding",
+  "grpc-accept-encoding",
+  "x-harbor-challenge",
+  "x-harbor-challenge-url",
+]);
+
+/** A public site can send a request on to a home address: an extension never gets that answer. */
+function assertPublicAnswer(finalUrl: string | undefined): void {
+  if (!finalUrl || !URL.canParse(finalUrl)) return;
+  const { hostname } = new URL(finalUrl);
+  if (isHomeHost(hostname)) throw new Error("blocked private host after a redirect: " + hostname);
+}
+
+export function assertSafeUrl(raw: string): string {
+  const u = new URL(raw);
+  if (u.protocol !== "http:" && u.protocol !== "https:") {
+    throw new Error("scheme not allowed: " + u.protocol);
+  }
+  if (isHomeHost(u.hostname)) throw new Error("blocked private host: " + u.hostname);
+  if (isBlockedUrl(u.href)) throw new Error("blocked tracker host: " + u.hostname);
+  return u.href;
+}
+
+function hostOf(raw?: string | null): string | null {
+  if (!raw) return null;
+  const s = raw.trim();
+  if (!s) return null;
+  try {
+    const u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : "https://" + s);
+    const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    return h || null;
+  } catch {
+    return null;
+  }
+}
+
+type HeaderGate = {
+  host: string;
+  allowRefererHost: string | null;
+  allowCookieHost: string | null;
+};
+
+function keepReferer(value: string, gate: HeaderGate): boolean {
+  if (!gate.allowRefererHost) return false;
+  const vh = hostOf(value);
+  if (!vh) return false;
+  return (
+    sameSiteHost(vh, gate.host) &&
+    sameSiteHost(vh, gate.allowRefererHost) &&
+    sameSiteHost(gate.host, gate.allowRefererHost)
+  );
+}
+
+function keepCookie(gate: HeaderGate): boolean {
+  return !!gate.allowCookieHost && sameSiteHost(gate.host, gate.allowCookieHost);
+}
+
+function filterHeaders(
+  headers: Record<string, string> | undefined,
+  gate: HeaderGate,
+  open = false,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!headers) return out;
+  for (const k of Object.keys(headers)) {
+    const raw = headers[k];
+    if (raw == null) continue;
+    const low = k.toLowerCase();
+    const val = String(raw);
+    if (low === "accept-encoding" || low.startsWith("x-harbor")) continue;
+    if (low === "referer" || low === "origin") {
+      if (open || keepReferer(val, gate)) out[k] = val;
+      continue;
+    }
+    if (low === "cookie") {
+      if (open || keepCookie(gate)) out[k] = val;
+      continue;
+    }
+    if (open && (low === "authorization" || low.startsWith("sec-"))) {
+      out[k] = val;
+      continue;
+    }
+    if (DENY_HEADERS.has(low)) continue;
+    if (low.startsWith("sec-")) continue;
+    out[k] = val;
+  }
+  return out;
+}
+
+function pickHeaderRecord(h: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(h)) {
+    if (ALLOW_RESPONSE_HEADERS.has(k.toLowerCase())) out[k] = v;
+  }
+  return out;
+}
+
+function pickHeaders(h: Headers): Record<string, string> {
+  const out: Record<string, string> = {};
+  h.forEach((v, k) => {
+    if (ALLOW_RESPONSE_HEADERS.has(k.toLowerCase())) out[k] = v;
+  });
+  return out;
+}
+
+async function readCapped(res: Response, limit = MAX_BYTES): Promise<Uint8Array> {
+  const buf = await res.arrayBuffer();
+  const arr = new Uint8Array(buf);
+  return arr.byteLength > limit ? arr.subarray(0, limit) : arr;
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    const slice = bytes.subarray(i, i + chunk);
+    for (let j = 0; j < slice.length; j++) bin += String.fromCharCode(slice[j]);
+  }
+  return btoa(bin);
+}
+
+function fromBase64(value: string): Uint8Array {
+  let binary: string;
+  try {
+    binary = atob(value.replace(/\s/g, ""));
+  } catch {
+    throw new Error("invalid base64 protobuf request");
+  }
+  if (binary.length > MAX_BYTES) throw new Error("protobuf request exceeds 8 MB");
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+function parseGrpcFrames(bytes: Uint8Array): {
+  messages: string[];
+  trailers: Record<string, string>;
+} {
+  const messages: string[] = [];
+  const trailers: Record<string, string> = {};
+  for (let offset = 0; offset < bytes.length;) {
+    if (offset + 5 > bytes.length) throw new Error("incomplete gRPC frame header");
+    const flags = bytes[offset];
+    const length = new DataView(bytes.buffer, bytes.byteOffset + offset + 1, 4).getUint32(0);
+    offset += 5;
+    if (offset + length > bytes.length) throw new Error("incomplete gRPC frame payload");
+    const payload = bytes.subarray(offset, offset + length);
+    offset += length;
+    if (flags & 0x80) {
+      if (flags !== 0x80) throw new Error("invalid gRPC trailer frame flags");
+      for (const line of new TextDecoder().decode(payload).split(/\r?\n/)) {
+        const split = line.indexOf(":");
+        if (split > 0)
+          trailers[line.slice(0, split).trim().toLowerCase()] = line.slice(split + 1).trim();
+      }
+    } else {
+      if (flags > 1) throw new Error("invalid gRPC message frame flags");
+      if (flags & 1) throw new Error("compressed gRPC responses are not supported");
+      messages.push(toBase64(payload));
+    }
+  }
+  return { messages, trailers };
+}
+
+export async function runPluginHttp(
+  url: string,
+  opts: PluginHttpOpts,
+  policy?: PluginHttpPolicy,
+): Promise<PluginHttpResult> {
+  const target = assertSafeUrl(url);
+  const limit = Math.min(policy?.maxBytes ?? MAX_BYTES, MAX_POLICY_BYTES);
+  const method = (opts.method || "GET").toUpperCase();
+  const requested = Math.min(Math.max(opts.timeoutMs || DEFAULT_TIMEOUT, 1_000), MAX_TIMEOUT);
+  const timeout =
+    opts.responseType === "base64" || policy?.background
+      ? requested
+      : Math.max(requested, TEXT_CHALLENGE_TIMEOUT);
+  const headers = filterHeaders(
+    opts.headers,
+    {
+      host: hostOf(target) ?? "",
+      allowRefererHost: hostOf(opts.allowReferer),
+      allowCookieHost: hostOf(opts.allowCookie),
+    },
+    policy?.openHeaders === true,
+  );
+  if (!Object.keys(headers).some((k) => k.toLowerCase() === "user-agent")) {
+    headers["User-Agent"] = PLUGIN_UA;
+  }
+  const init: RequestInit = {
+    method,
+    headers,
+    redirect: opts.redirect === "manual" || opts.redirect === "error" ? "manual" : "follow",
+    credentials: "omit",
+    signal: AbortSignal.timeout(timeout),
+  };
+  if (typeof opts.body === "string" && method !== "GET" && method !== "HEAD") init.body = opts.body;
+  const server = harborServer()?.addonFetch;
+  if (server) {
+    // Nobody can solve a site's check on the server, so there is no reason to wait for one.
+    const r = await server({ ...init, url: target, headers, signal: null, timeoutMs: requested, limit });
+    assertPublicAnswer(r.url);
+    return {
+      status: r.status,
+      ok: r.ok,
+      headers: pickHeaderRecord(r.headers),
+      body: opts.responseType === "base64" ? toBase64(r.bytes) : new TextDecoder().decode(r.bytes),
+      url: r.url,
+    };
+  }
+  // The app's own side looks up the name, and the name of every redirect, before it asks.
+  init.headers = { ...headers, [HOME_BLOCK_HEADER]: "1" };
+  if (opts.responseType === "base64" && policy?.publicOnly) {
+    const raw = safeFetchBase64(
+      target,
+      { ...init, headers: { ...init.headers, [SUBTITLE_PUBLIC_NETWORK_HEADER]: "1" } },
+      timeout,
+      limit,
+    );
+    if (raw) {
+      const r = await raw;
+      assertPublicAnswer(r.url);
+      return {
+        status: r.status,
+        ok: r.ok,
+        headers: pickHeaderRecord(r.headers),
+        body: r.body,
+        url: r.url,
+      };
+    }
+  }
+  const res = policy?.publicOnly
+    ? await safeFetchBytes(
+        target,
+        { ...init, headers: { ...init.headers, [SUBTITLE_PUBLIC_NETWORK_HEADER]: "1" } },
+        timeout,
+        limit,
+      )
+    : policy?.background
+      ? await safeFetchBytes(target, init, timeout, limit)
+      : await safeFetch(target, init);
+  assertPublicAnswer(res.headers.get(FINAL_URL_HEADER) ?? res.url);
+  const bytes = await readCapped(res, limit);
+  const body = opts.responseType === "base64" ? toBase64(bytes) : new TextDecoder().decode(bytes);
+  const finalUrl = res.headers.get(FINAL_URL_HEADER) ?? undefined;
+  return { status: res.status, ok: res.ok, headers: pickHeaders(res.headers), body, url: finalUrl };
+}
+
+export async function runPluginGrpc(
+  url: string,
+  requestBase64: string,
+  opts: PluginGrpcOpts,
+): Promise<PluginGrpcResult> {
+  const target = assertSafeUrl(url);
+  const message = fromBase64(requestBase64);
+  const frame = new Uint8Array(message.length + 5);
+  new DataView(frame.buffer).setUint32(1, message.length);
+  frame.set(message, 5);
+  const mode = opts.mode === "grpc-web" ? "grpc-web" : "grpc";
+  const contentType = mode === "grpc-web" ? "application/grpc-web+proto" : "application/grpc";
+  const timeout = Math.min(Math.max(opts.timeoutMs || DEFAULT_TIMEOUT, 1_000), MAX_TIMEOUT);
+  const headers = filterHeaders(opts.headers, {
+    host: hostOf(target) ?? "",
+    allowRefererHost: hostOf(opts.allowReferer),
+    allowCookieHost: hostOf(opts.allowCookie),
+  });
+  if (!Object.keys(headers).some((key) => key.toLowerCase() === "content-type"))
+    headers["Content-Type"] = contentType;
+  if (!Object.keys(headers).some((key) => key.toLowerCase() === "accept"))
+    headers.Accept = contentType;
+  headers["grpc-accept-encoding"] = "identity";
+  if (!Object.keys(headers).some((key) => key.toLowerCase() === "grpc-timeout"))
+    headers["grpc-timeout"] = `${timeout}m`;
+  if (mode === "grpc") headers.te = "trailers";
+  else headers["x-grpc-web"] = "1";
+  const server = harborServer()?.addonFetch;
+  if (server && mode === "grpc")
+    throw new Error("This source needs HTTP/2, which Pier in a browser does not have.");
+  const response = server
+    ? await server({
+        url: target,
+        method: "POST",
+        headers,
+        body: frame,
+        timeoutMs: timeout,
+        limit: MAX_BYTES,
+      }).then((r) => {
+        assertPublicAnswer(r.url);
+        return new Response(r.bytes, { status: r.status, headers: pickHeaderRecord(r.headers) });
+      })
+    : await safeFetchBytes(
+    target,
+    {
+      method: "POST",
+      headers: { ...headers, [HOME_BLOCK_HEADER]: "1" },
+      body: frame,
+      redirect: "follow",
+      credentials: "omit",
+      signal: AbortSignal.timeout(timeout),
+    },
+    timeout,
+  );
+  assertPublicAnswer(response.headers.get(FINAL_URL_HEADER) ?? response.url);
+  const parsed = parseGrpcFrames(await readCapped(response));
+  const responseHeaders = pickHeaders(response.headers);
+  const grpcStatusValue = parsed.trailers["grpc-status"] ?? responseHeaders["grpc-status"];
+  const grpcStatus = grpcStatusValue === undefined ? undefined : Number(grpcStatusValue);
+  const encodedMessage = parsed.trailers["grpc-message"] ?? responseHeaders["grpc-message"];
+  let grpcMessage = encodedMessage;
+  try {
+    if (encodedMessage) grpcMessage = decodeURIComponent(encodedMessage);
+  } catch {}
+  return {
+    status: response.status,
+    ok: response.ok && (grpcStatus === undefined ? !!parsed.messages.length : grpcStatus === 0),
+    headers: responseHeaders,
+    body: parsed.messages[0] ?? "",
+    messages: parsed.messages,
+    trailers: parsed.trailers,
+    grpcStatus: Number.isFinite(grpcStatus) ? grpcStatus : undefined,
+    grpcMessage,
+  };
+}
