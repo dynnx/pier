@@ -2,7 +2,7 @@
   "name": "Pier",
   "subtitle": "Pier for iPhone and iPad",
   "description": "Movies, shows, anime, manga, sports and live TV from the Stremio addons you choose. Pier is based on Harbor by HarborCommunity (MIT license). It is not the official Harbor.",
-  "iconURL": "https://raw.githubusercontent.com/dynnx/pier-ios/main/docs/images/icon.png",
+  "iconURL": "https://raw.githubusercontent.com/dynnx/pier/main/apple/docs/images/icon.png",
   "website": "https://github.com/dynnx/pier",
   "tintColor": "#F4A259",
   "featuredApps": [
@@ -15,14 +15,14 @@
       "developerName": "Dynnx",
       "subtitle": "Your addons, one calm app",
       "localizedDescription": "Movies, shows, anime, manga, sports and live TV from the Stremio addons you choose, in a native app.\n\nPier hosts no media and comes with no sources. It also works as the remote for Pier on Apple TV.\n\nPier is based on Harbor by HarborCommunity (MIT license). It is not the official Harbor.",
-      "iconURL": "https://raw.githubusercontent.com/dynnx/pier-ios/main/docs/images/icon.png",
+      "iconURL": "https://raw.githubusercontent.com/dynnx/pier/main/apple/docs/images/icon.png",
       "tintColor": "#F4A259",
       "category": "entertainment",
       "screenshots": [
-        "https://raw.githubusercontent.com/dynnx/pier-ios/main/docs/images/home.jpg",
-        "https://raw.githubusercontent.com/dynnx/pier-ios/main/docs/images/discover.jpg",
-        "https://raw.githubusercontent.com/dynnx/pier-ios/main/docs/images/manga.jpg",
-        "https://raw.githubusercontent.com/dynnx/pier-ios/main/docs/images/detail.jpg"
+        "https://raw.githubusercontent.com/dynnx/pier/main/apple/docs/images/home.jpg",
+        "https://raw.githubusercontent.com/dynnx/pier/main/apple/docs/images/discover.jpg",
+        "https://raw.githubusercontent.com/dynnx/pier/main/apple/docs/images/manga.jpg",
+        "https://raw.githubusercontent.com/dynnx/pier/main/apple/docs/images/detail.jpg"
       ],
       "versions": [
         {
@@ -33,83 +33,6 @@
           "localizedDescription": "**New in 1.7.0**\n\n- **Say which languages you understand,** once. Pier looks for sources, sound and subtitles in them first.\n- **All, Torrent or Online:** choose what the list of sources shows. Each one is sorted by where it really comes from.\n- **Sports is built from what you follow.** What is on now comes first, then what is next and the rest of the day by the hour. Results you missed stay hidden until you ask.\n- **From anime to manga and back.** An anime's page has \"Read the manga\", a manga's page has \"Watch the anime\".\n- **Live TV has a new \"On now\" page:** what is on this minute, by kind.\n- **Your own TV channels.** Make one from your films and shows. It is always on, and your other devices show it too.\n- **Live radio** from all over the world, in Live TV.\n- **Catch me up.** Back at a show after a long break? Its page tells the story again, only up to where you stopped.\n- **Watch order** on an anime's page: seasons and films in the right order.\n- **Sub or Dub** stays as you chose it for each anime. Another source never switches it.\n- **Filler episodes are marked** on an anime's page, in the list and in the numbers, where Pier can look them up.\n- **Skip filler episodes.** Turn it on in the playback settings, and Pier goes straight to the next episode of the story. It is off at first.\n- **Home fits the hour,** and has a row for what to watch after something you finished.\n- **Themes change only the colors.** Every theme has the same layout now, with a soft light behind the page. A title's page takes the light of its own picture.\n- **Subling works in Multiview.**\n- Names under posters are shown in full. You can hide them in Settings.\n- A new opening: the Pier logo with waves under it.\n\n**Also better**\n\n- **Library changes you make offline** are no longer undone when you are back online.\n- **Downloads** go on after a pause, and trying again no longer starts by deleting what you have.\n- A finished episode stays finished, and a stream that stops early no longer counts as watched.\n- **After AirPlay,** Pier goes on at the right place.\n- **Continue Watching keeps its order** after you sign in, and titles you took off no longer come back with it.\n- **Restoring a backup adds to your library** and add-ons. Titles you had taken off come back if they are in the file. Its settings take the place of yours.\n- **Sharing a Stremio account?** The other person's watched ticks and lists are kept apart from yours.\n- In the book reader, the bars come back by themselves when the next chapter loads slowly.\n- Shows no longer jump ahead by themselves when you watch on both iPhone and Apple TV. If a show is already too far ahead, start the right episode once on your Apple TV and it goes back.\n- When you finish an earlier episode, a later one you have begun keeps its place in Continue Watching.\n- **Switching profiles while something plays?** The last place goes to the person who was watching.\n- What Pier sends to Trakt, Simkl, AniList and MyAnimeList goes to the account of the person who watched, also right after a switch.\n- **Syncing no longer shortens long lists** once all your devices have this version.\n\n**Children's profiles**\n\n- Set a PIN on every grown-up profile.\n- While a child's profile is open, adult content is hidden and add-ons marked 18+ stay out: no sources, rows, search results or names. Pier can't recognise an 18+ add-on that has no such mark, so don't install one in a child's profile.\n- In a child's profile, a saved source filter is now strict: if nothing matches it, the title can't be played there.\n- After this update, Pier asks once more before it plays torrents. Only a grown-up can say yes.\n- A child's list of sources shows only quality, kind and size, no file names.\n- Downloaded titles without a known rating now ask for the parent PIN in a child's profile.\n\n**Also new since 1.5.0**\n\n- **A new welcome.** Setup opens with a hello at the pier, by day or by night. Then it asks if you just want to watch or are learning a language. If you're learning, Pier turns Subling on for it, and Home gets a Watch and learn row.\n- **Debrid is down?** The video pauses at your place, and you choose: try again, pick another source, or play just this one without debrid. **Never play without debrid** removes that last choice.\n- Tap the picture of a movie, show, manga or book to see it full screen.\n- All your manga lists on one page: reading, paused, completed and the rest.\n- **Subling:** its settings are now under Subtitles, and the bar over the video hides by itself.\n- Shorter setup, and it stays readable with large text.\n- Snow and the Christmas card are off until you say yes. Pier asks once each season.\n- **Support Pier** is in Settings if you want to help. No pop-ups, no paywall.\n\n**Before you start**\n\n- Update Pier on all your devices before the first sync, and before you change lists of more than about 500 titles.\n- Set the clock to automatic on every device.\n- Backups made with this version can't be opened by older versions of Pier. They say \"This is not a Pier backup file.\" and change nothing. Update Pier on that device first.\n- Keep backup files private.\n- If a profile is waiting for a new PIN, finish that before going back to an older version of Pier. The older version can't open that profile.\n- If you use Pier's streaming server on a computer, copy its address again after updating the computer. It now has a key in it.\n- **Paired with an Apple TV before?** After updating the Apple TV, open Settings, iPhone Remote there and choose \"Keep\" with your iPhone's name. Until then your iPhone still works as a remote, but doesn't sync lists and keys.\n\n**Good to know**\n\n- Stopped halfway through an earlier episode, and then finished the last one of the show on an Apple TV, Mac, PC or Google TV? The show can leave Continue Watching on all your devices, and your place in the earlier episode goes with it. Your watched ticks stay.\n- If you make a list of more than 500 titles on a computer, your other devices get only the first 500.\n- If you take a show off Continue Watching on a computer that hasn't synced yet, it can come back once on the iPhone. Take it off again and it stays off.\n- Finished an episode without internet in the older version? After the update, the next one doesn't show up by itself. Your watched ticks and places are kept, and the next episode you finish brings up the one after it.\n- If you take a title off a long list on a device that still has an older version, it can come back. Update that device first.\n\n**Install:** update in AltStore or SideStore, or install **Pier-iOS.ipa** over the app you have. Don't delete the old one first. `Harbor-iOS.ipa` is the same file under its old name.\n\nQuestions or ideas? Join [PIER Community on Discord](https://discord.gg/XyCFpTjRcE).\n\nPier is based on [Harbor](https://github.com/HarborCommunity/Harbor) by HarborCommunity (MIT license). It is not the official Harbor.",
           "downloadURL": "https://github.com/dynnx/pier/releases/download/v1.7.0/Pier-iOS.ipa",
           "size": 53967404,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.5.0",
-          "buildVersion": "9",
-          "marketingVersion": "1.5.0",
-          "date": "2026-12-19",
-          "localizedDescription": "**New in 1.5.0**\n\n- **Who's watching?** Pier can ask when it opens, on every device. Turn it on or off in Settings, and use the same choice on all your devices with one button. Profiles with a PIN always ask for it.\n- **Your own Home.** Build it from tiles, or keep the rows.\n- **Move your manga in.** Bring your library from Mihon and seven other manga apps. Followed titles and reading places go to your other Pier apps.\n- **Home and Discover look tidier.** The spacing is even, and genres show real movie pictures.\n- **Comics** have their own place, with free ones to start with.\n- **Community add-ons.** Search them inside Pier. YouTube works from add-ons too.\n- **Debrid first.** With a debrid account, torrents always go through it. Pier asks before it connects to a torrent directly.\n- **Torrents without a debrid service** now play on the iPhone itself.\n- **Read aloud** for books, sharper anime, and more to choose when you download.\n- **Sites that ask for a check** (some comic sites) open a small window where you do it once.\n- **AirPlay:** when you come back from the system player, Pier goes on where you stopped.\n- YouTube no longer hangs when you turn the iPhone while it loads.\n\n**Install:** update in AltStore or SideStore, or install **Pier-iOS.ipa** over the app you have. Don't delete the old one first. `Harbor-iOS.ipa` is the same file under its old name.\n\nQuestions or ideas? Join [PIER Community on Discord](https://discord.gg/XyCFpTjRcE).\n\nPier is based on [Harbor](https://github.com/HarborCommunity/Harbor) by HarborCommunity (MIT license). It is not the official Harbor.",
-          "downloadURL": "https://github.com/dynnx/pier-ios/releases/download/v1.5.0/Pier-iOS.ipa",
-          "size": 40315725,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.4.1",
-          "buildVersion": "8",
-          "marketingVersion": "1.4.1",
-          "date": "2026-12-18",
-          "localizedDescription": "- **Choose what is in the menu and on Home.** Customize menu is at the top right of Discover, Customize Home is at the bottom of Home. Both are in the settings too.\n- **Auto select best source** now starts the video directly when you press Play or Resume. If the best source doesn't open, Pier tries the next one. Turn it off to choose from the list yourself, or hold an episode to choose a stream just for that one.\n- **The player stays open.** It could close after a few seconds and start again when a slow add-on answered late.\n- **Episode pictures** load more reliably, and the player's episode list has them too, with what you watched and how far you got.\n- **Your iPhone is a remote for the browser version** of Pier (Pier Server 1.4.1 or newer).\n\nQuestions, setups and news: https://discord.gg/XyCFpTjRcE",
-          "downloadURL": "https://github.com/dynnx/pier-ios/releases/download/v1.4.1/Pier-iOS.ipa",
-          "size": 34555936,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.4.0",
-          "buildVersion": "7",
-          "marketingVersion": "1.4.0",
-          "date": "2026-12-18",
-          "localizedDescription": "**This version has the name Pier and a new icon.** Your settings, sign-ins, library and history stay where they are.\n\n- Download **Pier-iOS.ipa** and install it the way you did before, or update in AltStore or SideStore. It goes over the old app, so don't delete that one first.\n- Your manga is one shelf with a switch: reading, plan to read, finished, favourites and saved.\n\n`Harbor-iOS.ipa` is the same file under its old name, for apps from before the new name.\n\nPier is based on [Harbor](https://github.com/HarborCommunity/Harbor) by HarborCommunity (MIT license). It is not the official Harbor.",
-          "downloadURL": "https://github.com/dynnx/pier-ios/releases/download/v1.4.0/Pier-iOS.ipa",
-          "size": 34423237,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.3.2",
-          "buildVersion": "6",
-          "marketingVersion": "1.3.2",
-          "date": "2026-12-18",
-          "localizedDescription": "**Fixed**\n- A broken add-on's error message (like \"[❌] Flix-Streams, 404\") no longer shows up as a movie or a source. Harbor skips it and asks the next add-on.\n- Movies that were found but had no sources: when an add-on doesn't know a title by one of its ids, Harbor now tries the other one.\n- \"Add a TMDB key\" in Discover opened a page with no place for the TMDB key. Now it's the first box.\n\n**Also new**\n- Discover is a simple catalog again, without the big banner. Books, Live TV, Sports, Kids, Awards and Lists are buttons at the top, and your daily picks moved to \"For you\".\n- Settings icons have their colors back.\n- Manga: zoom the whole strip with a pinch or a double tap, and a double tap on a tall page fills the width.",
-          "downloadURL": "https://github.com/dynnx/pier-ios/releases/download/v1.3.2/Harbor-iOS.ipa",
-          "size": 34401525,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.3.0",
-          "buildVersion": "4",
-          "marketingVersion": "1.3.0",
-          "date": "2026-12-18",
-          "localizedDescription": "**New look**\n- Home, Discover, Manga, Library and Search are redesigned in near black, with bigger buttons at the top. The classic look is still in Settings.\n- Home mixes movies, shows, anime and manga, with Home, Anime, Movies and Shows just below the banner.\n\n**Books and manga**\n- Books is one library that mixes every source you add, with read-aloud for many of them.\n- Manga chapters show as pictures, in a list or a grid, and pick up at the page you stopped on.\n- Extensions made for other apps: manga, novels, books, streams and video sites. Add them from Manga, options, Add extensions.\n\n**The same on every device**\n- Sign in with GitHub to keep profiles, choices, add-ons and extensions the same on your iPhone, Apple TV, Google TV and Mac. Keys and sign-ins only travel sealed with your own passphrase.\n- Cast to an Apple TV, Chromecast, Roku or another Harbor at home.\n\n**Also new**\n- Audiobooks, your own Komga, Kavita or OPDS server, more sports leagues, skipping sponsor segments, year in review, and a notice when a new version is out.",
-          "downloadURL": "https://github.com/dynnx/pier-ios/releases/download/v1.3.0/Harbor-iOS.ipa",
-          "size": 34437587,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.2.0",
-          "buildVersion": "3",
-          "date": "2026-12-15",
-          "localizedDescription": "Skating and snow sports calendars, Twitch and YouTube streams and trailers inside Harbor, alerts when a channel goes live, a Next game widget and the score on the Lock Screen. Leaving the app no longer jumps to the end of the video.",
-          "downloadURL": "https://github.com/dynnx/pier-ios/releases/download/v1.2.0/Harbor-iOS.ipa",
-          "size": 24411522,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.1.0",
-          "buildVersion": "2",
-          "date": "2026-12-13",
-          "localizedDescription": "Offline mode with movie, episode and manga downloads. Sports and esports for the teams you pick. A rebuilt manga reader, free live channels you can add, and a full remote for Harbor on Apple TV.",
-          "downloadURL": "https://github.com/dynnx/pier-ios/releases/download/v1.1.0/Harbor-iOS.ipa",
-          "size": 24013083,
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.0.0",
-          "buildVersion": "1",
-          "date": "2026-12-13",
-          "localizedDescription": "The first public version.",
-          "downloadURL": "https://github.com/dynnx/pier-ios/releases/download/v1.0.0/Harbor-iOS.ipa",
-          "size": 21392501,
           "minOSVersion": "26.0"
         }
       ],
