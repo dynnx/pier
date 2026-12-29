@@ -49,35 +49,35 @@
         <p class="yours">For the device you're on</p>
         <h2>Pier for Mac</h2>
         <p class="needs">Needs a Mac with Apple silicon (M1 or newer) and macOS 15 or newer. Intel Macs can use Pier Server.</p>
-        <div class="get"><a class="btn main" data-href="mac.file" href="https://github.com/dynnx/pier-mac/releases/latest/download/Pier.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 16v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V16"/></svg><span>Download the DMG</span> <small data-text="mac.size">386 MB</small></a></div>
+        <div class="get"><a class="btn main" data-href="mac.file" href="https://github.com/dynnx/pier/releases/latest/download/Pier.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 16v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V16"/></svg><span>Download the DMG</span> <small data-text="mac.size">386 MB</small></a></div>
         <ol class="steps">
           <li>Open the file and drag Pier onto Applications.</li>
           <li>Open it once. macOS stops it, because the app isn't registered with Apple.</li>
           <li>Go to <b>System Settings &gt; Privacy &amp; Security</b>, scroll down and press <b>Open Anyway</b>. You only do this once.</li>
         </ol>
         <p class="limit">Or paste one line in Terminal, which skips the last step. Pier updates itself after that.</p>
-        <div class="cmd"><pre tabindex="0" aria-label="Install command for Mac"><code data-text="mac.command">curl -fsSL https://github.com/dynnx/pier-mac/releases/latest/download/install.sh | bash</code></pre></div>
+        <div class="cmd"><pre tabindex="0" aria-label="Install command for Mac"><code data-text="mac.command">curl -fsSL https://raw.githubusercontent.com/dynnx/pier/main/app/install-mac.sh | bash</code></pre></div>
         <a class="more" href="guides.html#mac">Full guide for Mac</a>
       </section>
       <section class="panel" id="windows">
         <p class="yours">For the device you're on</p>
         <h2>Pier for Windows</h2>
         <p class="needs">Needs 64-bit Windows 10 or 11. It installs only for you and doesn't ask for an administrator.</p>
-        <div class="get"><a class="btn main" data-href="windows.file" href="https://github.com/dynnx/pier-windows/releases/latest/download/Pier-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 16v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V16"/></svg><span>Download the installer</span> <small data-text="windows.size">540 MB</small></a></div>
+        <div class="get"><a class="btn main" data-href="windows.file" href="https://github.com/dynnx/pier/releases/latest/download/Pier-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 16v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V16"/></svg><span>Download the installer</span> <small data-text="windows.size">540 MB</small></a></div>
         <ol class="steps">
           <li>Open <b>Pier-Setup.exe</b>.</li>
           <li>Windows will probably say <b>Windows protected your PC</b>, because Pier has no paid certificate. Click <b>More info</b>, then <b>Run anyway</b>.</li>
           <li>Follow the steps.</li>
         </ol>
         <p class="limit">Or paste one line in PowerShell. Pier finds new versions itself after that. If Smart App Control is on in Windows 11, Windows can block Pier completely.</p>
-        <div class="cmd"><pre tabindex="0" aria-label="Install command for Windows"><code data-text="windows.command">irm https://github.com/dynnx/pier-windows/releases/latest/download/install.ps1 | iex</code></pre></div>
+        <div class="cmd"><pre tabindex="0" aria-label="Install command for Windows"><code data-text="windows.command">irm https://raw.githubusercontent.com/dynnx/pier/main/app/install-windows.ps1 | iex</code></pre></div>
         <a class="more" href="guides.html#windows">Full guide for Windows</a>
       </section>
       <section class="panel" id="ios">
         <p class="yours">For the device you're on</p>
         <h2>Pier for iPhone and iPad</h2>
         <p class="needs">Needs iOS or iPadOS 26 or newer, a computer for the first install, and a free Apple account. Pier isn't in the App Store.</p>
-        <div class="get"><a class="btn main" data-href="ios.altstore" href="https://altstore.io/source/raw.githubusercontent.com/dynnx/pier-ios/main/altstore.json">Add to AltStore</a><a class="btn" data-href="ios.file" href="https://github.com/dynnx/pier-ios/releases/latest/download/Pier-iOS.ipa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 16v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V16"/></svg><span>Download the IPA</span> <small data-text="ios.size">54 MB</small></a></div>
+        <div class="get"><a class="btn main" data-href="ios.altstore" href="https://altstore.io/source/raw.githubusercontent.com/dynnx/pier/main/apple/altstore.json">Add to AltStore</a><a class="btn" data-href="ios.file" href="https://github.com/dynnx/pier/releases/latest/download/Pier-iOS.ipa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 16v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V16"/></svg><span>Download the IPA</span> <small data-text="ios.size">54 MB</small></a></div>
         <ol class="steps">
           <li>Set up <a href="https://faq.altstore.io">AltStore Classic</a> on the iPhone, using a Mac or PC.</li>
           <li>On the iPhone, press <b>Add to AltStore</b> above.</li>
@@ -90,7 +90,7 @@
         <p class="yours">For the device you're on</p>
         <h2>Pier for Apple TV</h2>
         <p class="needs">Needs tvOS 18 or newer, a computer on the same network and a free Apple account. Pier isn't in the App Store.</p>
-        <div class="get"><a class="btn main" data-href="tv.file" href="https://github.com/dynnx/pier-apple-tv/releases/latest/download/Pier-AppleTV.ipa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 16v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V16"/></svg><span>Download the IPA</span> <small data-text="tv.size">52 MB</small></a></div>
+        <div class="get"><a class="btn main" data-href="tv.file" href="https://github.com/dynnx/pier/releases/latest/download/Pier-AppleTV.ipa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 16v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V16"/></svg><span>Download the IPA</span> <small data-text="tv.size">52 MB</small></a></div>
         <ol class="steps">
           <li>Set up <a href="https://github.com/bitxeno/atvloadly">atvloadly</a> on a computer on the same network.</li>
           <li>On the Apple TV, open <b>Settings &gt; Remotes and Devices &gt; Remote App and Devices</b>.</li>
@@ -103,20 +103,20 @@
         <p class="yours">For the device you're on</p>
         <h2>Pier for Google TV</h2>
         <p class="needs">Needs a TV, stick or box with Google TV or Android TV, and about 500 MB free. Pier isn't on Google Play.</p>
-        <div class="get"><a class="btn main" data-href="googletv.file" href="https://github.com/dynnx/pier-google-tv/releases/latest/download/Pier-GoogleTV.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 16v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V16"/></svg><span>Download the APK</span> <small data-text="googletv.size">114 MB</small></a></div>
+        <div class="get"><a class="btn main" data-href="googletv.file" href="https://github.com/dynnx/pier/releases/latest/download/Pier-GoogleTV.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 16v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V16"/></svg><span>Download the APK</span> <small data-text="googletv.size">114 MB</small></a></div>
         <ol class="steps">
           <li>On the TV, install <a href="https://play.google.com/store/apps/details?id=com.esaba.downloader">Downloader by AFTVnews</a> from Google Play and let it install unknown apps.</li>
-          <li>Open Downloader and type this address:<br><code data-text="googletv.typed">github.com/dynnx/pier-google-tv/releases/latest/download/Pier-GoogleTV.apk</code></li>
+          <li>Open Downloader and type this address:<br><code data-text="googletv.typed">github.com/dynnx/pier/releases/latest/download/Pier-GoogleTV.apk</code></li>
           <li>Choose <b>Install</b>, then <b>Open</b>.</li>
         </ol>
-        <p class="limit">It needs no account and doesn't expire. If the TV says the app isn't compatible, use the <a data-href="googletv.file64" href="https://github.com/dynnx/pier-google-tv/releases/latest/download/Pier-GoogleTV-64bit.apk">64-bit version</a>.</p>
+        <p class="limit">It needs no account and doesn't expire. If the TV says the app isn't compatible, use the <a data-href="googletv.file64" href="https://github.com/dynnx/pier/releases/latest/download/Pier-GoogleTV-64bit.apk">64-bit version</a>.</p>
         <a class="more" href="guides.html#googletv">Full guide for Google TV</a>
       </section>
       <section class="panel" id="server">
         <p class="yours">For the device you're on</p>
         <h2>Pier Server</h2>
         <p class="needs">For Linux and everything else with a browser. It runs on a computer at home, and your other devices open it in their browser.</p>
-        <div class="get"><a class="btn main" data-href="server.file" href="https://github.com/dynnx/pier-server/archive/refs/heads/main.zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 16v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V16"/></svg><span>Download the ZIP</span></a><a class="btn" data-href="server.repo" href="https://github.com/dynnx/pier-server">See it on GitHub</a></div>
+        <div class="get"><a class="btn main" data-href="server.file" href="https://github.com/dynnx/pier/releases/latest/download/Pier-Server.zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 16v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V16"/></svg><span>Download the ZIP</span></a><a class="btn" data-href="server.repo" href="https://github.com/dynnx/pier/blob/main/server/README.md">See it on GitHub</a></div>
         <ol class="steps">
           <li>Install <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop</a> and start it.</li>
           <li>Unpack the ZIP and open a terminal in that folder.</li>
@@ -146,12 +146,12 @@ docker compose logs harbor</code></pre></div></li>
           </ul>
       <h3>All releases on GitHub</h3>
       <ul class="rel">
-        <li><a data-href="ios.releases" href="https://github.com/dynnx/pier-ios/releases">iPhone and iPad <span data-text="ios.version">1.7.0</span></a></li>
-        <li><a data-href="mac.releases" href="https://github.com/dynnx/pier-mac/releases">Mac <span data-text="mac.version">1.7.0</span></a></li>
-        <li><a data-href="windows.releases" href="https://github.com/dynnx/pier-windows/releases">Windows <span data-text="windows.version">1.7.0</span></a></li>
-        <li><a data-href="tv.releases" href="https://github.com/dynnx/pier-apple-tv/releases">Apple TV <span data-text="tv.version">1.7.0</span></a></li>
-        <li><a data-href="googletv.releases" href="https://github.com/dynnx/pier-google-tv/releases">Google TV <span data-text="googletv.version">1.5.0</span></a></li>
-        <li><a data-href="server.releases" href="https://github.com/dynnx/pier-server/releases">Server <span data-text="server.version">1.7.0</span></a></li>
+        <li><a data-href="ios.releases" href="https://github.com/dynnx/pier/releases">iPhone and iPad <span data-text="ios.version">1.7.0</span></a></li>
+        <li><a data-href="mac.releases" href="https://github.com/dynnx/pier/releases">Mac <span data-text="mac.version">1.7.0</span></a></li>
+        <li><a data-href="windows.releases" href="https://github.com/dynnx/pier/releases">Windows <span data-text="windows.version">1.7.0</span></a></li>
+        <li><a data-href="tv.releases" href="https://github.com/dynnx/pier/releases">Apple TV <span data-text="tv.version">1.7.0</span></a></li>
+        <li><a data-href="googletv.releases" href="https://github.com/dynnx/pier/releases">Google TV <span data-text="googletv.version">1.5.0</span></a></li>
+        <li><a data-href="server.releases" href="https://github.com/dynnx/pier/releases">Server <span data-text="server.version">1.7.0</span></a></li>
       </ul>
     </aside>
   </div>
