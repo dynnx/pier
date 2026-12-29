@@ -8,7 +8,7 @@ And a way to learn a language while you watch.</p>
 <p align="center">Free and open source. You choose the add-ons and sources.</p>
 
 <p align="center">
-<a href="#download"><b>Download</b></a> &nbsp;·&nbsp;
+<a href="#get-pier"><b>Get Pier</b></a> &nbsp;·&nbsp;
 <a href="https://dynnx.github.io/pier/">Website</a> &nbsp;·&nbsp;
 <a href="https://dynnx.github.io/pier/guides.html">Install guides</a> &nbsp;·&nbsp;
 <a href="features">All features</a> &nbsp;·&nbsp;
@@ -18,7 +18,7 @@ And a way to learn a language while you watch.</p>
 
 ![Pier on a Mac and an iPhone](images/pier.webp)
 
-## Download
+## Get Pier
 
 **Pier 1.7.0 is out.** [See what's new](https://github.com/dynnx/pier/releases/latest)
 
